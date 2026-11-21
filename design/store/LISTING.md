@@ -416,7 +416,7 @@ displayed address.
 
 ## App Review notes
 
-Adapted from section 8 of `~/Projects/archive/furlough/testflight-deployment/DEPLOYMENT.md`, with
+Adapted from section 8 of `~/Developer/zach-short/archive/furlough/testflight-deployment/DEPLOYMENT.md`, with
 three additions the drafted version predates: the usage step that now sits inside onboarding, the
 fact that Family Controls does not run in the Simulator, and the report extension. Guideline
 2.3.1 requires every feature to be described here with specificity, and an empty usage screen a
@@ -431,7 +431,7 @@ is a commodity sticker, that nothing ships or is sold with the app, and that it 
 any particular product, because "designated hardware" is the framing the rejection came in.
 
 **How to shoot the video is written down separately**, archived now that the video shipped, in
-`~/Projects/archive/furlough/demo-video/DEMO-VIDEO.md`: what Apple's four bullets require, the
+`~/Developer/zach-short/archive/furlough/demo-video/DEMO-VIDEO.md`: what Apple's four bullets require, the
 camera rig that keeps the tag and the screen in one frame, and a shot list.
 
 ~~**The URL is a placeholder.**~~ **Filled in, and the paragraph was stale: corrected 2026-09-14.**

@@ -74,7 +74,7 @@ npm), deployed to Cloudflare Pages by direct wrangler upload.
 | `FurloughMac/` | The Mac app and its own enforcement | Screen Time API calls — unavailable there |
 | `FurloughMonitor/` `FurloughShield/` `FurloughWidgets/` `FurloughReport/` | The iOS extensions | State writes, except the shield's one name key |
 | `Tests/Core/` | Swift Testing suites over `Shared/Core`, macOS, no host app | Anything needing a device |
-| `design/` | Design docs, the store listing, the puck | Closed work — that goes to `~/Projects/archive/furlough/` |
+| `design/` | Design docs, the store listing, the puck | Closed work — that goes to `~/Developer/zach-short/archive/furlough/` |
 | `site/` | The Astro marketing site | App code |
 | `scripts/` | `furlough` and the shipping scripts | — |
 | `build/` | Derived data, logs, archives — all gitignored | Anything worth keeping |

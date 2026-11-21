@@ -48,7 +48,7 @@ about the feature.
 - The 2026-09-13 rewrite that added the video is recorded at `design/store/LISTING.md:425-435`.
   The old section was headed "NFC IS OPTIONAL AND CANNOT BE TESTED WITHOUT HARDWARE", which reads
   as a reason not to test it; that heading is most likely what invited the letter, and it is gone.
-- How the video was shot is archived at `~/Projects/archive/furlough/demo-video/DEMO-VIDEO.md`.
+- How the video was shot is archived at `~/Developer/zach-short/archive/furlough/demo-video/DEMO-VIDEO.md`.
 
 ---
 

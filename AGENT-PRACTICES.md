@@ -198,7 +198,7 @@ when they go stale. Its sections, as they stand 2026-09-14:
 
 - **Orientation** (line 1) — what Furlough is, who Zach is, what he knows, that he is
   interactive, and the read-first list: this file, then `README.md`, then `design/DESIGN.md`,
-  plus `~/Projects/archive/furlough/testflight-deployment/DEPLOYMENT.md` when the work is about
+  plus `~/Developer/zach-short/archive/furlough/testflight-deployment/DEPLOYMENT.md` when the work is about
   shipping.
 - **Environment** (line 9) — the verified build and test commands, Xcode and Swift versions,
   the phone's UDID, the team id and signing, where logs land. Each one was run before it was
@@ -266,7 +266,7 @@ needs decisions ratified before code. A board row and a HANDOFF step are enough 
 else, and have been for 44 steps.
 
 One folder per effort at `design/<slug>/`, from the first keystroke, moved to
-`~/Projects/archive/furlough/<slug>/` when it closes. `design/` already holds the design docs
+`~/Developer/zach-short/archive/furlough/<slug>/` when it closes. `design/` already holds the design docs
 (`DESIGN.md`, `COMPANIONS.md`, `HOURGLASS.md`, `USAGE-ONBOARDING.md`) and two folders of
 exactly this shape (`design/anchor-puck/`, `design/store/`).
 
@@ -287,7 +287,7 @@ exactly this shape (`design/anchor-puck/`, `design/store/`).
 **Stage 0 — Intake.** When Zach says "let's build X": say nothing back until Stage 1 is done. No
 clarifying questions first — the audit answers most of them, and the rest are asked at GATE 1 in
 one batch. Read first: `CLAUDE.md`, `HANDOFF.md`, and any existing doc that overlaps, including
-`~/Projects/archive/furlough/INDEX.md`. That last one is what stops a project re-deciding
+`~/Developer/zach-short/archive/furlough/INDEX.md`. That last one is what stops a project re-deciding
 something already settled.
 
 **Stage 1 — Ground truth.** Read the tree and the live state before proposing anything. R2–R5
@@ -595,7 +595,7 @@ PY
 ```
 
 **Verified in this repo 2026-09-14**, with the block as it stood before 1.0.2 added its three
-guard lines: run from `/Users/zachshort/Projects/furlough` it found 156 transcripts under
+guard lines: run from `/Users/zachshort/Developer/zach-short/furlough` it found 156 transcripts under
 `~/.claude/projects/-Users-zachshort-Projects-furlough/` and, with a sentinel set, selected that
 session's and reported its size. The block above was run from the same directory on 2026-09-15
 and printed one line (161 transcripts by then). **With parallel sessions in one repo the
@@ -868,10 +868,10 @@ When a project folder's work is done, or a doc stops being written against:
    paths *read at runtime* (script arguments, bundled resources, `project.yml` entries) and
    *bare citations in prose*. Only the first kind blocks the move.
 2. Commit the folder in its final state, so the repo records how it ended.
-3. Move it to `~/Projects/archive/furlough/<slug>/`. **Verify each file actually arrived before
+3. Move it to `~/Developer/zach-short/archive/furlough/<slug>/`. **Verify each file actually arrived before
    trusting the deletion** — one commit in repo A deleted five docs and archived three, while
    the index went on citing all five as live.
-4. Add the one-line entry to `~/Projects/archive/furlough/INDEX.md`: topic, what it was, last
+4. Add the one-line entry to `~/Developer/zach-short/archive/furlough/INDEX.md`: topic, what it was, last
    commit, date verified, and its status glyph from that file's legend.
 5. **Anything the doc leaves behind that still governs the code** moves into `HANDOFF.md` — an
    invariant, a Settled section, or a Known API fact. A rule nobody can find is a rule nobody
@@ -930,7 +930,7 @@ If that ever changes, this is the shape it takes:
 ## 8.2 The docs index
 
 There is no in-tree index, and with four root files plus `design/` that is defensible. The
-archive has one (`~/Projects/archive/furlough/INDEX.md`), organized **by status first** then by
+archive has one (`~/Developer/zach-short/archive/furlough/INDEX.md`), organized **by status first** then by
 topic, with a status legend — which is the shape to copy if `design/` ever outgrows being
 readable by `ls`.
 
@@ -1085,7 +1085,7 @@ quip, gets a way out after two seconds, and a Cancel must truly cancel.
 | `{{DATE}}` | Adaptation date | `2026-09-14` (`date +%F`) |
 | `{{MODE}}` | `solo` or `team` | **solo** — one person decides everything; Part 12 cut |
 | `{{DOCS_HOME}}` | Where project folders go | **`design/`** — it already holds the design docs and two folders of that shape |
-| `{{ARCHIVE_HOME}}` | Where closed work goes | **`~/Projects/archive/furlough/`** — already exists, with its own `INDEX.md` and a "zero finished docs in-tree" convention |
+| `{{ARCHIVE_HOME}}` | Where closed work goes | **`~/Developer/zach-short/archive/furlough/`** — already exists, with its own `INDEX.md` and a "zero finished docs in-tree" convention |
 | `{{TRACKER}}` | Where items are visible to a team | **none** — cut with Part 12; `PASSOFF.md` is the board |
 | `{{MODEL_DEEP}}` | The deep-reasoning tier | **Fable 5.1** (`claude-fable-5-1`) — `PASSOFF.md`'s **Fable** column |
 | `{{MODEL_DEFAULT}}` | The default tier | **Opus 5** (`claude-opus-5`) — `PASSOFF.md`'s Opus column |
@@ -1101,7 +1101,7 @@ CLAUDE.md                  router + hazards, every session reads it        writt
 AGENT-PRACTICES.md         this file                                       written 2026-09-14
 HANDOFF.md  PASSOFF.md     Profile L, already here                         unchanged
 design/<slug>/             Profile P, for an effort that outgrows a row    none open
-~/Projects/archive/furlough/INDEX.md   the archive index (8.2)             already here
+~/Developer/zach-short/archive/furlough/INDEX.md   the archive index (8.2)             already here
 ```
 
 Deliberately not produced: `design/conventions-swift.md`. `HANDOFF.md`'s five-line Style rules

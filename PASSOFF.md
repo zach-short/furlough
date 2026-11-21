@@ -204,7 +204,7 @@ Zach is interactive: when a decision is his, ask before building it.
 ## Completed prompts have moved
 
 **Consolidated 2026-09-24.** Every full prompt this file used to carry for items 1–33 and 35 is
-now in `~/Projects/archive/furlough/passoff-completed/PROMPTS.md`, verbatim and unedited, kept
+now in `~/Developer/zach-short/archive/furlough/passoff-completed/PROMPTS.md`, verbatim and unedited, kept
 for R5's sake (a wrong or superseded claim stays findable, not deleted). All of it was Done or
 **settled as no** by this date, per the board table above — which stays here, in full, as the
 authoritative status, alongside every correction and disproof this board has recorded. The

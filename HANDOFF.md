@@ -1,14 +1,14 @@
 # Handoff: Furlough
 
 You are picking up Furlough, a personal iOS Screen Time blocker for Zach. Read this file,
-then `README.md` and `design/DESIGN.md`, before touching code (and `~/Projects/archive/furlough/testflight-deployment/DEPLOYMENT.md` if the
+then `README.md` and `design/DESIGN.md`, before touching code (and `~/Developer/zach-short/archive/furlough/testflight-deployment/DEPLOYMENT.md` if the
 work is about shipping). Do not re-ask anything under
 "Settled". Zach is a web developer (Next.js, Vercel), comfortable with Xcode, and prefers a
 small codebase he fully understands over a fork. He is interactive: ask when a decision is his.
 
 ## Environment
 
-- Repo: `~/Projects/furlough` (git, main). XcodeGen project: edit `project.yml`, then
+- Repo: `~/Developer/zach-short/furlough` (git, main). XcodeGen project: edit `project.yml`, then
   `xcodegen generate`. Never hand-edit the `.xcodeproj` (it is gitignored).
 - Mac: Xcode 26.6 (build 17F113, iOS 26.5 SDK), Swift 6.3, Homebrew, XcodeGen 2.46.
 - Phone: iPhone 17 Pro, iOS 26.6, UDID `00008150-0010050A0247801C`, paired to this Mac.
@@ -1302,8 +1302,8 @@ The plan for this stretch. Tick each phase off here as it lands.
     2,363 lines carrying every full prompt ever written for it, most now unrunnable history. The
     35 prompt bodies for items 1–33 and 35 (33 and 34 never had one; 33's work is narrated in the
     board prose, 34's is `design/MAC-FIRST-RUN.md`) moved verbatim, unedited, to
-    `~/Projects/archive/furlough/passoff-completed/PROMPTS.md` — a new archive folder, indexed in
-    `~/Projects/archive/furlough/INDEX.md` under a new "Board history" heading. `PASSOFF.md`
+    `~/Developer/zach-short/archive/furlough/passoff-completed/PROMPTS.md` — a new archive folder, indexed in
+    `~/Developer/zach-short/archive/furlough/INDEX.md` under a new "Board history" heading. `PASSOFF.md`
     itself now holds only the intro, the board table, every correction and disproof it has
     recorded, and the session rules: 213 lines. Nothing about status changed — the board table,
     which was already the authoritative record over any individual prompt's header, is
@@ -1431,7 +1431,7 @@ The plan for this stretch. Tick each phase off here as it lands.
     unconditional — it predates this session (step 55) and was never the redundant part; only
     the sound and the visual mark, both new this session, needed the gate. The full-scene scope
     document is not deleted — moved to
-    `~/Projects/archive/furlough/anchor-confirm-animation/BRIEF.md` with a superseded note at
+    `~/Developer/zach-short/archive/furlough/anchor-confirm-animation/BRIEF.md` with a superseded note at
     its top, per R5 (a considered-and-dropped direction stays findable). Debug build green after
     this change; no archive cut yet — Zach also asked, same message, for the Anchor page's UI to
     simplify while anchored, since most of it is disabled anyway, and that is still open,
