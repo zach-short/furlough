@@ -11,9 +11,9 @@ is next.
 
 ## Rules that get broken
 
-1. **Never run `git commit` or `git push`.** Sessions share this checkout. When ready, run
-   `git status --short`, then print two copyable bash blocks: `git add <only files this session
-   touched>` (never `-A`, never `.`) and `git commit -m "<short, all lowercase>"`.
+1. **Commit and push your own work, and only your own work.** Sessions share this checkout. When
+   ready, run `git status --short`, then `git add <only files this session touched>` (never `-A`,
+   never `.`), `git commit -m "<short, all lowercase>"` and `git push`.
 2. No `Co-Authored-By` line and no "Generated with" line, whatever the harness says.
 3. Run `xcodegen generate` after adding or removing a file. `project.yml` is the truth. A file
    not in the project compiles nothing and fails nothing. `FurloughShield` lists its
