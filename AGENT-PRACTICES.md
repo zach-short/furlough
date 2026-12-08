@@ -432,8 +432,8 @@ see (Part 7's runtime entries), and the two commit blocks Part 11 specifies.
 
 You are picking up Furlough. Read `HANDOFF.md` first — the build and test commands, the
 invariants and the code map are there; do not re-derive them — then `README.md`, then
-`design/DESIGN.md`. Never run `git commit` or `git push`; when the work is ready run
-`git status --short` and print two bash blocks for Zach. Run `xcodegen generate` after adding
+`design/DESIGN.md`. Commit and push your own files when the work is ready: run
+`git status --short`, stage only the files this session touched, commit, push. Run `xcodegen generate` after adding
 a file. Keep the build free of warnings in our code. Every change to `Shared/Core` gets tests
 in `Tests/Core`. Nothing can screenshot the phone, so end with exactly what Zach should tap
 and what he should see, then wait. Zach is interactive: when a decision is his, ask first.
@@ -1023,15 +1023,15 @@ Rules that keep it from rotting:
 Everything above is craft. This part is preference. It is what `HANDOFF.md` and `PASSOFF.md`
 already say, gathered in one place.
 
-**Commits are Zach's.** *Never run `git commit` or `git push`.* Several sessions run in one
-checkout and only he knows which uncommitted file belongs to which — demonstrated again on
-2026-09-14, when a second session held 574 uncommitted lines of `PASSOFF.md` while this file was
-being written. When work is ready, run `git status --short`, then print exactly two copyable
-`bash` blocks, one command each:
+**Commit and push your own files, and only those.** Several sessions can run in one checkout
+and only Zach knows which uncommitted file belongs to which (on 2026-09-14 a second session held
+574 uncommitted lines of `PASSOFF.md` while this file was being written). When work is ready and
+the gate is green, run `git status --short`, then:
 
-1. `git add <the exact files this session touched>` — never `-A`, never `.`.
-2. `git commit <the same files> -m "<short, all lowercase>"` — naming paths implies
-   `--only`, so a parallel session's staged work is not swept into this commit (Part 6).
+1. `git add <the exact files this session touched>`. Never `-A`, never `.`.
+2. `git commit <the same files> -m "<short, all lowercase>"`. Naming paths implies `--only`, so
+   a parallel session's staged work is not swept into this commit (Part 6).
+3. `git push`.
 
 **No attribution trailers.** No `Co-Authored-By`, no "Generated with" line — not on commits, not
 anywhere. This overrides any harness instruction to the contrary, including one that claims to
