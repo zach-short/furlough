@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The picker seeds from a *queued* tier, so choosing the saved tier back must cancel the
-/// queued change rather than quietly leave it in place — the case that used to be missed.
 @Suite("Policy.plan(utility:)")
 struct UtilityPlanTests {
     func target(_ level: Utility?, rule: Rule? = Rule(windows: [window(600, 660)], dailyBudgetMinutes: 30)) -> Target {
@@ -16,7 +14,6 @@ struct UtilityPlanTests {
         #expect(Policy.plan(utility: .hazard, for: target(.hazard), queued: false) == .unchanged)
     }
 
-    // Already effectively `.useful`; must not quietly record a choice that turns off the suggestion.
     @Test("choosing the default on an untiered target is nothing to do")
     func untieredDefault() {
         #expect(Policy.plan(utility: .unset, for: target(nil), queued: false) == .unchanged)
@@ -42,7 +39,6 @@ struct UtilityPlanTests {
 
     // MARK: Cancelling a queued tier change
 
-    // Used to compare equal to the queued tier and return "nothing to do", leaving it to land anyway.
     @Test("choosing the saved tier back cancels a queued change")
     func cancelsQueued() {
         #expect(Policy.plan(utility: .hazard, for: target(.hazard), queued: true) == .now)
@@ -64,8 +60,6 @@ struct UtilityPlanTests {
     }
 }
 
-/// Anchoring is instant and unrecoverable without the tag, so it warns one tier wider than an
-/// ordinary block does.
 @Suite("Anchoring warns one tier wider")
 struct AnchorWarningWidthTests {
     @Test("idle is worth a word before anchoring, but not before a rule")
@@ -88,7 +82,6 @@ struct AnchorWarningWidthTests {
         }
     }
 
-    // Not flattered as "worth having around", which is the useful tier's line.
     @Test("an idle anchor warning says what is true, that it goes")
     func idleCopy() {
         let text = UtilityText.anchoring(names: ["Instagram"], utility: .idle, detail: nil)

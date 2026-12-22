@@ -3,7 +3,6 @@ import SwiftUI
 /// A typed site gets only its hours enforced — no daily limit, and iOS shows its own "Website
 /// Not Allowed" page instead of Furlough's shield. A site picked via Apple's picker gets both.
 struct AddSiteSheet: View {
-    /// Dismisses the sheet; the caller opens the picker guide once it's fully gone.
     let onUsePicker: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -11,7 +10,6 @@ struct AddSiteSheet: View {
     @FocusState private var typing: Bool
     @State private var text = ""
     @State private var outcome: AppModel.AddHostOutcome?
-    /// Seeded near the real content height so the sheet doesn't resize on open.
     @State private var contentHeight: CGFloat = 430
 
     private var host: String? { Hosts.normalize(text) }
@@ -50,7 +48,6 @@ struct AddSiteSheet: View {
                         .submitLabel(.done)
                         .focused($typing)
                         .onSubmit(add)
-                        // Return submits, so a separate Done button is needed to dismiss the keyboard.
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()
@@ -129,7 +126,6 @@ struct AddSiteSheet: View {
         guard host != nil else { return }
         let result = model.addHost(text)
         outcome = result
-        // Cleared only on success; a rejected entry stays in the field for correction.
         if case .added = result {
             text = ""
             typing = true

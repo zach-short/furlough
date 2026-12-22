@@ -31,13 +31,9 @@ struct MacHomeView: View {
     @Environment(MacMenuRoute.self) private var menu
     @Environment(\.openWindow) private var openWindow
     @State private var half: Half
-    /// Types down the sidebar's list. A plain case-insensitive contains, so there is no matching
-    /// logic to hoist into `Shared/Core`; it appears only once the list is past a screenful.
     @State private var filter = ""
     @State private var selection: UUID?
     @State private var showAddChoice = false
-    // Popover anchors to the view it's attached to; can't share the toolbar's flag or it
-    // opens on the wrong control.
     @State private var showGuideAddChoice = false
     @State private var showHeldAddChoice = false
     @State private var showAddApp = false
@@ -46,15 +42,11 @@ struct MacHomeView: View {
     @State private var showPending = false
     @State private var showSettings = false
     @State private var anchorMessage: String?
-    // A sheet presented while another is still dismissing is dropped, so this is held until
-    // onDismiss.
     @State private var pendingCompanion: CompanionPrompt?
     @State private var companionPrompt: CompanionPrompt?
-    // Same sheet-drop issue as pendingCompanion; waits for the whole chain to finish.
     @State private var pendingFilterHost: String?
     @State private var filterOfferHost: FilterOfferHost?
     private var now: Date { model.now }
-    /// A list you can see all of does not need finding; past this it is a scroll.
     private static let filterAppearsAbove = 8
 
     init(start: Half) { _half = State(initialValue: start) }
@@ -99,15 +91,12 @@ struct MacHomeView: View {
         .onChange(of: model.state.config.targets.map(\.id)) { _, ids in
             if let selection, !ids.contains(selection) { self.selection = nil }
         }
-        // The menu bar and the window, kept in step both ways: the View menu writes `half`, and
-        // the segment writes it back so the checkmark is never a guess.
         .onAppear {
             menu.half = half
             menu.hasRuleOpen = isRuleOpen
         }
         .onChange(of: half) { _, new in
             menu.half = new
-            // A query typed against one half would otherwise hide the other's list.
             filter = ""
         }
         .onChange(of: menu.half) { _, new in
@@ -121,14 +110,11 @@ struct MacHomeView: View {
 
     // MARK: The menu bar
 
-    /// Whether the detail pane is showing a rule, which is what "Visualize windows" acts on.
     private var isRuleOpen: Bool {
         guard let selection else { return false }
         return model.state.config.target(id: selection) != nil
     }
 
-    /// Every item ends in the call the toolbar already makes — the menu is a second way in, not
-    /// a second implementation.
     private func perform(_ request: MacMenuRoute.Request?) {
         guard let request else { return }
         switch request {
@@ -139,8 +125,6 @@ struct MacHomeView: View {
             addDestination = model.addDestination(on: half)
             showAddSite = true
         case .dropAnchor:
-            // Disabled in the menu when it would be refused, but the real drop re-reads iCloud
-            // and the roster, so it can still refuse — and then it says so here.
             if let why = model.dropAnchor() { anchorMessage = why }
         case .visualizeWindows:
             // Left for `MacRuleEditor`, which owns the sheet; the item is disabled when no
@@ -212,18 +196,15 @@ struct MacHomeView: View {
 
     // MARK: Toolbar
 
-    // macOS 26 groups adjacent toolbar items into one Liquid Glass capsule automatically.
     @ToolbarContentBuilder
     private var windowActions: some ToolbarContent {
         let summary = toolbarSummary
-        // No title bar text, so items pack left by default; this spacer pushes them right.
         if #available(macOS 26.0, *) {
             ToolbarSpacer(.flexible, placement: .primaryAction)
         } else {
             ToolbarItem(placement: .primaryAction) { Spacer() }
         }
         ToolbarItem(placement: .primaryAction) {
-            // Toolbar items can't carry a badge, so the count is in words.
             if summary.pendingCount > 0 {
                 Button("\(summary.pendingCount) pending") { showPending = true }
                     .tint(Ember.pending)
@@ -244,8 +225,6 @@ struct MacHomeView: View {
                 .tint(Ember.cream)
                 .help("Help")
         }
-        // Below macOS 26, toolbar items don't merge into Liquid Glass groups, so there's
-        // nothing to separate.
         if #available(macOS 26.0, *) {
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
@@ -269,7 +248,6 @@ struct MacHomeView: View {
         let items: [CompanionSheet.Item]
     }
 
-    // Wraps String because sheet(item:) requires Identifiable.
     private struct FilterOfferHost: Identifiable {
         let value: String
         var id: String { value }
@@ -287,7 +265,6 @@ struct MacHomeView: View {
         filterOfferHost = FilterOfferHost(value: host)
     }
 
-    // Must set route before openWindow — the window reads the route, isn't handed one.
     private func openHelp(on topic: HelpTopic?) {
         route.topic = topic
         openWindow(id: HelpRoute.windowID)
@@ -336,8 +313,6 @@ struct MacHomeView: View {
         }
     }
 
-    /// Only past a screenful, and counted against the whole list rather than the filtered one —
-    /// a field that vanished as soon as it worked would take the query with it.
     private var showsFilter: Bool {
         switch half {
         case .rules: model.state.config.targets.count > Self.filterAppearsAbove
@@ -370,8 +345,6 @@ struct MacHomeView: View {
         .overlay(Capsule().strokeBorder(Ember.cardBorder, lineWidth: 1))
     }
 
-    /// A case-insensitive contains over the name the row itself shows, and nothing cleverer —
-    /// anything more would be matching logic, which belongs in `Shared/Core` with tests.
     private func matches(_ name: String) -> Bool {
         filter.isEmpty || name.localizedCaseInsensitiveContains(filter)
     }
@@ -476,8 +449,6 @@ struct MacHomeView: View {
                 .emberCard()
             }
         }
-        // The two cards at the foot are about the whole Mac, not the rows above them, so a
-        // filter does not narrow them — it hides them, until it is cleared.
         if filter.isEmpty {
             MacRecordSection()
             MacUsageSection()
@@ -738,7 +709,6 @@ struct MacHomeView: View {
         }
     }
 
-    // Selection checked first — the guide's step 2 opens an editor that would otherwise cover it.
     @ViewBuilder
     private var rulesDetail: some View {
         let guide = HalfGuide.macRules(config: model.state.config, finished: model.finishedGuides.contains(.rules))

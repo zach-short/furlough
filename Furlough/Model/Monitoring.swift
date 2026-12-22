@@ -18,13 +18,8 @@ enum Monitoring {
         center.stopMonitoring()
 
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
-        // Spans come from `ActivityLimit` rather than a second count here, so this and the rule
-        // editor/import review always agree on the same ceiling.
         let windows = ActivityLimit.spans(in: state)
 
-        /// One event per target. `DeviceActivityEvent` takes applications and web domains
-        /// together under one threshold, so a linked pair genuinely shares a budget (45 min
-        /// total, not 45 each) with no arithmetic of ours.
         func include(_ target: Target, _ rule: Rule) {
             guard rule.isEverAllowed else { return }
             var apps: Set<ApplicationToken> = []
@@ -43,9 +38,6 @@ enum Monitoring {
                 }
             }
             guard !apps.isEmpty || !web.isEmpty else { return }
-            // One event per distinct budget the week needs, not one per day — a threshold event
-            // isn't a schedule, so days sharing a budget share an event. `Set` dedups identical
-            // minutes; the monitor picks which registered event applies today.
             for minutes in Set((1...7).map { rule.effectiveBudget(on: $0) }).sorted() where minutes > 0 {
                 let name = DeviceActivityEvent.Name(ActivityNaming.budgetEvent(targetID: target.id, minutes: minutes))
                 let threshold = DateComponents(hour: minutes / 60, minute: minutes % 60)
@@ -100,7 +92,6 @@ enum Monitoring {
             anchorCount += start(ActivityNaming.anchorLift(minute: minute), during: anchorSchedule(minute), with: center)
         }
         if state.config.anchor.isAnchored, let until = state.config.anchor.until {
-            // DeviceActivity keeps the device's clock, not Furlough's own.
             let deviceUntil = state.clock().device(until)
             if deviceUntil > .now {
                 let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]

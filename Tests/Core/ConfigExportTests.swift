@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// Held to two things: a setup survives the round trip whole, and nothing device-local leaks out.
 @Suite("Exporting a setup")
 struct ConfigExportTests {
     func sample() -> SharedState {
@@ -35,7 +34,6 @@ struct ConfigExportTests {
         let chrome = ConfigExport.current(sample()).targets[0]
         #expect(chrome.name == "Google Chrome")
         #expect(chrome.nickname == "The bad one")
-        // Nothing typed in, so nothing written down: the field is absent rather than empty.
         #expect(ConfigExport.current(sample()).targets[1].nickname == nil)
     }
 
@@ -64,7 +62,6 @@ struct ConfigExportTests {
         #expect(decoded.version == ConfigExport.currentVersion)
         #expect(decoded.targets == export.targets)
         #expect(decoded.loosenDelayHours == export.loosenDelayHours)
-        // ISO8601 keeps whole seconds only, so the dates match to the second, not the instant.
         #expect(abs(decoded.exportedAt.timeIntervalSince(export.exportedAt)) < 1)
     }
 

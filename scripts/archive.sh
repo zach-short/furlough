@@ -23,13 +23,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
-# App Store Connect refuses a second upload that reuses a build number under the same version.
 BUILD="${BUILD:-$(date -u +%Y%m%d%H%M)}"
 ARCHIVE="$ROOT/build/Furlough-$BUILD.xcarchive"
 EXPORT="$ROOT/build/export"
 
-# Single-quoted so $(inherited) reaches xcodebuild literally, and stays one argument despite
-# the space in it.
 TESTING_TOOLS="${TESTING_TOOLS:-0}"
 TOOLS_SETTINGS=()
 if [[ "$TESTING_TOOLS" == "1" ]]; then
@@ -54,8 +51,6 @@ xcodebuild -project Furlough.xcodeproj -scheme Furlough -configuration Release \
   ${TOOLS_SETTINGS[@]+"${TOOLS_SETTINGS[@]}"} \
   archive
 
-# The promise check, on the built archive rather than the source (DEPLOYMENT.md section 6 has
-# the full audit).
 echo "==> Checking the archive is what this build says it is"
 APP_BINARY="$ARCHIVE/Products/Applications/Furlough.app/Furlough"
 
@@ -68,9 +63,6 @@ APP_BINARY="$ARCHIVE/Products/Applications/Furlough.app/Furlough"
 NM_OUT="$(nm -a "$APP_BINARY" 2>/dev/null || true)"
 STRINGS_OUT="$(strings -a "$APP_BINARY" 2>/dev/null || true)"
 
-# Control check first — if this string is missing, the probes below are reading a binary they
-# can't trust (see the debug-dylib trap in DEPLOYMENT.md). This is also the probe that caught
-# the SIGPIPE bug above, since it fails closed.
 if ! grep -qF "no unblock button" <<<"$STRINGS_OUT"; then
     echo "REFUSING TO SHIP: the control string is missing from the archived binary." >&2
     echo "The checks here are not measuring what they claim to. Do not trust them." >&2
@@ -78,8 +70,6 @@ if ! grep -qF "no unblock button" <<<"$STRINGS_OUT"; then
 fi
 
 if [[ "$TESTING_TOOLS" == "1" ]]; then
-    # Absence is the failure here — a flag that silently did nothing would ship a build that
-    # looks like a tester's and behaves like a customer's.
     for probe in resetEverything TestingTools; do
         if ! grep -q "$probe" <<<"$NM_OUT"; then
             echo "REFUSING TO SHIP: TESTING_TOOLS=1 was asked for, but '$probe' is not in the" >&2
@@ -104,10 +94,6 @@ else
     echo "    clean: no testing-only code, and the control string is present"
 fi
 
-# App Review's automated scan (guideline 2.5.1) rejected build 202609090423 on 2026-09-09: every
-# bundle linking FamilyControls/ManagedSettings/DeviceActivity needs the family-controls
-# entitlement, and the widget linked ManagedSettings via Shared/Core without carrying it. Checks
-# every bundle in the archive so the next such slip fails here, not in review.
 echo "==> Checking that every bundle linking a Screen Time framework is entitled for it"
 APP_DIR="$ARCHIVE/Products/Applications/Furlough.app"
 for bundle in "$APP_DIR" "$APP_DIR"/PlugIns/*.appex "$APP_DIR"/Extensions/*.appex; do

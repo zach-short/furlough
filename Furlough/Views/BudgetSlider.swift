@@ -1,13 +1,10 @@
 import SwiftUI
 
-/// Track is piecewise-linear between anchors, so the common sub-hour range gets half the width.
 struct BudgetSlider: View {
     @Binding var value: Int
-    /// Off in per-day rows, where seven repeats of the same ticks would be noise.
     var showsTicks = true
     @State private var dragging = false
 
-    /// Only meaningful where windows already narrow the day; otherwise it's a rule that enforces nothing.
     var allowsNoBudget = false
 
     static let anchors = [5, 30, 60, 120, 240]
@@ -16,7 +13,6 @@ struct BudgetSlider: View {
     static let step = 5
     private let knob: CGFloat = 24
 
-    /// Positional code should read this, not `anchors`.
     static func stops(allowsNoBudget: Bool) -> [Int] {
         allowsNoBudget ? anchors + [noBudget] : anchors
     }
@@ -82,7 +78,6 @@ struct BudgetSlider: View {
         GeometryReader { geo in
             let usable = max(1, geo.size.width - knob)
             ForEach(Self.stops(allowsNoBudget: allowsNoBudget), id: \.self) { tick in
-                // Named rather than counted: "1440" would read as a chosen figure, not a state.
                 Text(tick >= Self.noBudget ? "None" : "\(tick)")
                     .font(EmberFont.numerals(9.5))
                     .foregroundStyle(Ember.faint)
@@ -95,7 +90,6 @@ struct BudgetSlider: View {
         .frame(height: 12)
     }
 
-    /// 0…1 along the track for a value, linear within each segment between stops.
     static func fraction(for value: Int, allowsNoBudget: Bool = false) -> Double {
         let stops = stops(allowsNoBudget: allowsNoBudget)
         guard let first = stops.first, let last = stops.last, stops.count > 1 else { return 0 }
@@ -111,13 +105,11 @@ struct BudgetSlider: View {
         return 1
     }
 
-    /// The value at a track position, snapped to the step.
     static func value(for fraction: Double, allowsNoBudget: Bool = false) -> Int {
         let stops = stops(allowsNoBudget: allowsNoBudget)
         let segments = Double(stops.count - 1)
         let scaled = min(max(fraction, 0), 1) * segments
         let index = min(Int(scaled), stops.count - 2)
-        // One detent, not a range: nothing between 240 and no-limit is worth choosing.
         if allowsNoBudget, index == stops.count - 2 {
             return (scaled - Double(index)) >= 0.5 ? noBudget : (anchors.last ?? 240)
         }

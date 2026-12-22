@@ -1,13 +1,8 @@
 import SwiftUI
 
-/// Shown when the device clock disagrees with Furlough's own, or when the device has moved to
-/// another time zone and the one it left is still being honoured; informational only, nothing
-/// is broken or blocked on it.
 struct ClockBanner: View {
     enum Reason: Equatable {
-        /// The wall clock is off by this much; Furlough runs on its own projection.
         case drift(TimeInterval)
-        /// The device is in another zone; `from` is honoured until `until`.
         case zone(from: String, until: Date)
     }
 

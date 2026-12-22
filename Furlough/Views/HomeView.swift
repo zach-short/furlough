@@ -1,16 +1,10 @@
 import SwiftUI
 
-/// Home: Rules and the Anchor as two co-equal pages under one toolbar. Initial page comes
-/// from `AppModel.startHalf`.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    /// Kept in view state (not re-derived) so a swipe doesn't snap back on rebuild.
     @State private var half: Half
     @State private var showAddChoice = false
-    /// Feeds `addTargetsFlow`, which takes it to Apple's picker.
     @State private var addRequest: AddRequest?
-    /// Held here rather than as links, since the anchor grid's "Give it hours too" pushes
-    /// one from a context menu, which has no link to attach to.
     @State private var path: [UUID] = []
     @State private var showSettings = false
     @State private var showHelp = false
@@ -20,7 +14,6 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            // TabView (not a switch) so swiping and the segment tap drive the same selection.
             TabView(selection: $half) {
                 RulesPage(onChooseApps: { addRequest = .plain(.application) })
                     .tag(Half.rules)
@@ -61,9 +54,6 @@ struct HomeView: View {
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
                 }
-                // The + targets whichever page it's on, unless Settings overrides the
-                // destination (see `addDestination`). Anchor add skips the App/Website
-                // popover: both come from the one picker there.
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add", systemImage: "plus") {
                         if model.addDestination(on: half) == .anchor {
@@ -89,9 +79,6 @@ struct HomeView: View {
             .sheet(isPresented: $showPending) { PendingChangesView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showHelp) { HelpView() }
-            // A safe area inset (not an ignoring overlay) so the scroll content on both pages
-            // reserves exactly this bar's height — no guessed padding that overlaps on some
-            // devices and leaves a dead gap on others.
             .safeAreaInset(edge: .bottom) {
                 HalfTabBar(half: $half)
                     .padding(.bottom, 6)
@@ -100,8 +87,6 @@ struct HomeView: View {
     }
 }
 
-/// Rules/Anchor switcher, floating over the bottom of the page rather than spanning it —
-/// an icon over a label per side, so it reads as a compact nav control, not a full tab bar.
 struct HalfTabBar: View {
     @Binding var half: Half
 
@@ -110,7 +95,6 @@ struct HalfTabBar: View {
             ForEach(Half.allCases, id: \.self) { value in
                 Button {
                     guard value != half else { return }
-                    // withAnimation needed: a page TabView jumps (doesn't slide) on a plain assignment.
                     withAnimation(.snappy(duration: 0.3)) { half = value }
                 } label: {
                     VStack(spacing: 3) {
@@ -136,7 +120,6 @@ struct HalfTabBar: View {
     }
 }
 
-/// Rules page: hero, list grouped by next opening, and the setup guide (until finished).
 private struct RulesPage: View {
     @Environment(AppModel.self) private var model
     let onChooseApps: () -> Void
@@ -172,7 +155,6 @@ private struct RulesPage: View {
     private func button(at live: Int?, config: Config) -> some View {
         switch live {
         case 0:
-            // With usage data, guide to the fortnight view; otherwise to the app picker.
             if hasUsageNumbers {
                 NavigationLink { UsageView() } label: {
                     GuideButtonLabel(title: "See where the time went", systemImage: "chart.bar.fill")
@@ -196,13 +178,10 @@ private struct RulesPage: View {
     }
 }
 
-/// Everything below the toolbar on the Rules page: the hero and the list grouped by next opening.
 struct HomeContent: View {
     @Environment(AppModel.self) private var model
     let now: Date
-    /// False while the guide runs, to avoid duplicating its "tap +" instruction.
     var showsEmptyHero = true
-    /// The hero page being shown; survives the minute ticks that rebuild this view.
     @State private var featured: UUID?
 
     var body: some View {
@@ -213,8 +192,6 @@ struct HomeContent: View {
             (target.id, HourglassState.of(target, status: statuses[target.id] ?? .unconfigured, runtime: state.runtime, now: now))
         })
         let groups = HomeGroups(targets: config.targets, statuses: statuses, now: now)
-        // Only while a target is still open: once the budget is spent the status says so, and
-        // a countdown beside "Used up today" would be counting down to a moment already past.
         let warnings = Dictionary(uniqueKeysWithValues: config.targets.compactMap { target -> (UUID, Date)? in
             guard case .open = statuses[target.id],
                   let at = state.runtime.warnedMoment(target.id, dayKey: Policy.dayKey(now))
@@ -249,8 +226,6 @@ struct HomeContent: View {
     }
 }
 
-/// Section order: Anchored (when armed) · Open now · Later today · Tomorrow · Later this week ·
-/// Always blocked · Needs a schedule.
 struct HomeGroups {
     struct Section: Identifiable {
         let title: String
@@ -262,7 +237,6 @@ struct HomeGroups {
     var open: [(target: Target, until: Date, untilMinute: Int)] = []
     var laterToday: [(target: Target, at: Date)] = []
     var tomorrow: [(target: Target, at: Date?)] = []
-    /// Two or more days out: targets whose windows skip tomorrow.
     var laterThisWeek: [(target: Target, at: Date)] = []
     var alwaysBlocked: [Target] = []
     var unconfigured: [Target] = []
@@ -319,8 +293,6 @@ struct HomeGroups {
     var ordered: [Target] { sections.flatMap(\.targets) }
 }
 
-/// H1 in design/HOURGLASS.md: one page per managed app, swiped horizontally; the page
-/// indicator is a strip of status hourglasses. Lands on the first open app.
 struct HeroPager: View {
     let groups: HomeGroups
     let statuses: [UUID: TargetStatus]
@@ -333,10 +305,6 @@ struct HeroPager: View {
     private var pages: [Target] { groups.ordered }
     private var landing: UUID? { groups.open.first?.target.id ?? pages.first?.id }
 
-    /// One entry per scroll position: the real pages, bracketed (when there's more than one)
-    /// by a duplicate of the last page before the first and a duplicate of the first page
-    /// after the last, so swiping past either end lands on something instead of stopping
-    /// dead — each duplicate's id is snapped to the real page it mirrors immediately after.
     private struct LoopPage: Identifiable {
         let id: UUID
         let target: Target
@@ -350,17 +318,12 @@ struct HeroPager: View {
         return [leading] + real + [trailing]
     }
 
-    /// A stable id, distinct from any real target id, for the loop duplicate of `id`.
     private static func loopSentinelID(for id: UUID) -> UUID {
         var bytes = id.uuid
         bytes.0 ^= 0xFF
         return UUID(uuid: bytes)
     }
 
-    /// Maps a scroll position back to the real page it should read as — a sentinel duplicate
-    /// reads as the page it mirrors — so the indicator strip stays lit on the matching
-    /// hourglass through the whole wrap instead of blanking out while `featured` briefly
-    /// holds a sentinel id.
     private static func displayID(for id: UUID?, pages: [Target]) -> UUID? {
         guard let id, pages.count > 1, let first = pages.first, let last = pages.last else { return id }
         if id == loopSentinelID(for: first.id) { return first.id }
@@ -396,8 +359,6 @@ struct HeroPager: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $featured)
                 .scrollIndicators(.hidden)
-                // scrollClipDisabled + a looser clip shape: the default clip cut off the glow's
-                // halo at the page edge. Left/right edges are kept to avoid bleed from neighbors.
                 .scrollClipDisabled()
                 .clipShape(SpillingRect(spill: HeroPage.glowSpill))
                 .padding(.horizontal, -16)
@@ -420,8 +381,6 @@ struct HeroPager: View {
                     landed = nil
                 }
                 guard let landed else { return }
-                // Landed on a loop duplicate: snap to the real page it mirrors without
-                // animation so the wrap reads as continuous instead of a visible rewind.
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
                 withTransaction(transaction) { featured = landed }
@@ -430,15 +389,12 @@ struct HeroPager: View {
     }
 }
 
-/// Shape receives its view's frame, so growing rect vertically only re-clips that axis.
 private struct SpillingRect: Shape {
     let spill: CGFloat
 
     func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -spill)) }
 }
 
-/// One page: the living hourglass, eyebrow, name, the big line and a sub line for one
-/// target's status. Ticks once a second so the sand and countdown share a clock.
 struct HeroPage: View {
     @Environment(AppModel.self) private var model
     let target: Target
@@ -446,13 +402,8 @@ struct HeroPage: View {
     let runtime: RuntimeState
     let anchor: AnchorProfile
 
-    /// A blur of `glowRadius` fades out by ~3x that distance, so the pager's clip is opened
-    /// this far to avoid cutting off the halo.
     static let glowSpill: CGFloat = 3 * glowRadius
     private static let glowRadius: CGFloat = 20
-    /// Caps the hourglass-and-text row on iPad, where the page slot is the full container width:
-    /// without this the trailing `Spacer` stretches to fill it, stranding the content at the
-    /// leading edge. Wider than any iPhone's content width today, so this never engages there.
     private static let maxContentWidth: CGFloat = 420
 
     private struct Line {
@@ -498,7 +449,6 @@ struct HeroPage: View {
         .contentShape(Rectangle())
     }
 
-    /// A nickname gets the display face; the system name can only be sized, not restyled.
     @ViewBuilder
     private var name: some View {
         if target.nickname.isEmpty {
@@ -532,8 +482,6 @@ struct HeroPage: View {
         }
     }
 
-    /// Where today's last five minutes actually end: the moment the warning fired plus the
-    /// warning's own length. Nil when the warning predates the field.
     private func budgetDeadline(now: Date) -> Date? {
         runtime.warnedMoment(target.id, dayKey: Policy.dayKey(now))
             .map { $0.addingTimeInterval(TimeInterval(Furlough.warningMinutes * 60)) }
@@ -554,8 +502,6 @@ struct HeroPage: View {
                         big: .countdown(to: min(deadline, end)), sub: "\(budget) budget today"
                     )
                 }
-                // The warning fired before `warnedAt` existed: today's words, not a number
-                // invented for them.
                 return Line(
                     eyebrow: "Open now · \(Furlough.warningMinutes) min left", color: Ember.amber,
                     big: .countdown(to: end), sub: "\(budget) budget · under \(Furlough.warningMinutes) min left"
@@ -634,10 +580,7 @@ struct TargetRow: View {
     let status: TargetStatus
     let glass: HourglassState
     let pending: PendingChange?
-    /// Whether the anchor also holds this target; shown as a mark, not a duplicate row.
     var held = false
-    /// When today's 5-minute budget warning fired, where it has and the target is still open.
-    /// The row counts the last five minutes down from it, the way the Live Activity does.
     var warnedAt: Date?
     var now: Date = .now
 
@@ -659,7 +602,6 @@ struct TargetRow: View {
                         .foregroundStyle(Ember.muted)
                         .lineLimit(1)
                     if held { HeldMark() }
-                    // Shown as a mark on the existing row, not a second row, to avoid duplicating it.
                     if target.isLinked {
                         HStack(spacing: 2.5) {
                             Image(systemName: "globe")
@@ -675,9 +617,6 @@ struct TargetRow: View {
                     }
                 }
                 if let warnedAt {
-                    // Counted from the warning rather than from now, so the system's own timer
-                    // draws the same five minutes however often this row is rebuilt — and it
-                    // ticks by itself, which the list's once-a-minute clock does not.
                     HStack(spacing: 4) {
                         Text(
                             timerInterval: warnedAt...warnedAt.addingTimeInterval(TimeInterval(Furlough.warningMinutes * 60)),

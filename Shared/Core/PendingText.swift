@@ -1,13 +1,8 @@
 import Foundation
 
-/// The two halves of a pending card: what is enforced now, and what the queued change replaces
-/// it with. The baseline is the target's *saved* rule — correct because `assign` on both
-/// platforms replaces any rule already queued, so at most one change per target is ever in flight.
 enum PendingText {
     struct Delta: Equatable, Sendable {
-        /// What is enforced until the change lands.
         var now: String
-        /// What replaces it.
         var becomes: String
     }
 
@@ -39,7 +34,6 @@ enum PendingText {
                 becomes: tier(level, in: config)
             )
         case .unlink(_, let kind):
-            // A picked website's token has no name of its own, so it's just "the other half".
             let half = kind.hostName ?? "the other half"
             return Delta(
                 now: "\(TimeFormat.rule(target?.rule, calendar: calendar)), \(half) too",
@@ -53,8 +47,6 @@ enum PendingText {
         }
     }
 
-    /// The card's header for a change about no single target (the delay, the anchor's
-    /// schedule); nil for a change a target's name heads.
     static func subject(of kind: PendingKind) -> String? {
         switch kind {
         case .setDelay: "Loosening delay"
@@ -63,7 +55,6 @@ enum PendingText {
         }
     }
 
-    /// A tier and the wait it buys — the name alone doesn't say how long a loosening waits.
     private static func tier(_ utility: Utility, in config: Config) -> String {
         "\(utility.label) · waits \(TimeFormat.delay(hours: config.delayHours(for: utility)))"
     }

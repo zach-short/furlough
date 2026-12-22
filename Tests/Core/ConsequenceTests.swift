@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// The preview sentence shown before a rule is saved — a preview that lies is worse than none.
 @Suite struct ConsequenceTests {
 
     // MARK: What today looks like
@@ -30,7 +29,6 @@ import Testing
             == "Open 8:00 AM–9:00 AM and 8:00 PM–10:00 PM today, up to 45 min. Blocked the rest of the day.")
     }
 
-    /// The 8th is a Tuesday; this rule only opens at the weekend.
     @Test func aDayNoWindowCoversSaysSoAndSaysWhenItOpens() {
         let rule = Rule(windows: [window(600, 720, .weekend)], dailyBudgetMinutes: 30)
         #expect(plainSpaces(Consequence.today(rule: rule, now: at(8), calendar: cal))
@@ -42,8 +40,6 @@ import Testing
             == "Blocked all day, every day.")
     }
 
-    // A night is stored as an evening plus next-day morning, read back as one span: nothing
-    // shuts at midnight, so nothing says it does.
     @Test func aNightIsSaidThroughToTheMorningItEndsIn() {
         let tuesday = Weekdays.tuesday
         let rule = Rule(
@@ -54,7 +50,6 @@ import Testing
             == "Open 8:00 PM–4:00 AM today, up to 1 hour. Blocked the rest of the day.")
     }
 
-    // "Blocked all day" would be false to someone holding the phone at 2 AM.
     @Test func theMorningOfANightIsStillOpenOnItsOwnDay() {
         let rule = Rule(
             windows: [window(1200, 1440, .tuesday), window(0, 240, .wednesday)],
@@ -73,14 +68,12 @@ import Testing
             == "You can undo this for 15 minutes after saving. After that, loosening it takes 1 day.")
     }
 
-    // A first rule replaces nothing, so undoing it means removing the whole of it.
     @Test func aFirstRuleTalksAboutRemoving() {
         let target = makeTarget("Messenger", rule: nil)
         #expect(Consequence.undoing(for: target, config: makeConfig([target]), now: at(8), calendar: cal)
             == "You can undo this for 15 minutes after saving. After that, removing it takes 1 day.")
     }
 
-    // Says both numbers, so the end of the trial week is never a surprise.
     @Test func insideTheWeekItNamesTheCliffTheWeekEndsOn() {
         var target = makeTarget("TikTok", rule: Rule())
         target.utilityLevel = .hazard
@@ -110,7 +103,6 @@ import Testing
         #expect(Consequence.preview(rule: broken, for: nil, config: makeConfig([]), now: at(8), calendar: cal) == nil)
     }
 
-    // A tightening against "unrestricted", so both halves get said.
     @Test func aFirstRuleOnANewTargetSaysBothHalves() throws {
         let preview = try #require(
             Consequence.preview(

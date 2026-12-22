@@ -45,12 +45,10 @@ struct LinkedTargetModelTests {
         #expect(target.coversApp)
         #expect(target.coversSite)
         #expect(target.hosts == ["youtube.com"])
-        // `host` is still the face's host and so is empty here; `hosts` is the one to read.
         #expect(target.host.isEmpty)
         #expect(target.hasHost)
     }
 
-    // A typed site alone has no budget event; linked to an app it shares that app's real one.
     @Test("A linked pair has a real budget; the typed half is the part nothing counts")
     func countedAndUncounted() {
         let target = pair()
@@ -59,7 +57,6 @@ struct LinkedTargetModelTests {
 
         let siteAlone = makeTarget("Reddit", rule: .unrestricted)
         #expect(!siteAlone.isCounted)
-        // Whole target uncounted: the editor says so with `hostBudgetNote` instead.
         #expect(siteAlone.uncountedHosts.isEmpty)
     }
 }
@@ -83,7 +80,6 @@ struct LinkedLookupTests {
         #expect(config.target(host: "vimeo.com") == nil)
     }
 
-    // A subdomain row beats a whole-domain row, whichever happens to be linked.
     @Test("The most specific host wins, linked or not")
     func longestHostWins() {
         var app = Target(kind: .macApp(bundleID: "com.google.ios.youtubemusic"), nickname: "YT Music", rule: .unrestricted)
@@ -93,7 +89,6 @@ struct LinkedLookupTests {
         #expect(config.target(host: "youtube.com")?.displayName == "YouTube")
     }
 
-    // Stops the picker/import adding a second row for an already-covered half.
     @Test("A linked kind is already managed, so nothing adds it twice")
     func kindLookupSeesLinkedHalves() {
         let config = config()
@@ -107,7 +102,6 @@ struct LinkedLookupTests {
 
 @Suite("One rule, every door")
 struct LinkedEnforcementTests {
-    /// An 8–10 PM window on the pair, and the clock inside it.
     func config(windows: [TimeWindow]) -> Config {
         var app = Target(
             kind: .macApp(bundleID: "com.google.ios.youtube"),
@@ -135,7 +129,6 @@ struct LinkedEnforcementTests {
         #expect(decision.blockedHosts.isEmpty)
     }
 
-    // One status per target; linking only widens what it applies to.
     @Test("A spent budget shuts the browser half as well")
     func exhaustionCoversBothHalves() {
         let config = config(windows: [window(20 * 60, 22 * 60)])
@@ -150,7 +143,6 @@ struct LinkedEnforcementTests {
     @Test("Anchoring either half anchors the whole thing")
     func anchorReachesThroughLinkedHalves() {
         var config = config(windows: [window(0, Furlough.minutesPerDay)])
-        // Only the website is in the anchor, and the app is open all day by its rule.
         config.anchor.kinds = [.host("youtube.com")]
         config.anchor.isAnchored = true
         #expect(config.isAnchored(config.targets[0], at: at(8, 21)))
@@ -233,8 +225,6 @@ struct UnlinkTests {
 
 // MARK: - The picker
 
-/// Why the rule is pure rather than a line inside `applyPicker`: the picker reads a selection as
-/// the whole truth, so anything it cannot see looks unpicked, and unpicked means removed.
 @Suite("What a trip through the picker may remove")
 struct PickerRemovalTests {
     let app = TargetKind.macApp(bundleID: "com.google.ios.youtube")
@@ -253,7 +243,6 @@ struct PickerRemovalTests {
         #expect(!Policy.picker(removes: plain, selected: [app]))
     }
 
-    // Shipped once already: a typed site is in no selection, so the picker would remove every one.
     @Test("A site added by name is in no selection and is never removed")
     func typedHostIsNeverRemoved() {
         let site = makeTarget("Reddit", rule: .unrestricted)
@@ -261,8 +250,6 @@ struct PickerRemovalTests {
         #expect(!Policy.picker(removes: site, selected: [app, other]))
     }
 
-    // A linked pair's typed half is invisible to the picker; judged on that alone every trip
-    // would remove every pair, so the row survives on its app half instead.
     @Test("A linked pair survives on its app half")
     func linkedPairSurvivesOnItsAppHalf() {
         #expect(!Policy.picker(removes: linked(), selected: [app]))
@@ -275,13 +262,10 @@ struct PickerRemovalTests {
         #expect(Policy.picker(removes: linked(), selected: []))
     }
 
-    // Breaking a pair is a loosening that waits out the delay; the picker must not do it as an
-    // unconfirmed whole-row removal.
     @Test("The picker cannot break a pair, only remove the whole of it")
     func pickerCannotUnlink() {
         var bothTokens = Target(kind: .macApp(bundleID: "com.google.ios.youtube"), rule: .unrestricted)
         bothTokens.also = [.macApp(bundleID: "com.google.ios.youtubemusic")]
-        // Only the face is picked; nothing is removed, the unpicked half comes off in the editor.
         #expect(!Policy.picker(removes: bothTokens, selected: [app]))
     }
 }
@@ -299,7 +283,6 @@ struct LinkedExportTests {
         #expect(exported.identifier == "com.google.ios.youtube")
         #expect(exported.alsoBlocks == ["youtube.com"])
 
-        // Nothing linked, nothing written: the key is absent rather than an empty list.
         #expect(ExportedTarget(makeTarget("Reddit", rule: nil)).alsoBlocks == nil)
     }
 
@@ -347,7 +330,6 @@ struct LinkedImportTests {
         )
     }
 
-    // More gets blocked than before, so there's no delay to wait out.
     @Test("Halves land on an existing row immediately")
     func halvesLandOnAnExistingRow() {
         let existing = Target(kind: .macApp(bundleID: "com.google.ios.youtube"), nickname: "YouTube", rule: .unrestricted)
@@ -358,7 +340,6 @@ struct LinkedImportTests {
         let match = ImportMatch(exported: exported, resolution: .existing(existing.id))
         let plan = ConfigImport.plan(file(exported), matches: [match], state: state, now: at(8))
         #expect(plan.edits.contains(.link(targetID: existing.id, hosts: ["youtube.com"])))
-        // Said out loud in the review, since it changes what's blocked.
         #expect(plan.items.contains { $0.subject == .half && $0.outcome == .now })
 
         ConfigImport.apply(plan, to: &state, now: at(8))
@@ -366,7 +347,6 @@ struct LinkedImportTests {
         #expect(state.config.targets.count == 1)
     }
 
-    // Import only ever adds, so an already-managed row is left as is, not blocked a second time.
     @Test("A site already managed on its own is not blocked twice")
     func alreadyManagedIsLeftAlone() {
         let app = Target(kind: .macApp(bundleID: "com.google.ios.youtube"), nickname: "YouTube", rule: .unrestricted)
@@ -382,7 +362,6 @@ struct LinkedImportTests {
         #expect(state.config.targets[0].also == nil)
     }
 
-    // Its halves are part of what "added" means: one line, not two.
     @Test("A new row arrives with its halves and one line")
     func newRowArrivesLinked() {
         var state = makeState([])
@@ -401,7 +380,6 @@ struct LinkedImportTests {
 
 @Suite("Stored state written before a target could have two doors")
 struct LinkedDecodingTests {
-    // A synthesized `init(from:)` demands every non-optional key, but old stored state has none.
     @Test("A target stored without `also` decodes as one door")
     func decodesWithoutAlso() throws {
         let json = """
@@ -442,13 +420,11 @@ struct TableNameTests {
     func essentialsAreNamed() {
         #expect(AppUtility.name(forBundleID: "com.apple.mobilesms") == "Messages")
         #expect(AppUtility.name(forBundleID: "com.apple.mobilephone") == "Phone")
-        // The casing the lowercased key cannot recover on its own; see `properNames`.
         #expect(AppUtility.name(forBundleID: "com.apple.facetime") == "FaceTime")
         #expect(AppUtility.properName("1password") == "1Password")
         #expect(AppUtility.properName("google maps") == "Google Maps")
     }
 
-    // A wrong guessed name on the shield is worse than the generic "This app", so ambiguous stays unnamed.
     @Test("An ambiguous identifier is not guessed at")
     func ambiguousStaysUnnamed() {
         #expect(AppUtility.name(forBundleID: "com.nobody.at.all") == nil)
@@ -457,10 +433,6 @@ struct TableNameTests {
 
 // MARK: - The usage page
 
-/// Screen Time counts an app and a website separately, but once linked they're one row on one
-/// shared budget, so the page must add their minutes rather than show YouTube twice.
-/// `UsageSummary.folded(in:)` does the merging in `Shared/Usage` (imports DeviceActivity,
-/// unreachable here); the pure decision it acts on is `UsageAnalysis.folding`, tested here.
 @Suite("Folding the halves of a pair into one card")
 struct UsageFoldingTests {
     let app = TargetKind.macApp(bundleID: "com.google.ios.youtube")
@@ -481,13 +453,10 @@ struct UsageFoldingTests {
             ],
             in: config()
         )
-        // The app maps to itself too, so a caller can spot a folded row without a second lookup.
         #expect(folding["web:youtube.com"] == "com.google.ios.youtube")
         #expect(folding["com.google.ios.youtube"] == "com.google.ios.youtube")
     }
 
-    // The app is what a rule is written on and the only half with an icon/name, so it's the face
-    // even when the browser half weighs more.
     @Test("The app carries the pair even when the browser half is heavier")
     func faceWinsOverWeight() {
         let folding = UsageAnalysis.folding(
@@ -534,7 +503,6 @@ struct UsageFoldingTests {
             ],
             in: alone
         )
-        // youtube.com is not managed here at all, so it keeps its own card.
         #expect(folding.isEmpty)
     }
 
@@ -551,7 +519,6 @@ struct UsageFoldingTests {
         #expect(forwards == backwards)
     }
 
-    // With no app half to prefer as the face, the heaviest site carries the pair.
     @Test("With no app half the heaviest site carries the row")
     func heaviestWinsWithoutAFace() {
         var pair = Target(kind: .host("youtube.com"), nickname: "YouTube", rule: .unrestricted)
@@ -563,7 +530,6 @@ struct UsageFoldingTests {
             ],
             in: makeConfig([pair])
         )
-        // Both keys resolve to the same row, and the heavier half carries it.
         #expect(folding["web:youtube.com"] == "web:m.youtube.com")
         #expect(folding["web:m.youtube.com"] == "web:m.youtube.com")
     }
@@ -575,7 +541,6 @@ struct UsageFoldingTests {
         #expect(UsageAnalysis.domain(inKey: "com.google.ios.youtube") == nil)
     }
 
-    // Both halves were seen over the same days, so merging must sum once, not average twice.
     @Test("Merged minutes average over the days once")
     func mergedAverageIsOverTheSameDays() {
         var appHalf = UsageHistogram(daysObserved: [Int](repeating: 2, count: 7))
@@ -591,7 +556,6 @@ struct UsageFoldingTests {
         #expect(appHalf.daysObserved == [Int](repeating: 2, count: 7))
     }
 
-    // Apart, each half is under the recommendation bar; merged, the habit clears it.
     @Test("Two halves under the bar are one habit over it")
     func togetherTheyPassTheBar() {
         var appHalf = UsageHistogram(daysObserved: UsageHistogram.oneWeek)

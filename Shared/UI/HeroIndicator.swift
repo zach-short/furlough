@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// One hourglass per hero page; tap to jump. Shared between Mac and phone home screens.
 struct HeroIndicator: View {
     let pages: [Target]
     let glasses: [UUID: HourglassState]
@@ -28,11 +27,8 @@ struct HeroIndicator: View {
 /// `ScrollView` grows to match and clips rows below. This shrinks slots (gaps first, then
 /// glasses) to fit instead.
 struct IndicatorStrip: Layout {
-    /// 11 × 15 glass plus 4pt tap margin.
     static let slot = CGSize(width: 19, height: 23)
     static let gap: CGFloat = 9
-    /// Scales the drawn glass down to 11 × 15 so the tap margin shrinks with the slot rather
-    /// than eating the glass.
     static let glassScale: CGFloat = 15 / slot.height
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -50,7 +46,6 @@ struct IndicatorStrip: Layout {
         }
     }
 
-    /// The slot size, gap and total width for `count` glasses in `width` (nil: unconstrained).
     static func fit(count: Int, in width: CGFloat?) -> (slot: CGSize, gap: CGFloat, width: CGFloat) {
         let gaps = CGFloat(max(count - 1, 0))
         let ideal = CGFloat(count) * slot.width + gaps * gap

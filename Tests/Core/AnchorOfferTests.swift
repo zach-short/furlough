@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// Which notifications carry the Drop anchor button. `Tests/Core` cannot post one, so this pins
-/// the pure half: the choice, and that nothing `plan` schedules gets it.
 @Suite("The Drop anchor button on a notification")
 struct AnchorOfferTests {
     @Test("the four notifications about a moment carry it, and no other")
@@ -17,8 +15,6 @@ struct AnchorOfferTests {
         }
     }
 
-    // A queued change and the digest are about a rule, not a temptation; the anchor's own two
-    // announce a drop that already happened or a lift the person chose.
     @Test("nothing the plan schedules carries it")
     func plannedNotificationsDoNot() {
         let youTube = makeTarget("YouTube", rule: .alwaysBlocked)

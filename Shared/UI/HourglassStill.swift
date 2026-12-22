@@ -8,10 +8,8 @@ import SwiftUI
 /// Mirrors `HourglassView` with motion off (solid stream, no grains/pulse) — keep both in
 /// step when the drawing changes.
 enum HourglassStill {
-    /// The drawing's own space; the shapes lay themselves out in it unscaled.
     private static let space = CGRect(x: 0, y: 0, width: 120, height: 160)
 
-    /// The still at `size` points on a screen of `scale`, or nil if a bitmap could not be made.
     static func cgImage(_ state: HourglassState, size: CGSize, scale: CGFloat) -> CGImage? {
         let width = Int((size.width * scale).rounded(.up))
         let height = Int((size.height * scale).rounded(.up))
@@ -22,14 +20,12 @@ enum HourglassStill {
                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
               )
         else { return nil }
-        // CG's origin is bottom-left; the drawing (like UIKit/SwiftUI) is top-left.
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: scale, y: -scale)
         draw(state, in: context, rect: CGRect(origin: .zero, size: size))
         return context.makeImage()
     }
 
-    /// Draws into `rect` (origin top-left), centred and fitted like `HourglassView`.
     static func draw(_ state: HourglassState, in context: CGContext, rect: CGRect) {
         let scale = min(rect.width / 120, rect.height / 160)
         guard scale > 0 else { return }
@@ -54,7 +50,6 @@ enum HourglassStill {
         let capHeight: Double = mini ? 10 : 8
         let streaming = state.isRunning || state.isFrozen
 
-        // Fixed at pulse midpoint since a still has no animation.
         if let glow = state.glow {
             context.saveGState()
             context.translateBy(x: 60, y: 118)
@@ -77,7 +72,6 @@ enum HourglassStill {
             let edge = HourglassGeometry.topEdge(level: state.sandLevel)
             let sand = TopSandShape(level: state.sandLevel).path(in: space).cgPath
             linear(context, in: sand, stops: state.sand.stops, from: CGPoint(x: view.midX, y: view.minY), to: CGPoint(x: view.midX, y: view.maxY))
-            // Funnel shadow where sand slides to the neck.
             radial(
                 context, in: sand,
                 stops: [.init(color: .black.opacity(mini ? 0.2 : 0.34), location: 0), .init(color: .clear, location: 1)],
@@ -94,7 +88,6 @@ enum HourglassStill {
         if state.moundLevel > 0.002 {
             let mound = MoundShape(level: state.moundLevel).path(in: space).cgPath
             linear(context, in: mound, stops: state.mound.stops, from: CGPoint(x: view.midX, y: view.minY), to: CGPoint(x: view.midX, y: view.maxY))
-            // Fresh sand at the tip is lighter than settled slopes.
             radial(
                 context, in: mound,
                 stops: [.init(color: Ember.sandLight.opacity(mini ? 0.18 : 0.28), location: 0), .init(color: .clear, location: 1)],
@@ -102,7 +95,6 @@ enum HourglassStill {
             )
         }
 
-        // The edge, a gradient along the stroke's own outline.
         let edge = body.copy(strokingWithWidth: mini ? 7 : 2.5, lineCap: .butt, lineJoin: .round, miterLimit: 10)
         linear(context, in: edge, stops: state.glass.strokeStops, from: CGPoint(x: view.minX, y: view.minY), to: CGPoint(x: view.maxX, y: view.maxY))
 
@@ -156,7 +148,6 @@ enum HourglassStill {
         context.restoreGState()
     }
 
-    /// A linear gradient clipped to `path`, running past both ends the way SwiftUI's does.
     private static func linear(_ context: CGContext, in path: CGPath, stops: [Gradient.Stop], from: CGPoint, to: CGPoint) {
         guard let gradient = gradient(stops) else { return }
         context.saveGState()
@@ -166,7 +157,6 @@ enum HourglassStill {
         context.restoreGState()
     }
 
-    /// A radial gradient from `center` out to `radius`, clipped to `path` when given.
     private static func radial(_ context: CGContext, in path: CGPath? = nil, stops: [Gradient.Stop], center: CGPoint, radius: CGFloat) {
         guard let gradient = gradient(stops) else { return }
         context.saveGState()
@@ -183,7 +173,6 @@ enum HourglassStill {
 import UIKit
 
 extension HourglassStill {
-    /// The still as the `UIImage` a shield's icon slot takes.
     static func uiImage(_ state: HourglassState, size: CGSize, scale: CGFloat) -> UIImage? {
         cgImage(state, size: size, scale: scale).map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
     }

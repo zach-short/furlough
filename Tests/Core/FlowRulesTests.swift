@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The web filter's decisions: the rules the app pushes, what a connection shows the moment it
-/// opens, and the name read out of its first bytes.
 struct FlowRulesTests {
     private let now = at(8, 12, 0)
     private var rules: FilterRules {
@@ -54,10 +52,8 @@ struct FlowRulesTests {
             == .drop(host: "m.youtube.com", rule: "youtube.com"))
         #expect(FlowRules.newFlow(.init(hostname: "www.reddit.com", port: 80, isUDP: false), rules: rules, now: now)
             == .drop(host: "www.reddit.com", rule: "reddit.com"))
-        // A name the rules do not cover is allowed without a look at its bytes, whatever the port.
         #expect(FlowRules.newFlow(.init(hostname: "notyoutube.com", port: 443, isUDP: false), rules: rules, now: now) == .allow)
         #expect(FlowRules.newFlow(.init(hostname: "example.com", port: 443, isUDP: true), rules: rules, now: now) == .allow)
-        // And a named QUIC connection to a blocked host is dropped as such, not as QUIC.
         #expect(FlowRules.newFlow(.init(hostname: "youtube.com", port: 443, isUDP: true), rules: rules, now: now)
             == .drop(host: "youtube.com", rule: "youtube.com"))
     }
@@ -109,7 +105,6 @@ struct FlowRulesTests {
     @Test func bytesThatAreNotTLSHaveNoName() {
         #expect(FlowRules.TLS.serverName(in: Data("GET / HTTP/1.1\r\n".utf8)) == .absent)
         #expect(FlowRules.TLS.serverName(in: Data([0x16, 0x03, 0x01, 0x00, 0x00])) == .absent)
-        // A handshake record that is not a ClientHello: a ServerHello type byte.
         var notHello = Fixtures.helloForMobileYouTube
         notHello[5] = 0x02
         #expect(FlowRules.TLS.serverName(in: notHello) == .absent)
@@ -158,7 +153,6 @@ struct FlowRulesTests {
 
     @Test func inspectionWaitsForTheNameAndGivesUpAtTheCap() {
         #expect(FlowRules.inspect(Fixtures.helloForMobileYouTube.prefix(50), port: 443, rules: rules, now: now) == .more)
-        // The same cut-off bytes, padded past the cap: still no name, and no point waiting.
         var padded = Data([0x16, 0x03, 0x01, 0xff, 0xff])
         padded += Data(count: FlowRules.maxInspectedBytes)
         #expect(FlowRules.inspect(padded, port: 443, rules: rules, now: now) == .allow)

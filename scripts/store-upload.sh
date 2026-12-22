@@ -30,8 +30,6 @@ ls "$SHOTS"/[0-9][0-9].jpg >/dev/null 2>&1 || { echo "No frames in $SHOTS — ru
 BUNDLE_ID="$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER:' project.yml | awk '{print $2}')"
 [[ -n "$BUNDLE_ID" ]] || { echo "Could not read PRODUCT_BUNDLE_IDENTIFIER from project.yml" >&2; exit 1; }
 
-# deliver wants one folder per language under the screenshots path, and a Fastfile beside the
-# working directory — both staged in a temp dir so the repo carries neither.
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/fastlane" "$WORK/screenshots/en-US"

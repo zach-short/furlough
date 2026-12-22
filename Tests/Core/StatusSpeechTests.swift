@@ -1,15 +1,10 @@
 import Foundation
 import Testing
 
-/// The sentence the App Intents answer with, from Spotlight or Siri. There is no hourglass
-/// and no list out there, so the whole status has to survive being said out loud.
 @Suite("StatusSpeech")
 struct StatusSpeechTests {
-    /// Tuesday 8 September 2026 at 12:30, the same moment the summary tests use.
     let now = at(8, 12, 30)
 
-    // ICU puts a narrow no-break space before AM/PM (correct on screen, unwriteable in a
-    // literal), so results go through `plainSpaces`.
     func said(_ state: SharedState) -> String {
         plainSpaces(
             StatusSpeech.sentence(
@@ -66,7 +61,6 @@ struct StatusSpeechTests {
         #expect(said(makeState([openNow("A"), openNow("B"), openNow("C")])) == "A, B and C are open until 1:00 PM.")
     }
 
-    /// Four apps read aloud is a list, not an answer.
     @Test("past three, the names give way to a count")
     func tooManyToName() {
         let many = [openNow("A"), openNow("B"), openNow("C"), openNow("D")]

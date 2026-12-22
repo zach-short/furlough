@@ -1,9 +1,6 @@
 import Foundation
 
-/// Websites as plain hosts. The Mac has no Screen Time tokens, so a site is the host it lives
-/// on and every subdomain of it.
 enum Hosts {
-    /// "https://www.YouTube.com/watch?v=1" becomes "youtube.com"; nil when there is no host in it.
     static func normalize(_ raw: String) -> String? {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !text.isEmpty else { return nil }

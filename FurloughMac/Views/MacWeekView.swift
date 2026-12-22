@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The week, and the day behind it. `WeekDraft` is in `Shared/Core` and the grid, the blocks and
-/// the day bar are in `Shared/UI`, so this draws and edits exactly the same picture the phone
-/// does; what is left here is this platform's chrome and its list of pickers.
 struct WeekSheet: View {
     @Binding var week: WeekDraft
     @State private var selectedDay: Int?
@@ -48,8 +45,6 @@ struct WeekSheet: View {
         }
     }
 
-    /// With no windows anywhere the grid is a picture of an open week, not seven blocks to drag:
-    /// see `WeekGrid`. So the line underneath points at the only thing that can start one.
     private var help: String {
         week.isAllDay
             ? "Click a day's name to give it its first window."

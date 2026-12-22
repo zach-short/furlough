@@ -12,7 +12,6 @@
 #if os(iOS) && NO_SCREEN_TIME
 import Foundation
 
-/// A token as the bytes Apple wrote, never looked inside.
 struct ApplicationToken: Codable, Hashable, Sendable {
     let raw: OpaqueJSON
     init(from decoder: Decoder) throws { raw = try OpaqueJSON(from: decoder) }
@@ -31,8 +30,6 @@ struct ActivityCategoryToken: Codable, Hashable, Sendable {
     func encode(to encoder: Encoder) throws { try raw.encode(to: encoder) }
 }
 
-/// Any JSON value, kept as found — preserves whatever shape Apple's token wire format has,
-/// without assuming one.
 indirect enum OpaqueJSON: Codable, Hashable, Sendable {
     case null
     case bool(Bool)

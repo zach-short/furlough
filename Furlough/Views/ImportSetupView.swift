@@ -13,15 +13,11 @@ struct ImportSetupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    /// One per row of the file, in order; starts unanswered until Import is pressed.
     @State private var resolutions: [ImportResolution]
-    /// The row the picker was last opened for; read back when Done hands the answer over.
     @State private var picking: Int?
     @State private var showPicker = false
     @State private var review: ImportPlan?
     @State private var problem: String?
-    /// The sheet stays up behind this alert and closes on OK, since part of an import may not
-    /// take effect for a day and a screen that just vanished would look like nothing happened.
     @State private var applied: String?
 
     init(export: ConfigExport, config: Config) {
@@ -195,8 +191,6 @@ struct ImportSetupView: View {
             problem = "Choose one app for \(matches[index].name). Each rule in the file belongs to one."
             return
         }
-        // Two rows can't map to the same app: the second would be judged against whatever the
-        // first just did.
         for (other, resolution) in resolutions.enumerated() where other != index {
             guard kind(of: resolution) == chosen else { continue }
             problem = "\(matches[other].name) is already mapped onto that one. Leave that row out first if you meant this one."

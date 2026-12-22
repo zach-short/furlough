@@ -1,18 +1,10 @@
 import Foundation
 
-/// A setup file coming back in. An import is a proposal, never a restore — every rule and tier
-/// goes through the same gate the editor does, so a hand-edited file can't shortcut the delay.
-/// The Anchor, `pending`, and `runtime` are never read: importing them would bypass the delay or
-/// un-spend the day. Unknown keys are ignored quietly, which also lets an older file still open.
-/// `plan` decides, `apply` performs, so a whole import can be reviewed before anything happens.
 enum ConfigImport {
-    /// Ceilings for refusing a hand-written file quickly, not shapes Furlough itself writes.
     static let maxFileBytes = 1_000_000
     static let maxTargets = 500
     static let maxWindowsPerRule = 128
-    /// Longer than any real identifier; short enough to block padding a file with one giant string.
     static let maxIdentifierLength = 253
-    /// Matches the Settings stepper's top; anything outside it was typed by hand.
     static let maxLoosenDelayHours = 168
 
     enum Refusal: Error, Equatable {
@@ -20,12 +12,9 @@ enum ConfigImport {
         case tooBig(bytes: Int)
         case tooMany(targets: Int)
         case unreadable
-        /// Written by a Furlough that knows a shape this one does not.
         case fromTheFuture(version: Int)
-        /// A phone file on a Mac, or a Mac file on a phone.
         case wrongPlatform(ConfigExport.Platform)
 
-        /// Says what the file is and what to do, not which key failed.
         var message: String {
             switch self {
             case .couldNotOpen(let why):
@@ -46,16 +35,12 @@ enum ConfigImport {
         }
     }
 
-    /// Platform is checked before decode so a mismatch gives one clear sentence instead of a
-    /// decode error (`TargetKind`'s cases differ between the two builds).
     static func read(_ data: Data) throws(Refusal) -> ConfigExport {
         guard data.count <= maxFileBytes else { throw .tooBig(bytes: data.count) }
         let export: ConfigExport
         do {
             export = try ConfigExport.decode(data)
         } catch {
-            // May not decode at all if written by a newer Furlough; report the version instead
-            // of a meaningless key.
             if let version = peekVersion(data), version > ConfigExport.currentVersion {
                 throw .fromTheFuture(version: version)
             }
@@ -83,21 +68,16 @@ enum ConfigImport {
         return try read(data)
     }
 
-    /// Best-effort version read for a file that fails full decode.
     private static func peekVersion(_ data: Data) -> Int? {
         struct Peek: Decodable { var version: Int? }
         return (try? JSONDecoder().decode(Peek.self, from: data))?.version
     }
 
-    /// Why an imported rule is invalid, or nil. Reuses `Rule.validationError` (what the editor
-    /// enforces) plus window-count/budget-range checks the editor's own controls can't violate
-    /// but a hand-typed file can.
     static func problem(with rule: Rule) -> String? {
         if rule.windows.count > maxWindowsPerRule {
             return "It has \(rule.windows.count) windows. Furlough writes at most \(maxWindowsPerRule)."
         }
         if let error = rule.validationError { return error }
-        // budget(on:) falls back to one daily figure if per-day budgets weren't set.
         guard (1...7).allSatisfy({ (0...Furlough.minutesPerDay).contains(rule.budget(on: $0)) }) else {
             return "A daily budget has to be between 0 and \(Furlough.minutesPerDay) minutes."
         }
@@ -105,14 +85,9 @@ enum ConfigImport {
     }
 }
 
-/// What a file's target resolves to on this device. The Mac matches itself
-/// (`ConfigImport.matches(for:config:)`); the phone can't (Screen Time tokens are per-device)
-/// and walks the person through a picker instead.
 enum ImportResolution: Equatable {
     case existing(UUID)
-    /// Caller builds the kind, since only it knows the platform's target shape.
     case create(TargetKind)
-    /// Left out, with why — e.g. a Mac category, an unreadable website, a declined picker row.
     case skipped(String)
 }
 
@@ -120,7 +95,6 @@ struct ImportMatch: Equatable {
     var exported: ExportedTarget
     var resolution: ImportResolution
 
-    /// Nickname, then system name, then identifier — whichever exists first.
     var name: String {
         if let nickname = exported.nickname, !nickname.isEmpty { return nickname }
         if let name = exported.name, !name.isEmpty { return name }
@@ -133,17 +107,13 @@ struct ImportMatch: Equatable {
     }
 }
 
-/// Everything an import would do, decided but not done — reviewed before it's applied since
-/// half of it may be invisible for a day. `items` is what to show; `edits` is what to do.
 struct ImportPlan: Equatable {
-    /// Which part of a row a line is about.
     enum Subject: Equatable {
         case target
         case rule
         case tier
         case name
         case delay
-        /// A website folded into a row rather than added as one of its own.
         case half
 
         var label: String {
@@ -157,17 +127,12 @@ struct ImportPlan: Equatable {
             }
         }
 
-        /// Whether the label adds info beyond the row's own name — true for rule/tier/name/half,
-        /// which can share a row with other parts.
         var isWorthNaming: Bool { self == .rule || self == .tier || self == .name || self == .half }
     }
 
     enum Outcome: Equatable {
-        /// In force as soon as the import is applied.
         case now
-        /// Waiting out the delay, and when it lands.
         case queued(Date)
-        /// In the file, not used, and why.
         case skipped(String)
     }
 
@@ -181,28 +146,17 @@ struct ImportPlan: Equatable {
     /// One decided change. Not a state snapshot — between review and apply the enforcer may
     /// have spent budget or landed a queued change, and overwriting that would un-spend the day.
     enum Edit: Equatable {
-        /// Name and tier come with it (neither enforces); its rule still goes through the
-        /// normal gate.
         case addTarget(Target)
-        /// Cosmetic, so it is not gated.
         case setNickname(targetID: UUID, String)
-        /// A tightening (more blocked than before), lands at once. Hosts only — a picked
-        /// website's token can't travel, see `ExportedTarget.alsoBlocks`.
         case link(targetID: UUID, hosts: [String])
         case applyNow(PendingKind)
         case queue(PendingChange)
     }
 
-    /// When the plan was made; `apply` counts queued waits from here so an open review doesn't
-    /// serve time.
     var plannedAt: Date
     var items: [Item] = []
     var edits: [Edit] = []
-    /// Targets the file says nothing about. Left alone (dropping would be a loosening) but
-    /// named for the confirmation.
     var untouched: [String] = []
-    /// When/by which build the file was written. Carried on the plan so the shared review view
-    /// needs only the plan.
     var exportedAt: Date? = nil
     var appVersion: String? = nil
     /// Why this import can't be registered. Checked here because `Monitoring.register` (iOS,
@@ -211,15 +165,12 @@ struct ImportPlan: Equatable {
     var limitReason: String? = nil
 
     var isEmpty: Bool { edits.isEmpty }
-    /// Over the ceiling is worse than empty: it would leave rules in force with no monitor
-    /// watching them.
     var canApply: Bool { !isEmpty && limitReason == nil }
     var added: [Item] { items.filter { $0.subject == .target && $0.outcome == .now } }
     var immediate: [Item] { items.filter { $0.outcome == .now && $0.subject != .target } }
     var queued: [Item] { items.filter { if case .queued = $0.outcome { return true }; return false } }
     var skipped: [Item] { items.filter { if case .skipped = $0.outcome { return true }; return false } }
 
-    /// The furthest out anything in this plan lands.
     var lastEffectiveAt: Date? {
         items.compactMap { if case .queued(let date) = $0.outcome { return date }; return nil }.max()
     }
@@ -242,9 +193,6 @@ struct ImportPlan: Equatable {
         return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
     }
 
-    /// Past-tense version of `headline`, for the post-apply alert — needed because half an
-    /// import is invisible until it lands, and a silent close invites a second press. Kept
-    /// separate from `headline` (a review, not a result) so the two can't drift apart unnoticed.
     var confirmation: String {
         guard !isEmpty else { return "There was nothing in that file that was not already set up here, so nothing changed." }
         var parts: [String] = []
@@ -261,7 +209,6 @@ struct ImportPlan: Equatable {
         }
         let sentence = UtilityText.list(parts)
         var said = sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
-        // Include the date — otherwise the only way to find out is the Pending screen.
         if let last = lastEffectiveAt {
             let when = last.formatted(date: .abbreviated, time: .shortened)
             said += queued.count == 1 ? " It takes effect \(when)." : " The last of them takes effect \(when)."
@@ -283,7 +230,6 @@ extension ConfigImport {
         var plan = ImportPlan(plannedAt: now)
         plan.exportedAt = export.exportedAt
         plan.appVersion = export.appVersion
-        // Scratch copy for classifying later changes in this import against earlier ones; never saved.
         var working = state.config
 
         planDelay(export, in: &working, plan: &plan, now: now)
@@ -322,10 +268,6 @@ extension ConfigImport {
                     ))
                     continue
                 }
-                // Named and tiered on the way in: neither enforces anything, and a target
-                // nobody has tiered is a different fact from one he called useful, which the
-                // file keeps apart and so should this. The rule is not set here — it goes
-                // through the gate below like every other rule.
                 var target = Target(kind: kind)
                 target.systemName = match.exported.name
                 target.nickname = match.exported.nickname ?? ""
@@ -333,9 +275,6 @@ extension ConfigImport {
                 working.targets.append(target)
                 claimed.insert(target.id)
                 plan.edits.append(.addTarget(target))
-                // One line for a new target, not three: what it will be is its rule, and its
-                // name and tier are on it already. A rule the file got wrong still gets a line
-                // of its own below, which is the only case where the two differ.
                 plan.items.append(.init(
                     name: name,
                     subject: .target,
@@ -355,7 +294,6 @@ extension ConfigImport {
         return plan
     }
 
-    /// The base delay, judged the way the Settings stepper does it.
     private static func planDelay(
         _ export: ConfigExport,
         in working: inout Config,
@@ -363,7 +301,6 @@ extension ConfigImport {
         now: Date
     ) {
         let hours = export.loosenDelayHours
-        // Refused, not clamped — silently rounding would mean reading a file that doesn't exist.
         guard (Furlough.minimumLoosenDelayHours...maxLoosenDelayHours).contains(hours) else {
             plan.items.append(.init(
                 name: "Loosening delay",
@@ -380,16 +317,12 @@ extension ConfigImport {
             plan.edits.append(.applyNow(kind))
             plan.items.append(.init(name: "Loosening delay", subject: .delay, outcome: .now, delta: delta))
         } else {
-            // Cutting the base loosens every target at once, so it waits out the slowest one.
             let effectiveAt = now.addingTimeInterval(working.longestDelay)
             plan.edits.append(.queue(PendingChange(kind: kind, effectiveAt: effectiveAt)))
             plan.items.append(.init(name: "Loosening delay", subject: .delay, outcome: .queued(effectiveAt), delta: delta))
         }
     }
 
-    /// One row of the file, judged name then tier then rule. `isNew` means the caller's own
-    /// line already said what this target will be, so nothing here repeats it except a dropped
-    /// rule.
     private static func planTarget(
         _ match: ImportMatch,
         id: UUID,
@@ -401,8 +334,6 @@ extension ConfigImport {
     ) {
         let name = match.name
 
-        // Not gated (cosmetic). Only ever set, never cleared — a missing nickname isn't a
-        // request to forget one.
         if let nickname = match.exported.nickname?.trimmingCharacters(in: .whitespacesAndNewlines),
            !nickname.isEmpty,
            let index = working.targets.firstIndex(where: { $0.id == id }),
@@ -420,7 +351,6 @@ extension ConfigImport {
             }
         }
 
-        // A tightening, lands at once. Anything already covered or already its own row is skipped.
         if let index = working.targets.firstIndex(where: { $0.id == id }) {
             let wanted = (match.exported.alsoBlocks ?? [])
                 .compactMap(Hosts.normalize)
@@ -430,7 +360,6 @@ extension ConfigImport {
                     working.targets[index].also = (working.targets[index].also ?? []) + [.host(host)]
                 }
                 plan.edits.append(.link(targetID: id, hosts: wanted))
-                // No separate line when the target is new — its halves are already part of "added".
                 if !isNew {
                     plan.items.append(.init(
                         name: name,
@@ -465,12 +394,9 @@ extension ConfigImport {
 
         guard let rule = match.exported.rule else { return }
         if let problem = problem(with: rule) {
-            // Dropped, not repaired — guessing at a hand-typed rule is what a commitment
-            // device must never do.
             plan.items.append(.init(name: name, subject: .rule, outcome: .skipped(problem)))
             return
         }
-        // Read again: the tier above may have landed, and a target's delay is its tier's.
         guard let target = working.target(id: id) else { return }
         guard !(target.rule?.isEquivalent(to: rule) ?? false) else { return }
         let kind = PendingKind.setRule(targetID: id, rule: rule)
@@ -502,7 +428,6 @@ extension ConfigImport {
                 state.config.targets[index].nickname = nickname
             case .link(let id, let hosts):
                 guard let index = state.config.targets.firstIndex(where: { $0.id == id }) else { continue }
-                // Re-checked against live state so a site added by hand meanwhile isn't blocked twice.
                 for host in hosts where state.config.target(host: host) == nil {
                     state.config.targets[index].also = (state.config.targets[index].also ?? []) + [.host(host)]
                 }
@@ -537,16 +462,6 @@ extension ConfigImport {
 }
 
 extension ConfigImport {
-    /// What the phone can resolve on its own, before asking. Most rows can't (a Screen Time
-    /// token is per-device, per-install, so `ImportSetupView` walks the picker) — except a
-    /// `.website` row, which is a plain host string this phone can look up exactly like a Mac
-    /// (since 2026-09-08). Everything else comes back `.skipped(unresolved)`, matching the
-    /// "not answered yet" state on that screen.
-    ///
-    /// Grows `config` as it reads so "youtube.com" and "m.youtube.com" in the same file resolve
-    /// to one target.
-    ///
-    /// Not `#if os(iOS)`-gated: nothing here is iOS-only, and the test bundle is macOS.
     static func preresolved(for export: ConfigExport, config: Config, unresolved: String) -> [ImportResolution] {
         var growing = config
         var invented = Set<UUID>()
@@ -562,7 +477,6 @@ extension ConfigImport {
                 return .skipped("\"\(identifier)\" is not a website Furlough can read.")
             }
             if let existing = growing.target(host: host) {
-                // Matched an earlier row in this same file, not anything already on the phone — a duplicate.
                 if invented.contains(existing.id) { return .skipped("The file lists it more than once.") }
                 return .existing(existing.id)
             }
@@ -576,9 +490,6 @@ extension ConfigImport {
 
 #if !os(iOS)
 extension ConfigImport {
-    /// How a Mac file lines up with what's already here. A Mac target (bundle id or host) is a
-    /// plain string this Mac can look up itself. Grows `config` as it reads so "youtube.com" and
-    /// "m.youtube.com" in the same file resolve to one target rather than two.
     static func matches(for export: ConfigExport, config: Config) -> [ImportMatch] {
         var growing = config
         var invented = Set<UUID>()
@@ -589,7 +500,6 @@ extension ConfigImport {
                 let stub = Target(kind: kind)
                 growing.targets.append(stub)
                 invented.insert(stub.id)
-            // Matched an earlier row in this file, not anything already here — a duplicate.
             case .existing(let id) where invented.contains(id):
                 resolution = .skipped("The file lists it more than once.")
             case .existing, .skipped:

@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// A phone with nothing wrong with it, which each test then breaks in one place.
 private func healthy(
     screenTime: Bool = true,
     appGroup: Bool = true,
@@ -30,7 +29,6 @@ private func healthy(
     #expect(Diagnostics.summary(healthy(notifications: false)).line == "Notifications are off")
 }
 
-// Off notifications are worth saying but not alarming; the other three mean something unenforced.
 @Test func diagnosticsGradesNotificationsBelowTheRest() {
     #expect(Diagnostics.summary(healthy(notifications: false)).level == .warn)
     #expect(Diagnostics.summary(healthy(screenTime: false)).level == .bad)
@@ -38,12 +36,10 @@ private func healthy(
     #expect(Diagnostics.summary(healthy(registrationError: "denied")).level == .bad)
 }
 
-// Unasked reads the same as refused.
 @Test func diagnosticsTreatsUnaskedNotificationsAsOff() {
     #expect(Diagnostics.summary(healthy(notifications: nil)).line == "Notifications are off")
 }
 
-// Names the first thing wrong, not the last.
 @Test func diagnosticsReportsTheCostliestFaultFirst() {
     let everything = healthy(
         screenTime: false,
@@ -62,7 +58,6 @@ private func healthy(
 
 // MARK: - The Mac
 
-/// A Mac with nothing wrong with it, which each test then breaks in one place.
 private func healthyMac(
     filter: Diagnostics.MacReading.Filter = .on,
     refusedBrowser: String? = nil,
@@ -92,7 +87,6 @@ private func healthyMac(
     #expect(Diagnostics.macSummary(healthyMac(filter: .notInstalled)).line == "The web filter is not installed")
 }
 
-// The three that leave something unenforced are grave; the rest are not.
 @Test func macDiagnosticsGradesTheFaultsApart() {
     #expect(Diagnostics.macSummary(healthyMac(filter: .broken)).level == .bad)
     #expect(Diagnostics.macSummary(healthyMac(refusedBrowser: "Chrome")).level == .bad)
@@ -102,7 +96,6 @@ private func healthyMac(
     #expect(Diagnostics.macSummary(healthyMac(filter: .notInstalled)).level == .warn)
 }
 
-// Names the first thing wrong, not the last: the switched-off filter is the widest hole.
 @Test func macDiagnosticsReportsTheCostliestFaultFirst() {
     let everything = healthyMac(filter: .broken, refusedBrowser: "Safari", appGroup: false, notifications: false)
     #expect(Diagnostics.macSummary(everything).line == "The web filter is switched off")
@@ -114,7 +107,6 @@ private func healthyMac(
     #expect(Diagnostics.macSummary(withBrowsers).line == "The App Group is missing")
 }
 
-// Declined is not a fault, so it ranks after faults and after the permission.
 @Test func macDiagnosticsPutsAnUninstalledFilterLast() {
     #expect(Diagnostics.macSummary(healthyMac(filter: .notInstalled, notifications: false)).line == "Notifications are off")
 }

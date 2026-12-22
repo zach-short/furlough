@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// What one device does with the record the other wrote. Only `merge` and `macDrop` are here;
-/// the iCloud store itself is not touched.
 @Suite("Anchor sync: merging the other device's record")
 struct AnchorSyncMergeTests {
     let noon = at(8, 12, 0)
@@ -48,7 +46,6 @@ struct AnchorSyncMergeTests {
         #expect(merged.profile.anchoredAt == at(8, 11, 0))
         #expect(merged.profile.until == nil)
         #expect(merged.profile.sequence == 4)
-        // The list is this device's own and is not touched.
         #expect(merged.profile.kinds == [.host("tiktok.com")])
     }
 
@@ -57,7 +54,6 @@ struct AnchorSyncMergeTests {
         let down = local(anchored: true)
         let fromMac = AnchorSync.merge(local: down, remote: record(sequence: 4, anchored: false, platform: .mac, origin: .tagScan), now: noon)
         #expect(fromMac.profile.isAnchored)
-        // The sequence still moves on, so the next local write is past what was refused.
         #expect(fromMac.profile.sequence == 4)
         let lift = AnchorSync.merge(local: down, remote: record(sequence: 5, anchored: false, origin: .lift), now: noon)
         #expect(lift.profile.isAnchored)
@@ -72,14 +68,12 @@ struct AnchorSyncMergeTests {
 
     @Test("a remote until is judged by this device's own clock")
     func untilByTheLocalClock() {
-        // The phone dropped until 6 PM. Furlough's time here is noon: anchored until 6.
         let sixPM = at(8, 18, 0)
         let early = AnchorSync.merge(local: local(anchored: false), remote: record(sequence: 4, anchored: true, until: sixPM), now: noon)
         #expect(early.profile.isAnchored)
         #expect(early.profile.until == sixPM)
         #expect(early.profile.isHolding(at: at(8, 17, 59)))
         #expect(!early.profile.isHolding(at: sixPM))
-        // The caller passes the trusted time (7 PM here), so the drop is already over.
         let late = AnchorSync.merge(local: local(anchored: false), remote: record(sequence: 4, anchored: true, until: sixPM), now: at(8, 19, 0))
         #expect(!late.profile.isAnchored)
         #expect(late.profile.sequence == 4)
@@ -89,14 +83,11 @@ struct AnchorSyncMergeTests {
     func onlyTightens() {
         let sixPM = at(8, 18, 0)
         let ninePM = at(8, 21, 0)
-        // Tag-only here; a timed drop there does not shorten it.
         let tagOnly = AnchorSync.merge(local: local(anchored: true), remote: record(sequence: 4, anchored: true, until: sixPM), now: noon)
         #expect(tagOnly.profile.until == nil)
         #expect(tagOnly.profile.isAnchored)
-        // Until 6 here; a tag-only drop there makes it tag-only.
         let widened = AnchorSync.merge(local: local(anchored: true, until: sixPM), remote: record(sequence: 4, anchored: true), now: noon)
         #expect(widened.profile.until == nil)
-        // Until 6 here; until 9 there lengthens it, until 6 again changes nothing.
         let later = AnchorSync.merge(local: local(anchored: true, until: sixPM), remote: record(sequence: 4, anchored: true, until: ninePM), now: noon)
         #expect(later.profile.until == ninePM)
         let same = AnchorSync.merge(local: local(anchored: true, until: sixPM), remote: record(sequence: 4, anchored: true, until: sixPM), now: noon)
@@ -143,7 +134,6 @@ struct AnchorSyncMacDropTests {
         #expect(config.anchor.until == nil)
         #expect(config.anchor.sequence == 1)
         #expect(AnchorSync.macDrop(&config, now: noon, hasKey: true, cloudAvailable: true) == .alreadyAnchored)
-        // An empty allowlist is the whole Mac, which is something to hold.
         var everything = makeConfig([])
         everything.anchor.scope = .everythingExcept
         #expect(AnchorSync.macDrop(&everything, now: noon, hasKey: true, cloudAvailable: true) == nil)
@@ -158,13 +148,11 @@ struct AnchorSyncMacDropTests {
         #expect(AnchorSync.macDrop(&config, now: noon, hasKey: true, cloudAvailable: false) == .noCloud)
         #expect(!config.anchor.isAnchored)
         #expect(config.anchor.sequence == 0)
-        // Signed out outranks a never-seen phone: the account is what needs fixing.
         #expect(AnchorSync.macDrop(&config, now: noon, hasKey: false, cloudAvailable: false) == .noCloud)
         var empty = makeConfig([])
         #expect(AnchorSync.macDrop(&empty, now: noon, hasKey: true, cloudAvailable: false) == .noList)
     }
 
-    // Only dropping is refused; a hold already down and its release are the phone's business.
     @Test("losing iCloud does not lift an anchor already holding")
     func cutOffLeavesAHoldAlone() {
         var config = makeConfig([])
@@ -183,7 +171,6 @@ struct AnchorSyncMacDropTests {
         config.anchor.sequence = 7
         #expect(Policy.drop(&config, now: noon) == nil)
         #expect(config.anchor.sequence == 8)
-        // A scheduled drop that changes something moves it; one that changes nothing does not.
         var scheduled = makeConfig([])
         scheduled.anchor.kinds = [.host("tiktok.com")]
         scheduled.anchor.tags = [PairedTag(id: Data([1]), name: "Home")]
@@ -198,13 +185,11 @@ struct AnchorSyncMacDropTests {
     func messages() {
         #expect(Policy.DropRefusal.noList.message.contains("Choose"))
         #expect(Policy.DropRefusal.noPhone.message.contains("iPhone"))
-        // Pairing a tag publishes nothing, so the message must ask for the drop itself.
         #expect(Policy.DropRefusal.noPhone.message.contains("Drop anchor"))
         #expect(Policy.DropRefusal.noCloud.message.contains("iCloud"))
         #expect(Policy.DropRefusal.noCloud.message == AnchorSync.cutOffWarning)
     }
 
-    // Written as a `\`-continued literal, where a missing/doubled space wouldn't show in a diff.
     @Test("the cut-off warning reads as one clean paragraph and says what to do")
     func cutOffWarningReads() {
         let warning = AnchorSync.cutOffWarning
@@ -235,8 +220,6 @@ struct AnchorSyncMacDropTests {
     }
 }
 
-/// What the Anchor screen says about whether the two devices are talking. Pure, so the awkward
-/// cases (nothing in iCloud, only this device's own writes) can be pinned without an account.
 @Suite("Anchor sync: the link status")
 struct AnchorLinkStatusTests {
     let noon = at(8, 12, 0)
@@ -269,7 +252,6 @@ struct AnchorLinkStatusTests {
         #expect(status.detail(now: noon).contains("Drop the anchor"))
     }
 
-    // Hearing your own write proves only that you can write, not that you're linked.
     @Test("only this device's own write is not proof of a link")
     func ownWriteOnly() {
         let status = AnchorSync.LinkStatus(
@@ -281,9 +263,6 @@ struct AnchorLinkStatusTests {
         #expect(status.detail(now: noon).contains("has not written since"))
     }
 
-    // Regression: a write of our own used to overwrite the proof and fall back to the
-    // "nothing proven" amber, even minutes after actually hearing back. Worst on the phone,
-    // where every drop is a write of its own, leaving the row stuck at caution indefinitely.
     @Test("having heard the other device once survives a write of our own")
     func ownWriteAfterHearing() {
         let status = AnchorSync.LinkStatus(
@@ -292,13 +271,11 @@ struct AnchorLinkStatusTests {
         )
         #expect(status.isLinked)
         #expect(status.headline.hasPrefix("Linked · last heard"))
-        // Both facts, and neither of them the claim that nothing has been proven.
         #expect(status.detail(now: noon).contains("this device wrote at"))
         #expect(status.detail(now: noon).contains("was last read here at"))
         #expect(!status.detail(now: noon).contains("nothing yet to prove"))
     }
 
-    // Same colour on both ends: the phone gets the same reprieve.
     @Test("the phone's row stops sitting at a caution after its own drop")
     func phoneOwnDropStaysLinked() {
         let status = AnchorSync.LinkStatus(
@@ -309,7 +286,6 @@ struct AnchorLinkStatusTests {
         #expect(status.detail(now: noon).contains("Mac was last read here at"))
     }
 
-    // A link proven yesterday carries nothing today if the store can't be reached now.
     @Test("no iCloud is not linked, whatever was heard before")
     func cutOffOutranksHavingHeard() {
         let status = AnchorSync.LinkStatus(
@@ -330,7 +306,6 @@ struct AnchorLinkStatusTests {
         #expect(status.headline == "Linked")
         #expect(status.detail(now: noon).contains("iPhone wrote a drop"))
         #expect(status.detail(now: noon).contains("Last read here"))
-        // A release reads as one, so the line is never wrong about what crossed.
         let released = AnchorSync.LinkStatus(
             cloudAvailable: true, record: record(writer: "phone-9", platform: .phone, anchored: false),
             thisDevice: "mac-1", platform: .phone, lastHeard: nil

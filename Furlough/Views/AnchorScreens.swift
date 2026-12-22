@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// The four screens behind the Anchor page's settings card: Schedule, Tags, Scope and Your Mac.
-/// Each reads the anchor live and locks while it's down; alerts/confirmations belong to
-/// whichever screen raises them.
-
-/// Chrome shared with Settings' own menu screens. `lead` is optional since some screens
-/// (About, Diagnostics) have nothing to say before their first card.
 struct AnchorSettingScreen<Content: View>: View {
     let title: String
     var lead = ""
@@ -42,7 +36,6 @@ struct AnchorSettingScreen<Content: View>: View {
 
 // MARK: Schedule
 
-/// Edited as one draft in `AnchorScheduleSheet` since the whole set is classified at once.
 struct AnchorScheduleScreen: View {
     @Environment(AppModel.self) private var model
     @State private var editing = false
@@ -120,7 +113,6 @@ struct AnchorScheduleScreen: View {
         return "Next drop \(nextDropWords(next)). \(rule)"
     }
 
-    /// "today at 10:00 PM", "tomorrow at 10:00 PM", "Monday at 10:00 PM".
     private func nextDropWords(_ date: Date) -> String {
         let calendar = Calendar.current
         let time = TimeFormat.clock(date)
@@ -132,15 +124,12 @@ struct AnchorScheduleScreen: View {
 
 // MARK: Tags
 
-/// Pairing an unknown tag held up at the Anchor page itself (while armed) is handled there,
-/// not here.
 struct AnchorTagsScreen: View {
     @Environment(AppModel.self) private var model
     @State private var forgetting: PairedTag?
     @State private var renaming: PairedTag?
     @State private var draftName = ""
     @State private var message: String?
-    /// Re-opens `TagPlacementView` (normally shown once on first pairing) on demand.
     @State private var placing = false
 
     private var anchor: AnchorProfile { model.state.config.anchor }
@@ -236,8 +225,6 @@ struct AnchorTagsScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// Sits right under "Where to leave it": the two pieces of advice about living with the
-    /// Anchor day to day, rather than pairing or scoping it.
     private var automationsRow: some View {
         NavigationLink {
             AutomationsHelp()
@@ -256,8 +243,6 @@ struct AnchorTagsScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// Off by default: arming is already reachable by hand, and an unrequested scan sheet
-    /// would surprise people who haven't opted in.
     private var autoArmCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
@@ -284,7 +269,6 @@ struct AnchorTagsScreen: View {
         .emberCard()
     }
 
-    /// On by default: dropping the anchor by hand asks for the tag too, the same as lifting it.
     private var requireTagCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
@@ -311,7 +295,6 @@ struct AnchorTagsScreen: View {
         .emberCard()
     }
 
-    /// On by default.
     private var hapticsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
@@ -374,7 +357,6 @@ struct AnchorTagsScreen: View {
         }
     }
 
-    /// Rename/Forget hidden while anchored, like the app list on the page behind this one.
     private func row(_ tag: PairedTag) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -437,11 +419,8 @@ struct AnchorTagsScreen: View {
 
 // MARK: Scope
 
-/// Switching scope resets the list (see `AppModel.setAnchorScope`), so a non-empty list
-/// confirms first.
 struct AnchorScopeScreen: View {
     @Environment(AppModel.self) private var model
-    /// Pending scope, held while confirming a reset.
     @State private var switchingTo: AnchorProfile.Scope?
 
     private var anchor: AnchorProfile { model.state.config.anchor }

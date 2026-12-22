@@ -17,7 +17,6 @@ struct PendingTests {
         let later = change(.setRule(targetID: youTube.id, rule: second), dueAt: at(8, 11, 0))
         let earlier = change(.setRule(targetID: youTube.id, rule: first), dueAt: at(8, 10, 0))
         let future = change(.setDelay(hours: 48), dueAt: at(9, 12, 0))
-        // Listed out of order on purpose: the effective time decides, not the array.
         var state = makeState([youTube], pending: [later, earlier, future])
 
         #expect(Policy.applyDuePending(&state, now: now))
@@ -104,7 +103,6 @@ struct ClassifyTests {
         #expect(Policy.classify(newRule: Rule(windows: evening.windows, dailyBudgetMinutes: 60), against: configured) == .loosening)
         #expect(Policy.classify(newRule: Rule(windows: [window(1080, 1320)], dailyBudgetMinutes: 30), against: configured) == .loosening)
         #expect(Policy.classify(newRule: nil, against: configured) == .loosening)
-        // Dropping the last window opens the whole day.
         #expect(Policy.classify(newRule: Rule(windows: [], dailyBudgetMinutes: 30), against: configured) == .loosening)
     }
 

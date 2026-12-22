@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The second anchor scope: everything except an allowlist. Under `.chosen` the list is what
-/// goes; under `.everythingExcept` it is what stays — read the right way round everywhere.
 @Suite("Anchor scope")
 struct AnchorScopeTests {
     @Test("the scope starts as the chosen list")
@@ -22,7 +20,6 @@ struct AnchorScopeTests {
         anchor.kinds = [messages]
         #expect(anchor.holds(tiktok))
         #expect(!anchor.holds(messages))
-        // `contains` still answers about the list itself, whichever way round it is read.
         #expect(anchor.contains(messages))
         #expect(!anchor.contains(tiktok))
     }
@@ -42,7 +39,6 @@ struct AnchorScopeTests {
         #expect(!anchor.canAnchor)
         anchor.scope = .everythingExcept
         #expect(anchor.canAnchor)
-        // Still nothing without a key, whatever the scope: there has to be a way back.
         anchor.tags = []
         #expect(!anchor.canAnchor)
     }
@@ -80,7 +76,6 @@ struct AnchorScopeDecodingTests {
         let config = try decoder.decode(Config.self, from: Data(json.utf8))
         #expect(config.anchor.scope == .chosen)
         #expect(config.anchor.isAnchored)
-        // And a config with no anchor at all.
         let bare = try decoder.decode(Config.self, from: Data(#"{"targets":[],"loosenDelayHours":24}"#.utf8))
         #expect(bare.anchor.scope == .chosen)
     }
@@ -127,11 +122,9 @@ struct AnchorScopeDecisionTests {
         #expect(decision.shieldsEverything)
         #expect(decision.isAnythingShielded)
         #expect(decision.statuses[messages.id] == .open(until: 1440))
-        // On the list, so its own rule speaks: shut by its window at noon, not by the anchor.
         #expect(decision.statuses[youtube.id] == .closed(nextOpen: NextOpen(minuteOfDay: 1200, daysAhead: 0)))
         #expect(decision.statuses[tiktok.id] == .anchored)
         #expect(decision.blockedHosts == ["youtube.com", "tiktok.com"])
-        // Rule shields still apply on top: the same list with the window open lets YouTube through.
         let evening = Policy.decide(config: config, runtime: RuntimeState(), now: at(8, 20, 30), calendar: cal)
         #expect(evening.statuses[youtube.id] == .open(until: 1320))
         #expect(evening.blockedHosts == ["tiktok.com"])
@@ -178,14 +171,12 @@ struct AnchorScopeDecisionTests {
         var pair = Target(kind: .macApp(bundleID: "com.google.ios.youtube"), nickname: "YouTube", rule: openAllDay)
         pair.also = [.host("youtube.com")]
         var config = makeConfig([pair])
-        // One door held (the app) is the whole target held, as under the chosen scope.
         config.anchor = anchored(.everythingExcept, [pair.kind])
         #expect(config.isAnchored(pair, at: noon))
         let decision = decide(config)
         #expect(decision.statuses[pair.id] == .anchored)
         #expect(decision.blockedApps == ["com.google.ios.youtube"])
         #expect(decision.blockedHosts == ["youtube.com"])
-        // Both doors on the list, and it is back on its rule.
         config.anchor.kinds = [pair.kind, .host("youtube.com")]
         #expect(!config.isAnchored(pair, at: noon))
         #expect(decide(config).statuses[pair.id] == .open(until: 1440))
@@ -241,7 +232,6 @@ struct AnchorScopeSeedTests {
 
     @Test("a tier that was never chosen does not count, however the table would tier it")
     func onlyChosenTiersCount() {
-        // Messages is essential in the table; nobody has said so on this target.
         let messages = makeTarget("Messages", rule: .unrestricted)
         #expect(!messages.hasChosenUtility)
         #expect(makeConfig([messages]).essentialKinds.isEmpty)
@@ -285,7 +275,6 @@ struct AnchorScopeWarningTests {
     }
 }
 
-/// The condition the Mac's web filter offer waits on — see `MacModel.shouldOfferWebFilter`.
 @Suite("A config that has a website in it anywhere")
 struct ConfigHasAnyHostTests {
     @Test("apps alone are not a reason to ask for a web filter")
@@ -311,7 +300,6 @@ struct ConfigHasAnyHostTests {
         #expect(config.hasAnyHost)
     }
 
-    // Held by the anchor is as unenforceable in an unmet browser as held by a rule.
     @Test("a site on the anchor's list counts even with no rule anywhere")
     func anchorHost() {
         var config = Config()

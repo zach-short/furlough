@@ -4,9 +4,6 @@ import ManagedSettings
 import UserNotifications
 import WidgetKit
 
-/// Woken by iOS at window edges, midnight, budget thresholds, and anchor drop/lift times.
-/// Every callback re-derives shields from persisted state, so a missed or duplicated callback
-/// can't desync them.
 final class MonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
@@ -18,12 +15,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         announceOpening(activity)
     }
 
-    /// Announces what `reconcile` already opened — the difference between a window opening and
-    /// Zach noticing. A window activity may fire on days none of its targets use it, posting
-    /// nothing.
-    ///
-    /// A night is stored as evening + morning-after, so midnight is a join, not an opening: the
-    /// morning half is skipped for anything already open through it.
     private func announceOpening(_ activity: DeviceActivityName) {
         guard let window = ActivityNaming.parseWindow(activity.rawValue) else { return }
         let state = SharedStore.load()
@@ -43,8 +34,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         guard !opened.isEmpty else { return }
         let names = opened.map(\.name).joined(separator: ", ")
         let ends = Set(opened.map(\.until))
-        // One closing time when they share it — every case but a night opening beside an
-        // evening ending at midnight.
         let end = ends.count == 1 ? ends.first ?? window.endMinute : nil
         Notifier.post(
             id: "opened-\(activity.rawValue)",
@@ -91,9 +80,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         }
     }
 
-    /// Applies today's scheduled drop, if any. `Policy.scheduledDrop` is idempotent — a
-    /// duplicate or off-day callback changes nothing. This and `liftIfDue` are the monitor's
-    /// only writes to `Config.anchor` outside the app and the Drop Anchor intent.
     private func scheduledDrop(minute: Int, activity: String) {
         SharedStore.log(activity)
         let now = SharedStore.load().now
@@ -117,8 +103,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         SharedStore.announceChange()
     }
 
-    /// A timed anchor's time has come; `Policy` already reads it as released, this just clears
-    /// the flag and lifts the shields.
     private func liftIfDue(activity: String) {
         SharedStore.log(activity)
         let now = SharedStore.load().now
@@ -128,15 +112,11 @@ final class MonitorExtension: DeviceActivityMonitor {
             if Policy.liftExpiredAnchor(&state.config, now: now) { lifted = state.config.anchor }
         }
         ShieldReconciler.reconcile(now: now, reason: "anchor lift")
-        // Ending the anchor's activity is the half that matters: one left running after a
-        // release is a phone that says it is locked when it is not.
         LiveActivityManager.sync(state: SharedStore.load(), canStart: false)
         WidgetCenter.shared.reloadAllTimelines()
         guard let lifted else { return }
         SharedStore.log("anchor lifted by itself")
         Notifier.post(id: "anchor-lifted", kind: .anchorLifted, title: "Anchor lifted", body: "Everything it held is back on its own rules.")
-        // Informational: the Mac computes the same expiry from the `until` it holds, and
-        // `AnchorSync.merge` refuses this as a release.
         AnchorSync.publish(lifted, origin: .lift, now: now)
         SharedStore.announceChange()
     }
@@ -150,11 +130,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         SharedStore.mutate { state in
             Policy.applyDuePending(&state, now: now)
             guard let target = state.config.target(id: parsed.targetID), let rule = target.rule else { return }
-            // Every distinct weekly budget is registered, so a Monday callback can be another
-            // day's threshold — same guard that filtered stale edits, extended to cover all
-            // weekday budgets.
-            // Today is the held zone's day while a zone move is held, so a budget spent there
-            // stays spent when the device's own day rolls.
             let zone = state.zone(now: now)
             let weekday = Policy.weekday(now, calendar: zone.dayCalendar())
             let budget = rule.effectiveBudget(on: weekday)
@@ -190,8 +165,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         SharedStore.mutate { state in
             Policy.applyDuePending(&state, now: now)
             guard let target = state.config.target(id: parsed.targetID), let rule = target.rule else { return }
-            // Must match today's budget exactly, so a Monday doesn't get its warning early
-            // from a loaded weekend threshold.
             let zone = state.zone(now: now)
             let weekday = Policy.weekday(now, calendar: zone.dayCalendar())
             guard rule.isEverAllowed(on: weekday), parsed.minutes == rule.effectiveBudget(on: weekday) else { return }
@@ -222,8 +195,6 @@ final class MonitorExtension: DeviceActivityMonitor {
         let now = state.now
         let config = Policy.effectiveConfig(state, now: now)
         let zone = state.zone(now: now)
-        // A windowless rule never closes (midnight only resets its budget); neither does a
-        // night's evening half, whose `until` is next morning.
         let closing = config.targets.filter { target in
             if case .open(let until) = Policy.status(of: target, config: config, runtime: state.runtime, now: now, zone: zone) {
                 return until == window.endMinute && !(target.rule?.isAllDay ?? false)
@@ -240,15 +211,11 @@ final class MonitorExtension: DeviceActivityMonitor {
         )
     }
 
-    /// Re-derives shields and syncs the Lock Screen. `canStart: false`: an extension can't
-    /// start a Live Activity, only end/update one iOS already started while the app was in front.
     private func reconcile(_ reason: String) {
         SharedStore.log(reason)
         ShieldReconciler.reconcile(reason: reason)
         let state = SharedStore.load()
         LiveActivityManager.sync(state: state, canStart: false)
-        // Re-planned here too since this runs when the app doesn't; keeps the weekly digest
-        // from going stale if Furlough isn't opened all week. `sync` is idempotent.
         let clock = state.clock()
         PendingNotifications.sync(state: state, now: clock.now, drift: clock.drift)
         WidgetCenter.shared.reloadAllTimelines()

@@ -7,7 +7,6 @@ struct ActivityNamingTests {
     func windows() {
         let evening = window(1200, 1320, .weekend)
         #expect(ActivityNaming.window(evening) == "window:1200-1320")
-        // The days are deliberately not in the name: one activity covers every day of a span.
         #expect(ActivityNaming.parseWindow(ActivityNaming.window(evening)) == evening.span)
         #expect(ActivityNaming.parseWindow("window:0-1440") == window(0, 1440))
     }

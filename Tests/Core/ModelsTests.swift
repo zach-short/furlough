@@ -30,7 +30,6 @@ struct WeekdaysTests {
                 == [.all, .weekend, .weekdays])
         #expect(groups.sorted { $0.groupOrder(calendar: mondayFirst) < $1.groupOrder(calendar: mondayFirst) }
                 == [.all, .weekdays, .weekend])
-        // "Every day" is broader than the weekend, and both start on Sunday there.
         #expect(Weekdays.all.groupOrder(calendar: sundayFirst).1 == -7)
         #expect(Weekdays.weekend.groupOrder(calendar: sundayFirst).1 == -2)
     }
@@ -75,16 +74,13 @@ struct TimeWindowTests {
     func nextFree() {
         #expect(TimeWindow.nextFree(after: [], on: .all) == window(720, 780))
         #expect(TimeWindow.nextFree(after: [window(1200, 1320)], on: .all) == window(1320, 1380))
-        // A window that runs to midnight leaves only the morning.
         #expect(TimeWindow.nextFree(after: [window(120, 1440)], on: .all) == window(0, 60))
-        // Windows on other days do not count.
         #expect(TimeWindow.nextFree(after: [window(0, 1440, .weekend)], on: .weekdays) == window(720, 780, .weekdays))
     }
 
     @Test("a full day has nowhere for a new window")
     func nextFreeWhenFull() {
         #expect(TimeWindow.nextFree(after: [window(0, 1440)], on: .all) == nil)
-        // Only ten free minutes, which is under the minimum.
         #expect(TimeWindow.nextFree(after: [window(0, 700), window(710, 1440)], on: .all) == nil)
     }
 
@@ -93,7 +89,6 @@ struct TimeWindowTests {
         #expect(window(1200, 1320).collides(with: window(1260, 1380)))
         #expect(!window(1200, 1320, .weekdays).collides(with: window(1260, 1380, .weekend)))
         #expect(window(1200, 1320, .all).collides(with: window(1260, 1380, .weekend)))
-        // Touching is not overlapping: one ends where the next begins.
         #expect(!window(1200, 1320).collides(with: window(1320, 1380)))
     }
 
@@ -170,7 +165,6 @@ struct RuleTests {
         #expect(Rule(windows: [window(1200, 1320, [])], dailyBudgetMinutes: 30).validationError == "Each window needs at least one day.")
         #expect(Rule(windows: [window(1200, 1320), window(1260, 1380)], dailyBudgetMinutes: 30).validationError
                 == "Windows on the same day must not overlap.")
-        // The same hours on days that do not meet are fine.
         #expect(Rule(windows: [window(1200, 1320, .weekdays), window(1260, 1380, .weekend)], dailyBudgetMinutes: 30)
             .validationError == nil)
     }
@@ -186,7 +180,6 @@ struct RuleTests {
 
 @Suite("Target")
 struct TargetTests {
-    // A token has no name until iOS supplies one on the shield; a nickname still wins over it.
     @Test("a learned name stands in until a nickname is set")
     func names() {
         var target = Target(kind: .host("youtube.com"))
@@ -198,8 +191,6 @@ struct TargetTests {
     }
 }
 
-/// An evening into the next morning: editors show it as one row, but the rules engine and
-/// DeviceActivity work a day at a time, so it's stored as two windows and read back as one row.
 @Suite("A night")
 struct NightTests {
     @Test("days move forward through the week, Saturday coming round to Sunday")
@@ -243,7 +234,6 @@ struct NightTests {
         let evening = window(17 * 60, Furlough.minutesPerDay, .saturday)
         let morning = window(0, 4 * 60, .saturday)
         #expect(TimeWindow.folded([evening, morning]) == [evening, morning])
-        // Nothing else is touched: an ordinary evening is left where it is.
         let plain = window(20 * 60, 22 * 60)
         #expect(TimeWindow.folded([plain]) == [plain])
         #expect(TimeWindow.folded([Rule.allDay]) == [Rule.allDay])
@@ -252,13 +242,11 @@ struct NightTests {
     @Test("it is judged by its halves, which each need the minimum")
     func validity() {
         #expect(window(17 * 60, 4 * 60).isValidDraft)
-        // Fifteen minutes end to end, but ten before midnight and five after: neither can be kept.
         #expect(!window(1430, 5).isValidDraft)
         #expect(window(1425, 15).isValidDraft)
         #expect(!window(1200, 1210).isValidDraft)
     }
 
-    /// Saturday 12 September 2026 into the Sunday: 5 PM until 4 AM, on the weekend.
     @Test("it stays open until the morning it really ends")
     func openPastMidnight() {
         let target = makeTarget("TikTok", rule: Rule(windows: window(17 * 60, 4 * 60, .weekend).split, dailyBudgetMinutes: 240))
@@ -266,30 +254,23 @@ struct NightTests {
         func status(_ now: Date) -> TargetStatus {
             Policy.status(of: target, config: config, runtime: RuntimeState(), now: now, calendar: cal)
         }
-        // Saturday at 11 PM: open past midnight, to 4 AM on the Sunday.
         let saturdayNight = at(12, 23, 0)
         #expect(status(saturdayNight) == .open(until: Furlough.minutesPerDay + 4 * 60))
         #expect(Policy.date(atMinute: Furlough.minutesPerDay + 4 * 60, of: saturdayNight, calendar: cal) == at(13, 4, 0))
         #expect(TimeFormat.until(Furlough.minutesPerDay + 4 * 60, calendar: cal) == TimeFormat.minute(4 * 60, calendar: cal))
-        // Sunday at 2 AM: the same night, now ending later today.
         #expect(status(at(13, 2, 0)) == .open(until: 4 * 60))
-        // Sunday at 5 AM: shut, until the Sunday evening.
         #expect(status(at(13, 5, 0)) == .closed(nextOpen: NextOpen(minuteOfDay: 17 * 60, daysAhead: 0)))
     }
 
     @Test("midnight is a join, and both sides of it know")
     func join() {
         let rule = Rule(windows: window(17 * 60, 4 * 60, .weekend).split, dailyBudgetMinutes: 240)
-        // Saturday runs into Sunday, and Sunday into Monday.
         #expect(rule.continuation(after: 7) == window(0, 4 * 60, [.sunday, .monday]))
         #expect(rule.continues(into: 1) == window(17 * 60, Furlough.minutesPerDay, .weekend))
-        // Tuesday has nothing either side of it.
         #expect(rule.continuation(after: 3) == nil)
         #expect(rule.continues(into: 3) == nil)
-        // A rule without windows only resets its budget at midnight.
         #expect(Rule(windows: [], dailyBudgetMinutes: 30).continuation(after: 7) == nil)
         #expect(Rule(windows: [], dailyBudgetMinutes: 30).continues(into: 1) == nil)
-        // An evening that stops at midnight beside a morning that is not the one after it.
         let apart = Rule(windows: [window(17 * 60, Furlough.minutesPerDay, .saturday), window(0, 4 * 60, .saturday)], dailyBudgetMinutes: 30)
         #expect(apart.continuation(after: 7) == nil)
         #expect(apart.continues(into: 7) == nil)
@@ -299,12 +280,9 @@ struct NightTests {
     func inARule() {
         let rule = Rule(windows: window(17 * 60, 4 * 60, .weekend).split, dailyBudgetMinutes: 30)
         #expect(rule.validationError == nil)
-        // Sunday 1 AM is open, from Saturday night; Saturday 1 AM is not.
         #expect(rule.allowedMask(on: 1)[60])
         #expect(!rule.allowedMask(on: 7)[60])
-        // Monday 1 AM is open too, because Sunday night is one of the nights asked for.
         #expect(rule.allowedMask(on: 2)[60])
-        // One span, not an evening and a morning apart.
         let evening = TimeFormat.minute(17 * 60, calendar: cal)
         let morning = TimeFormat.minute(4 * 60, calendar: cal)
         #expect(TimeFormat.schedule(rule, calendar: cal) == "Weekends \(evening)–\(morning)")
@@ -323,7 +301,6 @@ struct AnchorTagTests {
         #expect(anchor.tag(matching: Data([1]))?.name == "Home")
         #expect(anchor.tag(matching: Data([2]))?.name == "Apartment")
         #expect(anchor.tag(matching: Data([3])) == nil)
-        // A prefix of a paired identifier is a different tag, not a partial match.
         #expect(anchor.tag(matching: Data()) == nil)
     }
 
@@ -353,7 +330,6 @@ struct AnchorTagTests {
         #expect(anchor.nextTagName == "Tag 1")
         anchor.tags = [tag(1, "Home")]
         #expect(anchor.nextTagName == "Tag 2")
-        // A starting guess only: a name already in the way is stepped over, not duplicated.
         anchor.tags = [tag(1, "Tag 2")]
         #expect(anchor.nextTagName == "Tag 3")
         anchor.tags = [tag(1, "Tag 2"), tag(2, "Tag 3")]

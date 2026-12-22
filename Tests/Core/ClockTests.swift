@@ -3,7 +3,6 @@ import Testing
 
 @Suite("Clock.read")
 struct ClockReadTests {
-    /// A machine that booted an hour before the mark was taken.
     let mark = ClockMark(wall: at(8, 12, 0), uptime: 3600)
 
     func read(_ minutesLater: Int, uptimePlus seconds: TimeInterval, tolerance: TimeInterval = Clock.tolerance) -> Clock.Reading {
@@ -35,7 +34,6 @@ struct ClockReadTests {
     func tolerated() {
         #expect(read(30, uptimePlus: 1800 - 60).isTrusted)
         #expect(read(30, uptimePlus: 1800 - 599).isTrusted)
-        // Exactly at tolerance still trusted; a second past it, not.
         #expect(read(30, uptimePlus: 1800 - 600).isTrusted)
         #expect(!read(30, uptimePlus: 1800 - 601).isTrusted)
         #expect(read(30, uptimePlus: 1800 - 601).drift == 601)
@@ -50,7 +48,6 @@ struct ClockReadTests {
         #expect(Clock.describe(reading.drift) == "23 h 59 min")
     }
 
-    // Uncorrected, this would hold every pending change up for as long as the clock was back by.
     @Test("a clock moved backwards is corrected too")
     func movedBackward() {
         let reading = read(-24 * 60, uptimePlus: 60)
@@ -107,7 +104,6 @@ struct ClockStampTests {
     func holdsWhileAhead() {
         let ahead = at(9, 12, 0)
         #expect(Clock.stamp(mark, wall: ahead, uptime: 3660) == mark)
-        // Saving again later still keeps it, so the jump cannot be laundered.
         #expect(Clock.stamp(mark, wall: ahead.addingTimeInterval(60), uptime: 3720) == mark)
         let back = at(8, 12, 1)
         #expect(Clock.stamp(mark, wall: back, uptime: 3660) == ClockMark(wall: back, uptime: 3660))
@@ -119,12 +115,9 @@ struct ClockStampTests {
     }
 }
 
-/// Furlough never sees the wrong time: `state.now` is the projection, so a change due only on
-/// the device's clock is simply not due.
 @Suite("Pending changes on a clock that was moved")
 struct ClockHoldTests {
     let mark = ClockMark(wall: at(8, 12, 0), uptime: 3600)
-    // Device clock a day ahead, one minute of machine time later.
     let deviceWall = at(9, 12, 1)
     let uptime: TimeInterval = 3660
     let honestNow = at(8, 12, 1)
@@ -150,7 +143,6 @@ struct ClockHoldTests {
     func heldLoosening() {
         let youTube = makeTarget("YouTube", rule: Rule(windows: [window(1200, 1320)], dailyBudgetMinutes: 30))
         let looser = Rule(windows: [window(1080, 1320)], dailyBudgetMinutes: 60)
-        // Due in a day, reachable on the device's clock but not Furlough's.
         var held = state([youTube], pending: [change(.setRule(targetID: youTube.id, rule: looser), dueAt: at(9, 11, 0))])
 
         #expect(!Policy.applyDuePending(&held, now: held.clock(wall: deviceWall, uptime: uptime).now))
@@ -171,8 +163,6 @@ struct ClockHoldTests {
         #expect(held.config.targets.count == 1)
     }
 
-    // Defaults to `state.now`, not the device's clock, so a forgetful call site can't lift a
-    // shield early.
     @Test("the default time is Furlough's own, not the device's")
     func defaultsToOwnTime() {
         let youTube = makeTarget("YouTube", rule: .alwaysBlocked)

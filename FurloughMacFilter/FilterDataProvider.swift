@@ -4,12 +4,8 @@ import NetworkExtension
 import os
 import Security
 
-/// Runs as root at boot, before login, so it keeps no state of its own; rules come from the
-/// saved filter configuration and expire at their own `until`. `@unchecked Sendable`: macOS
-/// calls in from multiple queues, guarded by `state`'s lock.
 final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     private let logger = Logger(subsystem: FilterXPC.extensionID, category: "filter")
-    /// Guarded by a lock: verdicts, config changes, and XPC arrive on different queues.
     private let state = OSAllocatedUnfairLock(initialState: State())
     private let reporter = FilterReporter()
     private var configurationWatch: NSKeyValueObservation?
@@ -17,7 +13,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     private struct State: Sendable {
         var rules = FilterRules.empty
         var buffers: [UUID: Data] = [:]
-        /// Last report time per host, so 20 connections from one page become one card.
         var reported: [String: Date] = [:]
     }
 
@@ -25,7 +20,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
 
     override func startFilter(completionHandler: @escaping (Error?) -> Void) {
         readRules()
-        // Rules arrive by the app re-saving the configuration; readRules is cheap and idempotent.
         configurationWatch = observe(\.filterConfiguration) { [weak self] _, _ in self?.readRules() }
         reporter.start()
         logger.info("filter started")
@@ -40,7 +34,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         completionHandler()
     }
 
-    /// Skips reprocessing when the version is unchanged, rather than diffing host by host.
     private func readRules() {
         let rules = FilterRules(vendorConfiguration: filterConfiguration.vendorConfiguration) ?? .empty
         let changed = state.withLock { state in
@@ -78,8 +71,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         let port = Int(Self.port(of: socket))
         let (bytes, rules) = state.withLock { state -> (Data, FilterRules) in
             var buffer = state.buffers[id] ?? Data()
-            // `offset` says whether these bytes are the whole connection so far or just what's
-            // new; both land as one buffer.
             let alreadyHave = buffer.count - offset
             if alreadyHave >= 0, alreadyHave < readBytes.count {
                 buffer.append(readBytes[readBytes.startIndex.advanced(by: alreadyHave)...])
@@ -121,8 +112,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
 
     // MARK: Reading a flow
 
-    /// Falls back to the endpoint's name when macOS has no `remoteHostname`; an address
-    /// endpoint has none, which `Endpoint` also enforces.
     private static func endpoint(of flow: NEFilterSocketFlow) -> FlowRules.Endpoint {
         var hostname = flow.remoteHostname
         if hostname == nil, case .hostPort(let host, _) = flow.remoteFlowEndpoint, case .name(let name, _) = host {
@@ -151,7 +140,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         reporter.blocked(host: host, in: app)
     }
 
-    /// The signing identifier (an app's bundle identifier) from the audit token macOS attaches to every flow.
     private static func app(of flow: NEFilterSocketFlow) -> String {
         guard let token = flow.sourceAppAuditToken else { return "" }
         var code: SecCode?
@@ -166,10 +154,8 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     }
 }
 
-/// The extension's XPC listener; the app connects and is told about each drop until it disconnects.
 final class FilterReporter: NSObject, NSXPCListenerDelegate, FilterControl, @unchecked Sendable {
     private var listener: NSXPCListener?
-    /// Guards the connection list: connections come and go on XPC's queues, reports on the filter's.
     private let queue = DispatchQueue(label: "\(FilterXPC.extensionID).reporter")
     private var connections: [NSXPCConnection] = []
 

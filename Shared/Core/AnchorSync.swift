@@ -1,7 +1,5 @@
 import Foundation
 
-/// What one device tells the other about the anchor's *state* only — never rules, since a
-/// Screen Time token or bundle identifier means nothing off the device that minted it.
 struct AnchorRecord: Codable, Equatable {
     /// iPad is its own case: it runs the phone app but has no tag reader, so — like the Mac —
     /// it can be anchored but never release. `merge` must not accept a release from it.
@@ -11,16 +9,12 @@ struct AnchorRecord: Codable, Equatable {
         case mac
     }
 
-    /// Only a `tagScan` from a phone counts as a release the other device will take.
     enum Origin: String, Codable {
         case drop
         case tagScan
-        /// A timed anchor's `until` passing. Informational only — the receiver computes this
-        /// itself and never treats it as a remote release.
         case lift
     }
 
-    /// Monotonic across both devices: every write is one higher than anything either has seen.
     var sequence: Int
     var isAnchored: Bool
     var anchoredAt: Date?
@@ -31,18 +25,13 @@ struct AnchorRecord: Codable, Equatable {
     var writtenAt: Date
 }
 
-/// Syncs the anchor across devices via the iCloud key-value store (`AnchorCloud`) — no server
-/// of ours. A release only ever originates from a phone's tag scan; `merge` refuses any other.
-/// A device that can't reach iCloud just keeps its last state.
 enum AnchorSync {
     private static let deviceKey = "furlough.device.v1"
     private static let phoneSeenKey = "furlough.sync.phoneSeen"
     private static let lastHeardKey = "furlough.sync.lastHeard"
 
-    /// When this device last read a record the *other* device wrote. Nil until it ever has.
     static var lastHeard: Date? { SharedStore.defaults.object(forKey: lastHeardKey) as? Date }
 
-    /// Persisted in the App Group so every process on this device signs the same way.
     static var deviceID: String {
         if let id = SharedStore.defaults.string(forKey: deviceKey) { return id }
         let id = UUID().uuidString
@@ -50,8 +39,6 @@ enum AnchorSync {
         return id
     }
 
-    /// Core has no UIKit to check device idiom, so the app notes iPad-ness at launch
-    /// (`notePlatform`) and every process reads it back; defaults to phone.
     static var platform: AnchorRecord.Platform {
         #if os(iOS)
         SharedStore.defaults.string(forKey: platformKey) == AnchorRecord.Platform.pad.rawValue ? .pad : .phone
@@ -62,17 +49,12 @@ enum AnchorSync {
 
     private static let platformKey = "furlough.link.platform"
 
-    /// Called once at launch by the app — the only process that can actually check.
     static func notePlatform(isPad: Bool) {
         SharedStore.defaults.set((isPad ? AnchorRecord.Platform.pad : .phone).rawValue, forKey: platformKey)
     }
 
-    /// Guards against a Mac dropping a lock with no key — until a phone has been heard from,
-    /// `macDrop` refuses.
     static var phoneSeen: Bool { SharedStore.defaults.bool(forKey: phoneSeenKey) }
 
-    /// Kept here for both platforms so the wording can't drift apart. Phrased as a standing
-    /// state, not a passing failure — a signed-out account doesn't fix itself.
     static var cutOffWarning: String {
         #if os(iOS)
         """
@@ -91,21 +73,13 @@ enum AnchorSync {
     }
 
     #if DEBUG || TESTING_TOOLS
-    /// Lets a reset Mac be tested from a clean `phoneSeen` state again — otherwise the
-    /// lock-with-no-key guard is untestable after the first sync.
     static func forgetPhone() {
         SharedStore.defaults.removeObject(forKey: phoneSeenKey)
     }
     #endif
 
-    /// Reports the raw shared record rather than a derived verdict — the record (who wrote it,
-    /// which device, when) is the only end-to-end proof available without a round-trip ping to
-    /// answer. Pure, so both platforms word it identically and edge cases are testable without
-    /// an iCloud account.
     struct LinkStatus: Equatable {
-        /// Mirrors `AnchorCloud.isAvailable`.
         var cloudAvailable: Bool
-        /// Off the link, the record is deliberately not read even if one is present.
         var enrolled = true
         var record: AnchorRecord?
         var thisDevice: String
@@ -114,9 +88,6 @@ enum AnchorSync {
 
         var otherName: String { platform == .phone ? "Mac" : "iPhone" }
 
-        /// True once proven: the record is the other device's, or we've read theirs before. A
-        /// write of our own no longer resets this — it used to, which could show "no proof"
-        /// immediately after a link had just been proven.
         var isLinked: Bool {
             guard cloudAvailable, enrolled, let record else { return false }
             return record.writer != thisDevice || lastHeard != nil
@@ -144,8 +115,6 @@ enum AnchorSync {
             let when = TimeFormat.clock(record.writtenAt)
             let what = record.isAnchored ? "a drop" : "a release"
             if record.writer == thisDevice {
-                // Distinct sentences: this used to always say "never heard back", which was
-                // false as soon as the other device had ever been read once before.
                 guard let lastHeard else {
                     return "The last thing in iCloud is \(what) this device wrote at \(when). Your \(otherName) has not written since, so there is nothing yet to prove it is hearing you."
                 }
@@ -156,7 +125,6 @@ enum AnchorSync {
         }
     }
 
-    /// The link as it stands, read from iCloud and this device's own store.
     static func linkStatus() -> LinkStatus {
         LinkStatus(
             cloudAvailable: AnchorCloud.isAvailable,
@@ -181,28 +149,21 @@ enum AnchorSync {
         )
     }
 
-    /// Called after every anchor write: the phone's (including the monitor's scheduled drops)
-    /// and the Mac's local drops.
     static func publish(_ anchor: AnchorProfile, origin: AnchorRecord.Origin, now: Date) {
         AnchorCloud.write(record(anchor, origin: origin, now: now))
         SharedStore.log("published the anchor to iCloud (\(origin.rawValue), sequence \(anchor.sequence))")
     }
 
-    /// Returns a log note only when the anchor actually changed; nil otherwise.
     @discardableResult
     static func pull(into config: inout Config, now: Date) -> String? {
         // Roster read first: another device may have de-linked this one since last check, and
         // that must land before the record does.
         DeviceLink.obeyRevocation()
         guard DeviceLink.isEnrolled, let remote = AnchorCloud.read() else { return nil }
-        // Only a still-linked writer can lock this device — a departed device's leftover
-        // record has no owner.
         guard remote.writer == deviceID || DeviceLink.roster().isLinked(remote.writer) else { return nil }
         if remote.platform == .phone, !phoneSeen {
             SharedStore.defaults.set(true, forKey: phoneSeenKey)
         }
-        // Stamped regardless of what the record says — even a no-op record proves the two
-        // devices are talking. Only our own writes are skipped.
         if remote.writer != deviceID {
             SharedStore.defaults.set(now, forKey: lastHeardKey)
         }
@@ -215,9 +176,6 @@ enum AnchorSync {
             : nil
     }
 
-    /// Pure. Rules: highest sequence wins; a release is accepted only from a phone's tagScan
-    /// (never the Mac, and `lift` is always computed locally, never accepted remotely); a
-    /// remote `until` is judged against Furlough's own trusted clock, not the wall clock.
     static func merge(local: AnchorProfile, remote: AnchorRecord, now: Date) -> (profile: AnchorProfile, note: String) {
         var profile = local
         guard remote.sequence > local.sequence else {
@@ -266,8 +224,6 @@ enum AnchorSync {
     }
 }
 
-/// One key, one JSON record, under the user's own Apple Account — Furlough has no server of
-/// its own.
 enum AnchorCloud {
     static let key = "furlough.anchor.v1"
 
@@ -280,8 +236,6 @@ enum AnchorCloud {
     /// confirms the store is configured, never that anything will actually sync.
     static var isAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil }
 
-    /// True when the account itself changed (signed in/out/switched) — `isAvailable` and the
-    /// record must be re-read, since what follows belongs to a different account.
     static func isAccountChange(_ notification: Notification) -> Bool {
         guard let reason = notification.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int else { return false }
         return reason == NSUbiquitousKeyValueStoreAccountChange
@@ -291,7 +245,6 @@ enum AnchorCloud {
 
     static func write(_ record: AnchorRecord) { write(record, key: key) }
 
-    /// Generic since `DeviceLink`'s roster entries share this same one-key-one-JSON transport.
     static func read<Value: Decodable>(key: String) -> Value? {
         guard let data = NSUbiquitousKeyValueStore.default.data(forKey: key) else { return nil }
         return try? decoder.decode(Value.self, from: data)
@@ -313,13 +266,10 @@ enum AnchorCloud {
         NSUbiquitousKeyValueStore.default.dictionaryRepresentation.keys.filter { $0.hasPrefix(prefix) }.sorted()
     }
 
-    /// Called at launch and on activation; later changes arrive via `changeNotification`.
     static func synchronize() {
         NSUbiquitousKeyValueStore.default.synchronize()
     }
 
-    /// Debug-only, beside Reset everything — a stale drop left in iCloud would otherwise
-    /// re-anchor the phone on its next pull.
     static func clear() {
         NSUbiquitousKeyValueStore.default.removeObject(forKey: key)
         NSUbiquitousKeyValueStore.default.synchronize()

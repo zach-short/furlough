@@ -5,29 +5,17 @@ import NetworkExtension
 import Observation
 import SystemExtensions
 
-/// The app's side of the web filter: installs the system extension, keeps its filter
-/// configuration on, pushes it the hosts to block, and listens for what it drops.
-///
-/// macOS can switch the extension off in System Settings without telling anyone; this is the
-/// one place the app finds out whether it's actually running.
 @MainActor
 @Observable
 final class WebFilter {
     enum Status: Equatable {
-        /// A system extension only loads from an app inside /Applications.
         case notInApplications
         case notInstalled
         case installing
-        /// macOS is waiting for the person to allow the extension in System Settings.
         case awaitingApproval
-        /// Installed once, and since switched off in System Settings.
         case disabledInSettings
-        /// The extension is enabled but its filter configuration is off or gone, so it sees
-        /// nothing. Turning it on again asks macOS's "filter network content" question again.
         case filterOff
         case on
-        /// The extension is on, but macOS refused the *second* question — the one that lets it
-        /// see traffic. Distinct from `failed`: the toggle shows on in System Settings here.
         case filterDenied(String, prompted: Bool)
         case failed(String)
 
@@ -47,11 +35,6 @@ final class WebFilter {
 
         var isOn: Bool { self == .on }
 
-        /// What to do next: one action at a time, in the order it has to be done.
-        ///
-        /// Network Extensions exists only under System Settings' By Category view — under By
-        /// App (which may open by default) there is only a plain Furlough entry that leads
-        /// nowhere. See step 4 below.
         var guidance: Guidance {
             switch self {
             case .notInApplications:
@@ -121,8 +104,6 @@ final class WebFilter {
             }
         }
 
-        /// One step at a time: the row is easy to miss below a list that looks complete, then
-        /// behind a segmented control that may default to the wrong half.
         private static func approvalSteps(verb: String) -> [Guidance.Step] {
             [
                 Guidance.Step(text: "Open System Settings.", figure: .systemSettings, action: .openSystemSettings),
@@ -151,9 +132,7 @@ final class WebFilter {
 
         struct Step: Equatable {
             var text: String
-            /// Shown inline at the step, not in a block read after the mistake.
             var note: String?
-            /// Drawn, not screenshotted: screenshots go stale with each System Settings redesign.
             var figure: Figure?
             var action: Action?
         }
@@ -162,14 +141,12 @@ final class WebFilter {
             case systemSettings
             case general
             case scrollDown
-            /// The segmented control that hides Network Extensions under By App.
             case byCategory
             case networkExtensionsRow
             case furloughToggle
             case allowDialog
         }
 
-        /// An enum, not a closure, so onboarding and Settings share the same meaning per step.
         enum Action: Equatable {
             case openSystemSettings, checkAgain, turnFilterOn
 
@@ -185,11 +162,6 @@ final class WebFilter {
 
     // MARK: Diagnostics
 
-    /// Everything this Mac can say about the filter, in one block of text.
-    ///
-    /// macOS owns the extension and `NEFilterManager` owns the permission separately; this
-    /// reports both, since a failure in one can look identical to a failure in the other from
-    /// the one-line status alone.
     func diagnostics() async -> String {
         var lines: [String] = []
         lines.append("Furlough web filter diagnostics")
@@ -203,8 +175,6 @@ final class WebFilter {
         lines.append("app: \(Bundle.main.bundleURL.path)")
         lines.append("in /Applications: \(Self.isInApplications)")
         lines.append("extension bundled with this build: \(Self.bundledVersion ?? "none found")")
-        // "installed" disagreeing with "in this build" is the signature of a filter left
-        // behind by an earlier copy — an app replacement doesn't touch what macOS has loaded.
         lines.append("this build's extension: \(Self.bundledIdentity ?? "could not be read")")
         lines.append("extension this app installed: \(installedIdentity ?? "none recorded")")
         lines.append("last asked for by a launch: \(attemptedIdentity ?? "none")")
@@ -260,7 +230,6 @@ final class WebFilter {
         return String(describing: value)
     }
 
-    /// Logged too, so a failure leaves evidence even if nobody presses Copy diagnostics.
     func logDiagnostics(because reason: String) async {
         let report = await diagnostics()
         SharedStore.log("web filter diagnostics (\(reason)):")
@@ -286,21 +255,14 @@ final class WebFilter {
     }
     var onBlocked: ((String, String) -> Void)?
 
-    /// The extension macOS last told us it had accepted, as `bundledIdentity` writes it.
-    ///
-    /// Stored outside `SharedState` (like `isWanted`): it describes macOS's Mac, not
-    /// Furlough's setup, so Testing > Reset everything leaves it alone.
     private var installedIdentity: String? {
         get { SharedStore.defaults.string(forKey: Self.installedKey) }
         set { SharedStore.defaults.set(newValue, forKey: Self.installedKey) }
     }
-    /// One request per build, so a Mac that won't take this copy isn't asked again every launch.
     private var attemptedIdentity: String? {
         get { SharedStore.defaults.string(forKey: Self.attemptedKey) }
         set { SharedStore.defaults.set(newValue, forKey: Self.attemptedKey) }
     }
-    /// Set by `refresh()` when the extension service doesn't answer at all — a different case
-    /// from a refusal, needing a different repair, though `Status.failed` covers both.
     private var queryWentUnanswered = false
 
     private static let wantedKey = "furlough.mac.filter.wanted"
@@ -363,13 +325,9 @@ final class WebFilter {
 
     // MARK: Lifecycle
 
-    /// `FilterRepair` decides whether to reactivate (the case it exists for: an app just
-    /// replaced). A copy switched off in System Settings, or declined, is only reported.
     func start() {
         link.onBlocked = { [weak self] host, app in self?.onBlocked?(host, app) }
         Task {
-            // Logged on both sides of the ask so a "nothing is wrong" answer can be told from
-            // macOS never answering at all.
             SharedStore.log("web filter: asking macOS for its state")
             await refresh()
             SharedStore.log("web filter: macOS says \(status.label)")
@@ -383,8 +341,6 @@ final class WebFilter {
             }
             await repair()
             guard isWanted else { return }
-            // Worth recording now: the filter's state lives in macOS, not here, so evidence of
-            // a bad launch is gone unless it's written down at the time.
             if !status.isOn {
                 await logDiagnostics(because: "the filter is asked for and is not running")
             }
@@ -412,8 +368,6 @@ final class WebFilter {
         await activate()
     }
 
-    /// Reads the extension's state and the filter configuration's, and returns the version of
-    /// the extension macOS has enabled, if any.
     @discardableResult
     func refresh() async -> String? {
         guard Self.isInApplications else {
@@ -423,9 +377,6 @@ final class WebFilter {
         queryWentUnanswered = false
         guard let found = await ExtensionRequest.properties() else {
             queryWentUnanswered = true
-            // Not a refusal: the service that answers this can get stuck (e.g. replacing the
-            // app while it holds a reference). Install again submits a fresh request, which
-            // often clears it; a restart clears it when that doesn't.
             status = .failed("macOS did not answer when it was asked about the extension. That is not a refusal — the service that answers is stuck. Install again below; if it still will not turn on, restart the Mac and install again.")
             return nil
         }
@@ -484,7 +435,6 @@ final class WebFilter {
 
     func enableFilter() async {
         let manager = NEFilterManager.shared()
-        // Outside the `do` so the catch can read it; see the note where it is set.
         var asked = Date.now
         do {
             try await manager.loadFromPreferences()
@@ -498,9 +448,6 @@ final class WebFilter {
             manager.providerConfiguration = configuration
             manager.localizedDescription = "Furlough"
             manager.isEnabled = true
-            // Timed: a refusal faster than a person could read a dialog means macOS said no on
-            // its own, with no prompt shown — telling them to click Allow then would send them
-            // hunting for a dialog that never existed.
             asked = Date.now
             try await manager.saveToPreferences()
             status = .on
@@ -508,7 +455,6 @@ final class WebFilter {
             link.connect()
             SharedStore.log("web filter on")
         } catch {
-            // Not `.failed`: the extension activated fine, it's the filter permission refused.
             let prompted = Date.now.timeIntervalSince(asked) >= 1.5
             status = .filterDenied(error.localizedDescription, prompted: prompted)
             SharedStore.log("web filter: not allowed to filter: \(error.localizedDescription) (macOS \(prompted ? "asked and was refused" : "refused without asking"))")
@@ -516,8 +462,6 @@ final class WebFilter {
         }
     }
 
-    /// Not held behind the loosening delay, like the watchdog toggle: System Settings can
-    /// switch the extension off regardless. The tab reader keeps enforcing either way.
     func remove() {
         isWanted = false
         installedIdentity = nil
@@ -592,7 +536,6 @@ final class WebFilter {
             lastPushed = rules
             SharedStore.log("web filter: \(rules.hosts.count) host(s) blocked until \(rules.until.formatted(date: .omitted, time: .shortened))")
         } catch {
-            // Remembered as pushed so a persistent failure logs once, not once a second.
             lastPushed = rules
             SharedStore.log("web filter: could not save the rules: \(error.localizedDescription)")
         }
@@ -632,7 +575,6 @@ final class WebFilter {
     }
 }
 
-/// One value, delivered once, to whichever of two racers gets there first.
 private final class OneShot<T: Sendable>: @unchecked Sendable {
     private var continuation: CheckedContinuation<T, Never>?
     private let lock = NSLock()
@@ -712,8 +654,6 @@ private final class ExtensionRequest: NSObject, OSSystemExtensionRequestDelegate
         return outcome
     }
 
-    /// Nil is a distinct answer from an empty array: nil means macOS never answered, not that
-    /// no extension is installed — they need opposite handling.
     static func properties() async -> [Info]? {
         await firstOf(10, work: {
             let request = ExtensionRequest(properties: true)
@@ -806,7 +746,6 @@ final class FilterLink {
         connection = nil
     }
 
-    /// Retries while the filter is still meant to be on.
     private func dropped() {
         connection?.invalidate()
         connection = nil

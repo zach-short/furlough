@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// Who is on the link, joining, leaving, and the refusal to leave under an anchor. Only the
-/// pure parts; the iCloud store is not touched.
 @Suite("Device link: the roster")
 struct DeviceLinkRosterTests {
     let noon = at(8, 12, 0)
@@ -32,7 +30,6 @@ struct DeviceLinkRosterTests {
         roster.revoked["pad"] = Revocation(by: "phone", at: at(8, 10, 0))
         #expect(!roster.isLinked("pad"))
         #expect(roster.others(than: "phone").isEmpty)
-        // Came back at 11: the revocation at 10 is spent.
         roster.devices = [device("phone", .phone), device("pad", .pad, enrolledAt: at(8, 11, 0))]
         #expect(roster.isLinked("pad"))
     }
@@ -48,8 +45,6 @@ struct DeviceLinkRosterTests {
         #expect(device("phone", .phone).canRelease)
         #expect(roster.hasKey(besides: "mac"))
         #expect(roster.hasKey(besides: "pad"))
-        // A lone phone has no key *besides* itself — the right answer to a question only the
-        // Mac asks; the phone's own drop never asks it.
         var alone = DeviceLink.Roster()
         alone.devices = [device("phone", .phone)]
         #expect(!alone.hasKey(besides: "phone"))
@@ -164,7 +159,6 @@ struct DeviceLinkJoinLeaveTests {
 struct DeviceLinkStatusTests {
     let noon = at(8, 12, 0)
 
-    // Deliberately not read even if present: off the link, the status says so and stops.
     @Test("off the link is not linked, whatever is in iCloud")
     func offTheLink() {
         let record = AnchorRecord(
@@ -177,7 +171,6 @@ struct DeviceLinkStatusTests {
         #expect(!status.isLinked)
         #expect(status.headline == "Off the link")
         #expect(status.detail(now: noon).contains("Settings > Devices"))
-        // iCloud being gone still outranks it: that is the thing to fix first.
         let cutOff = AnchorSync.LinkStatus(
             cloudAvailable: false, enrolled: false, record: record, thisDevice: "mac-1", platform: .mac, lastHeard: noon
         )

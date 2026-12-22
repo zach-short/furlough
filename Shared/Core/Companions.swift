@@ -1,19 +1,9 @@
 import Foundation
 
-/// Maps an app to the website it's also at, and vice versa — closes the gap where blocking the
-/// YouTube app still leaves youtube.com open in a browser tab. A static table for the same
-/// reason as `AppUtility` (exact, offline, testable); on the phone a Screen Time token can't
-/// identify the app, so `missingHosts`/`missingApp` only work once the shield has learned a
-/// name, and adding the other half there is still Apple's picker's job.
 enum Companions {
     struct Pair: Hashable, Sendable {
-        /// Matching ignores case/spacing, so entries like "YouTube Music" still match Finder's
-        /// and the shield's own casing.
         let names: [String]
-        /// Lowercased Mac and iOS identifiers — the iOS ones matter on Apple silicon too,
-        /// since it runs iPhone apps under their own identifier.
         let bundleIDs: [String]
-        /// Subdomains match, so youtube.com covers m.youtube.com.
         let hosts: [String]
 
         init(_ names: [String], _ bundleIDs: [String] = [], hosts: [String]) {
@@ -41,7 +31,6 @@ enum Companions {
         pair(forBundleID: bundleID, name: name)?.hosts ?? []
     }
 
-    /// Longest matching host wins, so a subdomain-specific pair beats a whole-domain one.
     static func pair(forHost raw: String) -> Pair? {
         guard let host = Hosts.normalize(raw) else { return nil }
         var best: (pair: Pair, length: Int)?
@@ -60,8 +49,6 @@ enum Companions {
         case app(String)
     }
 
-    /// Works from a name alone (learned by the shield via `SharedStore.learnName`) since a
-    /// Screen Time token itself says nothing about what app it is.
     static func missingHosts(forAppNamed name: String, knownHosts: [String]) -> [String] {
         let hosts = hosts(forBundleID: "", name: name)
         guard !hosts.isEmpty else { return [] }
@@ -69,8 +56,6 @@ enum Companions {
         return hosts.filter { host in !known.contains { Hosts.matches($0, rule: host) } }
     }
 
-    /// Only a name, not something addable directly: on the phone only Apple's picker can mint
-    /// an app token.
     static func missingApp(forHost host: String, knownAppNames: [String]) -> String? {
         guard let pair = pair(forHost: host) else { return nil }
         guard !knownAppNames.contains(where: { pair.matches(bundleID: "", name: $0) }) else { return nil }
@@ -79,7 +64,6 @@ enum Companions {
 
     // MARK: Normalizing
 
-    /// Sheds a Catalyst app's "maccatalyst." prefix so the Mac and phone builds match.
     static func normalize(bundleID: String) -> String {
         let key = bundleID.lowercased()
         let catalyst = "maccatalyst."
@@ -92,8 +76,6 @@ enum Companions {
 
     // MARK: The table
 
-    /// Only apps worth pairing for blocking purposes — e.g. Mail is also at gmail.com, but
-    /// nobody adds Mail to keep off it.
     static let pairs: [Pair] = [
         Pair(["YouTube"], ["com.google.ios.youtube"], hosts: ["youtube.com"]),
         Pair(["YouTube Music"], ["com.google.ios.youtubemusic"], hosts: ["music.youtube.com"]),

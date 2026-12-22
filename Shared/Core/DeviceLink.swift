@@ -1,8 +1,5 @@
 import Foundation
 
-/// How much a device does on its own when something could cross to, or from, another one.
-/// Turning one down never blocks anything already blocked, only stops adding — so none of
-/// these waits out a delay.
 enum LinkChoice: String, Codable, CaseIterable, Sendable {
     case always
     case ask
@@ -17,36 +14,22 @@ enum LinkChoice: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// The three settings about what crosses between devices, kept per device in `Config`. Each
-/// device answers for itself.
-///
-/// `companionSite` isn't really about the link — it's whether adding an app also blocks the
-/// website it's also at, on this device alone — but it lives here as the same kind of question.
 struct LinkPreferences: Codable, Equatable, Sendable {
-    /// Whether adding an app also blocks the website it is also at, as one row.
     var companionSite: LinkChoice = .always
-    /// Whether what this device adds is sent to the other devices on the link.
     var sendAdditions: LinkChoice = .ask
-    /// Whether what another device adds is added here.
     var acceptAdditions: LinkChoice = .ask
 }
 
-/// What one device says about itself to the others. Each device writes only its own entry to
-/// iCloud under its own key, so the roster is never one blob two devices fight over.
 struct LinkedDevice: Codable, Equatable, Identifiable, Sendable {
-    /// `AnchorSync.deviceID`: the same string the anchor record is signed with.
     var id: String
     /// iOS stopped telling third-party apps the device name in iOS 16, so on a phone this is
     /// typed in the guide; the Mac offers `Host.localizedName`.
     var name: String
     var platform: AnchorRecord.Platform
-    /// A revocation older than this is spent: the device came back afterwards.
     var enrolledAt: Date
     var lastSeen: Date
-    /// Whether a tag can be read on it — only an iPhone; never an iPad or Mac.
     var canRelease: Bool
 
-    /// The platform's name where a device has not been given one.
     static func defaultName(for platform: AnchorRecord.Platform) -> String {
         switch platform {
         case .phone: "iPhone"
@@ -56,30 +39,18 @@ struct LinkedDevice: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// One device taking another off the link, written under the revoked device's id so that
-/// device finds it on its next read and un-enrolls itself.
 struct Revocation: Codable, Equatable, Sendable {
     var by: String
     var at: Date
 }
 
-/// The link between a person's devices: who is on it, and the rules for joining and leaving.
-/// A person opts each device in and can take any off it; nothing crosses to or from a device
-/// that isn't enrolled (`AnchorSync.pull` refuses the anchor, `SharedAdditions` refuses additions).
-///
-/// The roster is pure and read from whatever store hands it the entries, so joining, leaving and
-/// the refusal to leave under an anchor are all testable without an iCloud account.
 enum DeviceLink {
     // MARK: The roster
 
-    /// Every device that has written an entry, and every revocation, as read. Ask `linked` for
-    /// who is actually on the link.
     struct Roster: Equatable, Sendable {
         var devices: [LinkedDevice] = []
         var revoked: [String: Revocation] = [:]
 
-        /// Written, and not revoked since enrolling. A revocation older than the enrollment is
-        /// spent — the device was taken off and came back.
         var linked: [LinkedDevice] {
             devices.filter { device in
                 guard let revocation = revoked[device.id] else { return true }
@@ -92,15 +63,10 @@ enum DeviceLink {
 
         func device(_ id: String) -> LinkedDevice? { linked.first { $0.id == id } }
 
-        /// Everyone on the link but `id`.
         func others(than id: String) -> [LinkedDevice] { linked.filter { $0.id != id } }
 
-        /// The Mac's drop reads this — a Mac with no key-holder on the link would be a lock
-        /// with no key.
         func hasKey(besides id: String) -> Bool { others(than: id).contains(where: \.canRelease) }
 
-        /// What to call the other devices, for a sentence: "your iPhone", "your Mac and iPad",
-        /// "your other devices" when there are many.
         func othersDescription(than id: String) -> String {
             let names = others(than: id).map(\.name)
             switch names.count {
@@ -114,10 +80,7 @@ enum DeviceLink {
 
     // MARK: Leaving
 
-    /// Why a device cannot come off the link right now.
     enum LeaveRefusal: Equatable, Sendable {
-        /// Taking a device off while an anchor holds would either leave it locked with no key
-        /// or release it — both are what the Anchor exists to make impossible.
         case anchored
 
         var message: String {
@@ -128,13 +91,10 @@ enum DeviceLink {
         }
     }
 
-    /// Leaving is otherwise instant: with no anchor down, the link holds nothing that leaving
-    /// would let go of.
     static func leaveRefusal(anchorHoldsHere: Bool, anchorHoldsOnLink: Bool) -> LeaveRefusal? {
         anchorHoldsHere || anchorHoldsOnLink ? .anchored : nil
     }
 
-    /// Whether the shared record says an anchor is holding at `now`, by this device's clock.
     static func recordHolds(_ record: AnchorRecord?, now: Date) -> Bool {
         guard let record, record.isAnchored else { return false }
         guard let until = record.until else { return true }
@@ -143,15 +103,10 @@ enum DeviceLink {
 
     // MARK: Joining
 
-    /// Whether an install that predates the roster is put on the link without being asked.
-    /// Proven by having heard the other device — `lastHeard`, or the Mac's older `phoneSeen`
-    /// latch — so an install that never has starts off the link like anyone new.
     static func grandfathers(lastHeard: Date?, phoneSeen: Bool) -> Bool {
         lastHeard != nil || phoneSeen
     }
 
-    /// `enrolledAt` is kept from the existing entry so a refresh doesn't spend a revocation
-    /// that hasn't been read yet.
     static func entry(
         id: String,
         name: String,
@@ -173,8 +128,6 @@ enum DeviceLink {
 
     // MARK: The guide
 
-    /// The steps a person is walked through before a device joins. Prose rather than a
-    /// `HalfGuide`: these are things to know, not do — the one action comes after all of them.
     struct Step: Identifiable, Equatable, Sendable {
         var title: String
         var detail: String
@@ -219,16 +172,12 @@ extension DeviceLink {
     private static let sequenceKey = "furlough.link.sequence"
     private static let declinedKey = "furlough.link.declined"
 
-    /// Read by every process (the reconciler decides whether to take the anchor by it), so it
-    /// lives in the App Group beside `deviceID`.
     static var isEnrolled: Bool { SharedStore.defaults.bool(forKey: enrolledKey) }
 
     static var name: String {
         SharedStore.defaults.string(forKey: nameKey) ?? LinkedDevice.defaultName(for: AnchorSync.platform)
     }
 
-    /// Called at launch by both apps, once, before anything reads the roster. Returns true
-    /// when it enrolled.
     @discardableResult
     static func decideGrandfathering(now: Date) -> Bool {
         guard !SharedStore.defaults.bool(forKey: decidedKey) else { return false }
@@ -239,7 +188,6 @@ extension DeviceLink {
         return true
     }
 
-    /// Idempotent, so it doubles as the refresh every write makes.
     static func enroll(name: String, now: Date) {
         let id = AnchorSync.deviceID
         let entry = DeviceLink.entry(
@@ -251,13 +199,11 @@ extension DeviceLink {
         SharedStore.defaults.set(true, forKey: enrolledKey)
     }
 
-    /// Called beside every other write this device makes, so `lastSeen` means what it says.
     static func touch(now: Date) {
         guard isEnrolled else { return }
         enroll(name: name, now: now)
     }
 
-    /// Refused while an anchor holds — see `leaveRefusal`.
     @discardableResult
     static func leave(anchorHoldsHere: Bool, now: Date) -> LeaveRefusal? {
         if let refusal = leaveRefusal(anchorHoldsHere: anchorHoldsHere, anchorHoldsOnLink: recordHolds(AnchorCloud.read(), now: now)) {
@@ -271,8 +217,6 @@ extension DeviceLink {
         return nil
     }
 
-    /// The revoked device un-enrolls itself on its next read (`obeyRevocation`); meanwhile
-    /// `roster().linked` already leaves it out.
     @discardableResult
     static func revoke(_ id: String, anchorHoldsHere: Bool, now: Date) -> LeaveRefusal? {
         if let refusal = leaveRefusal(anchorHoldsHere: anchorHoldsHere, anchorHoldsOnLink: recordHolds(AnchorCloud.read(), now: now)) {
@@ -283,8 +227,6 @@ extension DeviceLink {
         return nil
     }
 
-    /// Leaves if another device has revoked this one since it joined. Called by every read of
-    /// the roster, so it happens in whichever process reads first. Returns true when it left.
     @discardableResult
     static func obeyRevocation() -> Bool {
         guard isEnrolled else { return false }
@@ -298,8 +240,6 @@ extension DeviceLink {
         return true
     }
 
-    /// A device whose entry can't be decoded (written by a newer build with an unknown
-    /// platform) is left out rather than failing the whole read.
     static func roster() -> Roster {
         var roster = Roster()
         for key in AnchorCloud.keys(withPrefix: devicePrefix) {
@@ -323,22 +263,17 @@ extension DeviceLink {
         return next
     }
 
-    /// The last addition sequence this device has dealt with, per source device.
     static var watermarks: [String: Int] {
         get { SharedStore.defaults.dictionary(forKey: watermarksKey) as? [String: Int] ?? [:] }
         set { SharedStore.defaults.set(newValue, forKey: watermarksKey) }
     }
 
-    /// Kept separately from the watermark: an addition still awaiting an answer is below the
-    /// watermark and not declined, which is what makes it still show.
     static var declined: Set<String> {
         get { Set(SharedStore.defaults.stringArray(forKey: declinedKey) ?? []) }
         set { SharedStore.defaults.set(Array(newValue).sorted(), forKey: declinedKey) }
     }
 
     #if DEBUG || TESTING_TOOLS
-    /// For Reset everything: off the link, name gone, grandfather question reopened, entry and
-    /// additions removed from iCloud.
     static func forget() {
         let id = AnchorSync.deviceID
         AnchorCloud.remove(key: deviceKey(id))

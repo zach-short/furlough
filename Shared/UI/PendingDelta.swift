@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Old→new pair for a pending card, shared so phone/Mac can't drift. Faint for "now", Cream
-/// for "becomes" — no extra amber needed since the date below is already Pending-coloured.
 struct PendingDeltaView: View {
     let delta: PendingText.Delta
 

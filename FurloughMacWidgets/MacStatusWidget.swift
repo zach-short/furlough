@@ -1,8 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-/// Mirrors the phone's home-screen widget: reads the same store as the app through the App
-/// Group; the app reloads it when rules or runtime change.
 struct StatusEntry: TimelineEntry {
     let date: Date
     let summary: Policy.Summary
@@ -21,18 +19,13 @@ struct StatusProvider: TimelineProvider {
         completion(StatusEntry(date: .now, summary: Policy.summary(state: state, now: .now, zone: state.zone(now: .now))))
     }
 
-    /// One entry per status change over the next 36h, plus every 3 min while draining so the
-    /// hourglass animates. Entries are free; only reloads count against the widget budget.
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
         let state = SharedStore.load()
         let clock = state.clock()
         var entries: [StatusEntry] = []
-        // Cursor runs on Furlough's own time (what decides transitions); entries are dated on
-        // the device clock (what WidgetKit compares against), with the summary shifted to match.
         var cursor = clock.now
         let horizon = cursor.addingTimeInterval(36 * 3600)
         while entries.count < 200, cursor < horizon {
-            // The zone reading moves with the cursor, so the timeline settles when the hold does.
             let zone = state.zone(now: cursor)
             let summary = Policy.summary(state: state, now: cursor, zone: zone)
             entries.append(StatusEntry(date: clock.device(cursor), summary: summary.shifted(by: clock.drift)))

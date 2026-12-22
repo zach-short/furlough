@@ -34,20 +34,15 @@ struct FilterRepairTests {
 
     // MARK: The reinstall
 
-    // macOS says it has nothing, but the app knows it accepted a different build's copy: a
-    // replacement, not a first install — named as such in the log.
     @Test func aReplacedBundleIsInstalledAgainAndNamedAsAReplacement() {
         #expect(decide(.notInstalled, activated: lastBuild) == .activate(.replacedByThisBuild))
     }
 
-    // Running is not necessarily *this* build's filter — an update can land while the old
-    // extension keeps enforcing.
     @Test func anOldExtensionStillRunningIsReplaced() {
         #expect(decide(.running, activated: lastBuild) == .activate(.replacedByThisBuild))
         #expect(decide(.notFiltering, activated: lastBuild) == .activate(.replacedByThisBuild))
     }
 
-    // A build with no recorded identity yet is itself a replacement — the app it runs in just changed.
     @Test func aBuildThatHasNeverRecordedAnIdentityAsksOnce() {
         #expect(decide(.running, activated: nil) == .activate(.replacedByThisBuild))
         #expect(decide(.running, activated: nil, attempted: thisBuild) == .leaveAlone)
@@ -63,7 +58,6 @@ struct FilterRepairTests {
         #expect(decide(.notFiltering) == .leaveAlone)
     }
 
-    // An unreadable identity is never guessed at: running stays running rather than reinstalled on a hunch.
     @Test func anUnreadableBundleLeavesARunningFilterAlone() {
         #expect(decide(.running, bundled: nil, activated: lastBuild) == .leaveAlone)
         #expect(decide(.notFiltering, bundled: nil, activated: nil) == .leaveAlone)
@@ -71,7 +65,6 @@ struct FilterRepairTests {
 
     // MARK: The plain case
 
-    // Re-asked every launch, not once per build: this was actually requested, not inferred.
     @Test func aMissingFilterIsAskedForOnEveryLaunch() {
         #expect(decide(.notInstalled, activated: nil) == .activate(.neverInstalled))
         #expect(decide(.notInstalled, activated: nil, attempted: thisBuild) == .activate(.neverInstalled))
@@ -79,15 +72,11 @@ struct FilterRepairTests {
 
     // MARK: The stuck service
 
-    // No answer is not a refusal; a fresh request clears the stuck record itself, rather than
-    // making the person do it.
     @Test func aStuckServiceIsAskedAgainOnce() {
         #expect(decide(.unanswered, activated: lastBuild) == .activate(.serviceStuck))
         #expect(decide(.unanswered, activated: lastBuild, attempted: thisBuild) == .leaveAlone)
     }
 
-    // One retry per build, no more: if config or entitlement is the real problem, asking again
-    // every launch just fails again.
     @Test func aRefusalIsRetriedOncePerBuild() {
         #expect(decide(.refused) == .activate(.attemptRefused))
         #expect(decide(.refused, attempted: thisBuild) == .leaveAlone)
@@ -101,7 +90,6 @@ struct FilterRepairTests {
 
     // MARK: What is left alone
 
-    // The one state where going without is deliberate.
     @Test func aFilterSwitchedOffInSystemSettingsIsNotReinstated() {
         #expect(decide(.disabledInSettings, activated: lastBuild) == .leaveAlone)
     }

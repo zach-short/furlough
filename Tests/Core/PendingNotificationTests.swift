@@ -33,7 +33,6 @@ struct PendingNotificationTests {
         #expect(plan[1].title == "Change landed")
     }
 
-    // Otherwise both notifications would land at once, the warning falsely claiming time to cancel.
     @Test("a change due within the hour gets only the landing notification")
     func noLateWarning() {
         let youTube = makeTarget("YouTube", rule: .alwaysBlocked)
@@ -75,14 +74,12 @@ struct PendingNotificationTests {
         #expect(PendingNotifications.describe(delay, in: config, calendar: cal).contains("12 hours"))
     }
 
-    /// A change whose target was removed in the meantime still has to say something.
     @Test("a change for a target that is gone still reads")
     func missingTarget() {
         let queued = change(.setRule(targetID: UUID(), rule: .unrestricted), dueAt: at(9))
         #expect(PendingNotifications.describe(queued, in: makeState([]).config, calendar: cal).hasPrefix("An app"))
     }
 
-    // The system fires these against its own clock, so an off device clock must be compensated for.
     @Test("fire dates are moved onto the device's clock")
     func driftIsApplied() {
         let youTube = makeTarget("YouTube", rule: .alwaysBlocked)
@@ -96,7 +93,6 @@ struct PendingNotificationTests {
             due.addingTimeInterval(-PendingNotifications.lead + drift),
             due.addingTimeInterval(drift),
         ])
-        // Which change is due is still judged on Furlough's own time, not the shifted one.
         #expect(plan.count == 2)
     }
 

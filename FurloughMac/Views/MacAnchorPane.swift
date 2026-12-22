@@ -5,7 +5,6 @@ struct MacAnchorPane: View {
     let onChooseApps: (AddChoice) -> Void
     let onExplainDevices: () -> Void
 
-    // Not a NavigationStack; sub-screens swap in place here, as WeekSheet and LogView also do.
     @State private var screen: Screen?
     @State private var message: String?
     @State private var asking = false
@@ -194,8 +193,6 @@ struct MacAnchorPane: View {
         .buttonStyle(.plain)
     }
 
-    /// "10:00 PM weekdays · lifts 7:00 AM". More than one drop time is a count: a row has space
-    /// for a fact, and the screen behind it has space for the list.
     private var scheduleSummary: String {
         let all = anchor.schedules.sorted { ($0.minuteOfDay, $0.days.rawValue) < ($1.minuteOfDay, $1.days.rawValue) }
         guard let first = all.first else { return "No drop times" }
@@ -348,7 +345,6 @@ private struct MacAnchorScheduleScreen: View {
         return "Next drop \(nextDropWords(next)). \(rule)"
     }
 
-    /// "today at 10:00 PM", "tomorrow at 10:00 PM", "Monday at 10:00 PM".
     private func nextDropWords(_ date: Date) -> String {
         let calendar = Calendar.current
         let time = TimeFormat.clock(date)
@@ -358,8 +354,6 @@ private struct MacAnchorScheduleScreen: View {
     }
 }
 
-/// Edits the anchor's drop times as one draft with one Save; the whole set is classified at
-/// once, so a looser change queues behind the delay while a tightening lands now.
 private struct MacAnchorScheduleSheet: View {
     @Environment(MacModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -451,7 +445,6 @@ private struct MacAnchorScheduleSheet: View {
         }
     }
 
-    /// By id, not index: a removed row's binding could otherwise briefly go out of range.
     private func binding(for draft: AnchorSchedule) -> Binding<AnchorSchedule> {
         Binding(
             get: { drafts.first { $0.id == draft.id } ?? draft },
@@ -472,7 +465,6 @@ private struct MacAnchorScheduleSheet: View {
     }
 }
 
-/// One drop time in the schedule editor: when, on which days, and whether it lifts by itself.
 private struct MacScheduleDraftRow: View {
     @Binding var schedule: AnchorSchedule
     let onRemove: () -> Void

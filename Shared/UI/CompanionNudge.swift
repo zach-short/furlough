@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// "You have one half of this." Phone counterpart to the Mac's `CompanionSheet`. A missing
-/// site can be added directly (it's just a name); a missing app can't — its Screen Time token
-/// only comes from Apple's picker, so this can only nudge toward it. Appears late on a picked
-/// target because a token has no name until the shield resolves it; dismissal is permanent
-/// per target.
 struct CompanionNudge: View {
     let companion: Companions.Half
     let onAdd: () -> Void

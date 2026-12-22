@@ -1,12 +1,9 @@
 import AppKit
 
-// Writes a tileable grain image for EmberWall. Grey noise around mid-grey so that an
-// overlay blend at low opacity only breaks up gradient banding. Usage: swift make-noise.swift out.png
 let size = 256
 var rng = SystemRandomNumberGenerator()
 var pixels = [UInt8](repeating: 0, count: size * size)
 for i in pixels.indices {
-    // Sum of two uniforms: a soft triangular distribution centred on 128.
     let a = Int.random(in: 0...255, using: &rng)
     let b = Int.random(in: 0...255, using: &rng)
     pixels[i] = UInt8((a + b) / 2)

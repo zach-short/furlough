@@ -3,11 +3,9 @@ import SwiftUI
 /// Only a site chosen through Apple's picker can be counted; a typed site only gets hours.
 /// The picker buries Websites under a category's app list, three levels deep.
 struct AddWebsiteGuideView: View {
-    /// Caller opens Apple's picker once this sheet has fully dismissed.
     let onContinue: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    /// Seeded near actual content height so the sheet doesn't resize on open.
     @State private var contentHeight: CGFloat = 470
 
     private static let steps: [(title: String, detail: String)] = [

@@ -1,11 +1,8 @@
 import Foundation
 import Testing
 
-/// `Rule.budgetByWeekday`: seven figures Sunday first, and everywhere that used to read one
-/// budget now reading today's. In `cal`, the 7th is a Monday and the 8th a Tuesday.
 @Suite("Per-weekday budgets")
 struct WeekdayBudgetTests {
-    // 5 min Monday, 2 hours Saturday, 30 everywhere else — the week most of these tests use.
     let mixed = Rule(
         windows: [window(20 * 60, 22 * 60)],
         dailyBudgetMinutes: 30,
@@ -58,7 +55,6 @@ struct WeekdayBudgetTests {
         #expect(schoolNights.windows(on: 1) == [window(20 * 60, 22 * 60)])
         #expect(!schoolNights.isEverAllowed(on: 2))
         #expect(schoolNights.isEverAllowed(on: 1))
-        // Never allowed *at all* is still the category's answer, and this is not that.
         #expect(schoolNights.isEverAllowed)
         #expect(schoolNights.allowedMask(on: 2).allSatisfy { !$0 })
     }
@@ -72,10 +68,8 @@ struct WeekdayBudgetTests {
         )
         let target = makeTarget("YouTube", rule: rule)
         let config = makeConfig([target])
-        // Monday the 7th, 8:30 PM: inside the hours, but the day is worth nothing.
         let status = Policy.status(of: target, config: config, runtime: RuntimeState(), now: at(7, 20, 30), calendar: cal)
         #expect(status == .closed(nextOpen: NextOpen(minuteOfDay: 20 * 60, daysAhead: 1)))
-        // Tuesday the 8th, same hour: open.
         let tuesday = Policy.status(of: target, config: config, runtime: RuntimeState(), now: at(8, 20, 30), calendar: cal)
         #expect(tuesday == .open(until: 22 * 60))
     }
@@ -91,19 +85,15 @@ struct WeekdayBudgetTests {
 
     @Test("a Saturday night stops at midnight when the Sunday it runs into is worth nothing")
     func nightIntoAZeroDay() {
-        // 5 PM Saturday until 4 AM Sunday, stored as the two halves Furlough keeps.
         let rule = Rule(
             windows: window(17 * 60, 4 * 60, .saturday).split,
             dailyBudgetMinutes: 60,
             budgetByWeekday: [0, 60, 60, 60, 60, 60, 60]
         )
-        // Sunday's morning half is worth nothing, so the night is not joined and shuts at midnight.
         #expect(rule.continuation(after: 7) == nil)
         let target = makeTarget("TikTok", rule: rule)
         let saturday = Policy.status(of: target, config: makeConfig([target]), runtime: RuntimeState(), now: at(12, 23), calendar: cal)
         #expect(saturday == .open(until: Furlough.minutesPerDay))
-        // 1 AM Sunday is shut (not the tail of the night before); next open is the following
-        // Saturday evening, since no other day carries hours.
         let sunday = Policy.status(of: target, config: makeConfig([target]), runtime: RuntimeState(), now: at(13, 1), calendar: cal)
         #expect(sunday == .closed(nextOpen: NextOpen(minuteOfDay: 17 * 60, daysAhead: 6)))
         #expect(rule.continues(into: 1) == nil)
@@ -134,11 +124,8 @@ struct WeekdayBudgetTests {
 
     @Test("the editor collapsing seven sliders back to one offers the week's ordinary day")
     func representativeBudget() {
-        // 30 is the figure the week is really about, not the shadow `dailyBudgetMinutes`,
-        // which an imported rule can set to anything.
         let imported = Rule(windows: [], dailyBudgetMinutes: 1440, budgetByWeekday: [30, 5, 30, 30, 30, 30, 120])
         #expect(imported.representativeBudget == 30)
-        // A tie goes to the smaller, so collapsing never quietly buys minutes.
         let tied = Rule(windows: [], dailyBudgetMinutes: 999, budgetByWeekday: [15, 15, 15, 60, 60, 60, 90])
         #expect(tied.representativeBudget == 15)
         #expect(Rule(windows: [], dailyBudgetMinutes: 45).representativeBudget == 45)
@@ -162,7 +149,6 @@ struct WeekdayBudgetTests {
 
     @Test("a week the same size but rearranged is a loosening, because one day got longer")
     func movingMinutesBetweenDaysLoosens() {
-        // 30 every day, and the same 210 minutes with Saturday's hour moved onto Monday.
         let flat = Rule(windows: [window(20 * 60, 22 * 60)], dailyBudgetMinutes: 30)
         let moved = Rule(
             windows: [window(20 * 60, 22 * 60)],
@@ -191,7 +177,6 @@ struct WeekdayBudgetTests {
 
     @Test("every distinct budget in the week is registered, and the equal days share one event")
     func distinctBudgetsRegistered() {
-        // What `Monitoring.register` collects: one event name per distinct effective budget.
         let names = Set((1...7).map { mixed.effectiveBudget(on: $0) })
             .filter { $0 > 0 }
             .map { ActivityNaming.budgetEvent(targetID: UUID(uuidString: "00000000-0000-0000-0000-0000000000AB")!, minutes: $0) }
@@ -208,7 +193,6 @@ struct WeekdayBudgetTests {
             dailyBudgetMinutes: 60,
             budgetByWeekday: [60, 0, 0, 0, 0, 0, 60]
         )
-        // Monday has neither hours nor budget; Sunday and Saturday have both.
         #expect(weekendOnly.effectiveBudget(on: 2) == 0)
         #expect(weekendOnly.effectiveBudget(on: 1) == 60)
         #expect(Set((1...7).map { weekendOnly.effectiveBudget(on: $0) }).filter { $0 > 0 } == [60])
@@ -216,13 +200,11 @@ struct WeekdayBudgetTests {
 
     @Test("the monitor keeps another day's threshold out: 30 on a five-minute Monday, 5 on a two-hour Saturday")
     func thresholdsAreJudgedAgainstToday() {
-        // Monday is worth 5, Saturday 120; exhausts at or above today's own budget.
         func exhausts(_ fired: Int, on weekday: Int) -> Bool { fired >= mixed.effectiveBudget(on: weekday) }
         #expect(exhausts(5, on: 2))
         #expect(exhausts(30, on: 2))
         #expect(!exhausts(5, on: 7))
         #expect(exhausts(120, on: 7))
-        // Warning is exact, so a Monday must not fire off the weekend's larger event.
         func warns(_ fired: Int, on weekday: Int) -> Bool { fired == mixed.effectiveBudget(on: weekday) }
         #expect(warns(5, on: 2))
         #expect(!warns(30, on: 2))
@@ -232,9 +214,6 @@ struct WeekdayBudgetTests {
 
     // MARK: What it reads as
 
-    // Weekend leads because `cal` starts on Sunday and groups sort by earliest day — the same
-    // `groupOrder` the hours half of the sentence uses, so both halves agree whichever day a
-    // calendar starts on.
     @Test("two groups read as one phrase, and three fall back to varies by day")
     func budgetGrammar() {
         let weekdaysAndWeekends = Rule(
@@ -272,7 +251,6 @@ struct WeekdayBudgetTests {
 
     @Test("the shield names today's budget, and the day it opens on when it is shut")
     func shieldSaysTheRightDay() {
-        // Monday the 7th: worth 5 minutes, and Tuesday is worth 30.
         let exhausted = ShieldText.text(
             name: "YouTube",
             status: .exhausted(nextOpen: NextOpen(minuteOfDay: 20 * 60, daysAhead: 1)),

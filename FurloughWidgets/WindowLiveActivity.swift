@@ -89,8 +89,6 @@ struct WindowLiveActivity: Widget {
     @ViewBuilder
     private func countdown(_ context: ActivityViewContext<FurloughActivityAttributes>) -> some View {
         if let deadline = context.state.budgetDeadline {
-            // Counted from the warning, not from now, so the system's timer draws the same
-            // five minutes however often the activity is updated.
             Text(
                 timerInterval: deadline.addingTimeInterval(-TimeInterval(Furlough.warningMinutes * 60))...deadline,
                 countsDown: true
@@ -100,12 +98,10 @@ struct WindowLiveActivity: Widget {
         }
     }
 
-    /// Disambiguates the countdown: "12:04" means different things for budget vs window close.
     private func caption(_ context: ActivityViewContext<FurloughActivityAttributes>) -> String {
         context.state.budgetDeadline == nil ? "Until close" : "Left today"
     }
 
-    /// Same two colours the glass uses (amber draining, cream closing), so they agree at a glance.
     private func numberColor(_ context: ActivityViewContext<FurloughActivityAttributes>) -> Color {
         context.state.budgetDeadline == nil ? Ember.cream : Ember.amber
     }
@@ -116,7 +112,6 @@ struct WindowLiveActivity: Widget {
         return "\(TimeFormat.budget(minutes)) a day · until \(close)"
     }
 
-    /// Live Activities can't animate custom views, so the sand only moves when the app syncs it.
     private func glass(_ context: ActivityViewContext<FurloughActivityAttributes>) -> HourglassState {
         let attributes = context.attributes
         let total = attributes.windowEnd.timeIntervalSince(attributes.windowStart)

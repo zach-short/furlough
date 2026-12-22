@@ -6,7 +6,6 @@ final class ShieldPanel {
     private var panel: NSPanel?
     private var hideTask: Task<Void, Never>?
 
-    /// `grace` is a duration, not a date: the card renders against the system clock, Furlough its own.
     func show(
         name: String, title: String, subtitle: String, icon: NSImage?,
         glass: HourglassState = .doneForToday, grace: TimeInterval? = nil
@@ -30,7 +29,6 @@ final class ShieldPanel {
             panel.animator().alphaValue = 1
         }
         hideTask?.cancel()
-        // +1s so the countdown visibly reaches zero before the panel hides.
         let seconds = grace.map { $0 + 1 } ?? 7
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
@@ -74,12 +72,10 @@ struct ShieldCard: View {
     let title: String
     let subtitle: String
     let icon: NSImage?
-    /// Live SwiftUI view here, unlike the static image iOS's shield gets.
     var glass: HourglassState = .doneForToday
     var grace: TimeInterval?
     let onDismiss: () -> Void
 
-    /// Below this, the countdown would vanish before it could be read.
     private static let worthShowing: TimeInterval = 5
 
     var body: some View {

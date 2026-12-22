@@ -15,7 +15,6 @@ export interface HourglassState {
   sandLevel: number;
   moundLevel: number;
   isRunning: boolean;
-  /** The stream stopped dead: the Anchor. */
   isFrozen: boolean;
   glass: Glass;
   sand: Tone;
@@ -23,7 +22,6 @@ export interface HourglassState {
   glow: string | null;
   glowStrength: number;
   pulse: Pulse;
-  /** A grain falls now and then: the window opens within ten minutes. */
   dropsGrain: boolean;
   showsAnchor: boolean;
 }
@@ -34,7 +32,6 @@ const still: HourglassState = {
 };
 
 export const States = {
-  /** `warned`: the 5-minute budget warning. */
   open: (level: number, warned = false): HourglassState => ({
     ...still, sandLevel: level, moundLevel: 1 - level, isRunning: true,
     glass: warned ? 'amber' : 'cream', mound: warned ? 'amber' : 'sand',
@@ -52,7 +49,6 @@ export const States = {
   } as HourglassState,
 };
 
-/** Reads the states the pages name in markup: "open", "open:0.4", "open:0.4:warned", "comingSoon:4". */
 export function stateNamed(name: string): HourglassState {
   const [kind, a, b] = name.split(':');
   switch (kind) {
@@ -72,8 +68,6 @@ export function isAnimated(s: HourglassState): boolean {
 }
 
 const PULSE: Record<Pulse, number> = { none: 0, slow: 3.4, fast: 1.2, breathe: 4.2 };
-
-// MARK: Geometry
 
 type Pt = [number, number];
 
@@ -106,7 +100,6 @@ function bezierX(y: number, p0: Pt, p1: Pt, p2: Pt, p3: Pt): number {
   return at(t, p0[0], p1[0], p2[0], p3[0]);
 }
 
-/** The right wall of the body path at `y`: straight sides, the two curves into the neck, and the neck. */
 function rightWall(y: number): number {
   if (y < 32) return 98;
   if (y < NECK_TOP) return bezierX(y, [98, 32], [98, 52], [80, 64], [68, 76]);
@@ -119,7 +112,6 @@ const WALL_FROM = 12, WALL_TO = 148, WALL_STEP = 0.25;
 const wall: number[] = [];
 for (let y = WALL_FROM; y <= WALL_TO + 1e-9; y += WALL_STEP) wall.push(rightWall(y) - CX - INSET);
 
-/** Half the inside width at `y`, inset from the wall. */
 export function halfWidth(y: number): number {
   const pos = (Math.min(Math.max(y, WALL_FROM), WALL_TO) - WALL_FROM) / WALL_STEP;
   const i = Math.floor(pos);
@@ -137,7 +129,6 @@ function funnelDepthFor(edge: number, half: number): number {
   return Math.min(FUNNEL_DEPTH * half, (TOP_SAND_BOTTOM - edge) * 0.8);
 }
 
-/** The top sand with its wall edge at `edge`: up the left side from the orifice, the funnel across, down the right. */
 function topSand(edgeIn: number): Pt[] {
   const edge = Math.min(Math.max(edgeIn, LID), TOP_SAND_BOTTOM);
   if (edge >= TOP_SAND_BOTTOM - 0.05) return [];
@@ -162,13 +153,11 @@ function funnelBottom(edge: number): Pt {
   return [CX, edge + funnelDepthFor(edge, topSandHalfWidth(edge))];
 }
 
-/** The pile's surface at `x` for a tip at `peak`: a cone with a rounded tip, never below the floor. */
 export function pileSurface(x: number, peak: number): number {
   const d = x - CX;
   return Math.min(FLOOR, peak + PILE_SLOPE * (Math.sqrt(d * d + PILE_TIP * PILE_TIP) - PILE_TIP));
 }
 
-/** The pile with its tip at `peak`: the cone where it clears the walls, the walls where it does not. */
 function pile(peakIn: number): Pt[] {
   const peak = Math.min(Math.max(peakIn, NECK_BOTTOM), FLOOR);
   if (peak >= FLOOR - 0.05) return [];
@@ -197,7 +186,6 @@ function area(poly: Pt[]): number {
   return Math.abs(s) / 2;
 }
 
-/** The parameter whose area is `a`, on a table whose areas fall as the parameter rises. */
 function invert(table: Pt[], a: number): number {
   const first = table[0], last = table[table.length - 1];
   if (a >= first[1]) return first[0];
@@ -225,8 +213,6 @@ function peakFor(level: number): number {
   return invert(pileTable, Math.max(0, Math.min(1, level)) * CHARGE);
 }
 
-// MARK: The stream
-
 interface Grain { x: number; y: number; r: number; stretch: number; alpha: number }
 
 const RATE = 34;
@@ -236,12 +222,9 @@ const SPREAD = 1.0;
 const WIDENING = 0.9;
 const SPLASH_LIFE = 0.42;
 const SPLASH_CHANCE = 0.4;
-/** The frame the Anchor stops the stream on. */
 const FROZEN_PHASE = 2.75;
-/** The bar the anchor's skeleton is stroked with, from AnchorMark.weight. */
 const ANCHOR_WEIGHT = 7;
 
-/** A steady value in 0..<1 for a grain and a salt. */
 function noise(i: number, salt: number): number {
   let h = (Math.imul(i | 0, 0x9e3779b1) ^ Math.imul(salt + 0x51, 0x85ebca77)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
@@ -255,7 +238,6 @@ function fallTime(top: number, landing: number): number {
   return (-EXIT + Math.sqrt(EXIT * EXIT + 2 * GRAVITY * drop)) / GRAVITY;
 }
 
-/** Every grain in the air and every chip on the pile at `phase`. */
 function grains(phase: number, top: number, landing: number, surface: (x: number) => number): Grain[] {
   const flight = fallTime(top, landing);
   const out: Grain[] = [];
@@ -290,7 +272,6 @@ function grains(phase: number, top: number, landing: number, surface: (x: number
   return out;
 }
 
-/** A single grain that slips through now and then: falls, hops once, and is gone. */
 function loneGrain(phase: number, top: number, landing: number, period = 3.2): Grain | null {
   const t = phase % period;
   const flight = fallTime(top, landing);
@@ -306,8 +287,6 @@ function loneGrain(phase: number, top: number, landing: number, period = 3.2): G
   const fade = age < rest ? 1 : 1 - (age - rest) / 0.35;
   return { x: CX + 3.5 * Math.min(age, rest), y, r: 1.6, stretch: 0, alpha: fade };
 }
-
-// MARK: Drawing
 
 const rgbCache = new Map<string, [number, number, number]>();
 function rgb(hex: string): [number, number, number] {
@@ -328,20 +307,17 @@ const GLASS_FILL: Record<Glass, string> = {
   cream: 'rgba(255,255,255,.07)', amber: rgba(C.amber, 0.12), dim: 'rgba(255,255,255,.045)',
   grey: 'rgba(255,255,255,.035)', pending: rgba(C.pending, 0.03),
 };
-/** The 1 pt edge: bright top left, faint middle, bright bottom right. */
 const GLASS_STROKE: Record<Glass, [string, number, number, number]> = {
   cream: ['#FFFFFF', 0.6, 0.14, 0.45], amber: [C.amber, 0.95, 0.35, 0.8], dim: ['#FFFFFF', 0.38, 0.1, 0.3],
   grey: ['#FFFFFF', 0.3, 0.1, 0.24], pending: [C.pending, 0.95, 0.55, 0.9],
 };
 const CAP_OPACITY: Record<Glass, number> = { cream: 0.92, amber: 0.92, dim: 0.55, grey: 0.55, pending: 0.35 };
-/** Top to bottom over the whole glass, so the top sand is light and the mound is deep. */
 const TONE_STOPS: Record<Tone, [string, number][]> = {
   sand: [[C.sandLight, 0], [C.amber, 0.55], [C.ember, 1]],
   amber: [[C.sandLight, 0], [C.amber, 0.6], [C.amber, 1]],
   ember: [[C.ember, 0], [C.ember, 0.5], ['#9C3524', 1]],
   grey: [['#8B847A', 0], ['#6A635B', 0.6], ['#4E4841', 1]],
 };
-/** Chips fade as they settle; a fill has one opacity, so they are drawn in a few bands. */
 const LAYERS: [number, number, number][] = [[0.78, 1.01, 0.96], [0.52, 0.78, 0.68], [0.26, 0.52, 0.38], [-1, 0.26, 0.14]];
 
 function bodyPath(ctx: CanvasRenderingContext2D) {
@@ -376,7 +352,6 @@ function grainPath(ctx: CanvasRenderingContext2D, g: Grain) {
  * from the base on 2026-09-08.
  */
 function drawAnchor(ctx: CanvasRenderingContext2D) {
-  // Drawn in an 80 × 100 space whose ink spans x 2…78 and y 1…87.5, fitted into (48, 66, 24, 28).
   const s = Math.min(24 / 76, 28 / 86.5);
   ctx.save();
   ctx.translate(60 - 40 * s, 80 - 44.25 * s);
@@ -395,8 +370,6 @@ function drawAnchor(ctx: CanvasRenderingContext2D) {
   };
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // Canvas has no path union; fake it by stroking each part 1.5x wider underneath, in ground
-  // color, before drawing the ember on top.
   ctx.strokeStyle = rgba(C.ground, 0.9);
   ctx.fillStyle = rgba(C.ground, 0.9);
   skeleton(); ctx.lineWidth = ANCHOR_WEIGHT + 3; ctx.stroke();
@@ -409,16 +382,12 @@ function drawAnchor(ctx: CanvasRenderingContext2D) {
 }
 
 export interface DrawOptions {
-  /** The canvas size in CSS pixels. The transform must already carry the device pixel ratio. */
   width: number;
   height: number;
-  /** False under Reduce Motion: the stream is a solid column and nothing pulses. */
   motion?: boolean;
-  /** Seconds since the glass appeared, for the one-time outline pulse of an empty glass. */
   appearSeconds?: number | null;
 }
 
-/** One frame. Under 40 px tall it switches to the bolder chip drawing for rows and the page indicator. */
 export function drawHourglass(ctx: CanvasRenderingContext2D, state: HourglassState, phase: number, o: DrawOptions) {
   const W = o.width, H = o.height;
   const scale = Math.min(W / 120, H / 160);
@@ -462,7 +431,6 @@ export function drawHourglass(ctx: CanvasRenderingContext2D, state: HourglassSta
       polyPath(ctx, pts);
       ctx.fillStyle = toneGradient(ctx, state.sand);
       ctx.fill();
-      // The funnel: a shadow in the bowl where the sand slides down to the neck.
       const [fx, fy] = funnelBottom(edge);
       const r = Math.max(1, halfWidth(edge) * 1.15);
       const sh = ctx.createRadialGradient(fx, fy, 0, fx, fy, r);
@@ -518,7 +486,6 @@ export function drawHourglass(ctx: CanvasRenderingContext2D, state: HourglassSta
       polyPath(ctx, pts);
       ctx.fillStyle = toneGradient(ctx, state.mound);
       ctx.fill();
-      // Fresh sand at the tip, where the stream lands, is lighter than the settled slopes.
       const fr = ctx.createRadialGradient(60, peak + 1.5, 0, 60, peak + 1.5, 11);
       fr.addColorStop(0, rgba(C.sandLight, mini ? 0.18 : 0.28));
       fr.addColorStop(1, rgba(C.sandLight, 0));
@@ -557,11 +524,8 @@ export function drawHourglass(ctx: CanvasRenderingContext2D, state: HourglassSta
   ctx.restore();
 }
 
-// MARK: Running one on a canvas
-
 export const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Sizes the backing store to the element's CSS size at the device pixel ratio. Returns the CSS size. */
 export function fitCanvas(canvas: HTMLCanvasElement): { w: number; h: number; ctx: CanvasRenderingContext2D } {
   const w = canvas.clientWidth || Number(canvas.getAttribute('width')) || 120;
   const h = canvas.clientHeight || Number(canvas.getAttribute('height')) || 160;
@@ -573,7 +537,6 @@ export function fitCanvas(canvas: HTMLCanvasElement): { w: number; h: number; ct
   return { w, h, ctx };
 }
 
-/** Redraws only on change unless animated; pauses its frame clock while off screen. */
 export class LivingHourglass {
   state: HourglassState;
   private canvas: HTMLCanvasElement;
@@ -603,7 +566,6 @@ export class LivingHourglass {
     if (this.running) this.schedule(); else this.draw(performance.now());
   }
 
-  /** Lets a still glass run, and stop again: the legend plays one at a time under the pointer. */
   setMotion(on: boolean) {
     const motion = on && !reduceMotion();
     if (motion === this.motion) return;
@@ -643,7 +605,6 @@ export function mountHourglasses(root: ParentNode = document): LivingHourglass[]
   });
 }
 
-/** Linear blend of two states for the moments one gives way to another. Discrete fields switch at the midpoint. */
 export function blendStates(a: HourglassState, b: HourglassState, t: number): HourglassState {
   const k = Math.max(0, Math.min(1, t));
   const mix = (x: number, y: number) => x + (y - x) * k;

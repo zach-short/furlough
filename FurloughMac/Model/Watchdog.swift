@@ -12,7 +12,6 @@ import ServiceManagement
 enum Watchdog {
     static let label = "com.zachshort.furlough.mac.watchdog"
 
-    /// Distinguishes the agent's relaunch from a user launch, so no window is shown.
     static let backgroundFlag = "--background"
 
     /// Bump when the plist changes: `SMAppService` doesn't re-read it on app replacement, so
@@ -20,13 +19,11 @@ enum Watchdog {
     private static let plistVersion = 5
     private static let versionKey = "furlough.watchdog.plistVersion"
 
-    /// Bundled at `Contents/Library/LaunchAgents/` by the copy-files phase in `project.yml`.
     private static var service: SMAppService { SMAppService.agent(plistName: "\(label).plist") }
 
     static var status: SMAppService.Status { service.status }
     static var isOn: Bool { status == .enabled }
 
-    /// Once refused in System Settings, re-registering can't (and shouldn't) override it.
     static var isRefusedByUser: Bool { status == .requiresApproval }
 
     @discardableResult
@@ -48,7 +45,6 @@ enum Watchdog {
         }
     }
 
-    /// Idempotent; leaves a user-disabled agent alone rather than re-asking every launch.
     static func enableIfNeeded() {
         guard !isRefusedByUser else {
             SharedStore.log("watchdog is switched off in System Settings > General > Login Items")
@@ -63,9 +59,6 @@ enum Watchdog {
     }
 
     #if DEBUG || TESTING_TOOLS
-    /// Forgets the plist version too, not just unregisters: a fresh install has no record
-    /// either, so onboarding re-registers from scratch rather than taking the
-    /// remembered-version shortcut.
     @discardableResult
     static func forget() -> Bool {
         let off = set(false)
@@ -80,11 +73,9 @@ enum Watchdog {
     /// let go before registering again.
     private static func replaceRegistration() async {
         if isOn {
-            // The async overload waits for launchd to actually let go, unlike the throwing one.
             do { try await service.unregister() } catch {
                 SharedStore.log("watchdog: \(error.localizedDescription)")
             }
-            // `status` reads through Background Task Management, which can lag the job itself.
             var waited = 0
             while isOn, waited < 40 {
                 try? await Task.sleep(for: .milliseconds(100))

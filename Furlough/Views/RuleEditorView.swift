@@ -8,44 +8,30 @@ struct RuleEditorView: View {
     @State private var nickname = ""
     @State private var drafts: [DraftWindow] = []
     @State private var budget = Furlough.defaultBudgetMinutes
-    /// On when the week is seven figures rather than one, mirroring `byDay` for the windows.
     @State private var budgetByDay = false
-    /// Sunday-first, index = Calendar's weekday minus one. Only read while `budgetByDay` is on.
     @State private var dayBudgets = [Int](repeating: Furlough.defaultBudgetMinutes, count: 7)
     @State private var loaded = false
-    /// Whether each window shows its day strip. Off means every window applies every day.
     @State private var byDay = false
     @State private var showCopy = false
     @State private var showApply = false
-    /// Targets chosen in the apply sheet, applied once the sheet has gone so the alert can show.
     @State private var applyTo: [UUID]?
     @State private var showWeek = false
     @State private var saved: String?
     @State private var confirmRemove = false
-    /// Saved through `AppModel.setUtility`, which decides on its own whether it lands now or queues.
     @State private var tier = Utility.unset
-    /// `Utility.unset` reads as `.useful` in the picker, so this distinguishes an actual choice
-    /// from the untouched default — see `answeredTier`.
     @State private var tierTouched = false
     @State private var confirmBlockEssential = false
-    /// Set when "Change it" is tapped on the first-rule card, revealing the full editor.
-    /// One-way for this visit.
     @State private var changing = false
-    /// The suggestion currently in the fields, so the offer doesn't re-offer what's already there.
     @State private var appliedSuggestion: RuleSuggestion.Draft?
     @State private var addRequest: AddRequest?
     @State private var linked: String?
     @State private var confirmUnlink: TargetKind?
     @FocusState private var nicknameFocused: Bool
 
-    /// A window with a stable identity while it is being edited.
     struct DraftWindow: Identifiable {
         let id = UUID()
         var window: TimeWindow
 
-        /// Rows on the same days that overlap or touch, joined into the earlier row. Night
-        /// windows are excluded since their end lands the next morning; an overlap there is
-        /// caught by validation instead.
         static func joined(_ rows: [DraftWindow]) -> [DraftWindow] {
             var result: [DraftWindow] = []
             for row in rows.sorted(by: { $0.window < $1.window }) {
@@ -72,17 +58,11 @@ struct RuleEditorView: View {
     }
 
     private var target: Target? { model.state.config.target(id: targetID) }
-    /// A night becomes its evening and the morning after, as Furlough stores it.
     private var windows: [TimeWindow] { drafts.flatMap { $0.window.split } }
     private var draft: Rule {
         Rule(windows: windows, dailyBudgetMinutes: savedBudget, budgetByWeekday: savedBudgetByWeekday).normalized
     }
-    /// A target nothing counts (`isCounted == false`, not `kind.isHost` — a linked site shares
-    /// its app's real budget) is forced to `Rule.unrestricted`'s whole-day value here, so no
-    /// other path (copy, week sheet) can give it an unenforceable limit.
     private var savedBudget: Int { target?.isCounted == false ? Furlough.minutesPerDay : budget }
-    /// Nil for an uncounted target, for the same reason as `savedBudget`. `normalized` drops
-    /// the array again when all seven agree.
     private var savedBudgetByWeekday: [Int]? {
         guard budgetByDay, target?.isCounted != false else { return nil }
         return dayBudgets
@@ -100,22 +80,16 @@ struct RuleEditorView: View {
         return AppUtility.suggestion(for: target)?.utility
     }
 
-    /// Offered only while the target has no rule and none is queued — a cold-start suggestion,
-    /// never a second way to edit a rule someone is already living under.
     private var ruleSuggestion: RuleSuggestion.Draft? {
         guard let target, pendingRule == nil else { return nil }
         return RuleSuggestion.suggestion(for: target, chosen: answeredTier)
     }
 
-    /// The card the editor opens on instead of its own sections, or nil for the full editor.
-    /// Only for a target with no rule at all.
     private var firstRule: RuleSuggestion.Draft? {
         guard !changing, let target, !target.kind.isCategory else { return nil }
         return ruleSuggestion
     }
 
-    /// Nil until the tier chips are actually touched or a tier is saved — an untouched picker
-    /// reads `.useful`, which is not itself an answer.
     private var answeredTier: Utility? {
         guard let target else { return nil }
         return target.hasChosenUtility || tierTouched ? tier : nil
@@ -126,7 +100,6 @@ struct RuleEditorView: View {
         return AppUtility.offeredNickname(for: target)
     }
 
-    /// Nil for tiers Furlough doesn't block, and for a draft that restricts nothing.
     private var caution: String? {
         guard let target, !Rule.unrestricted.isEquivalent(to: draft) else { return nil }
         return UtilityText.blocking(
@@ -153,8 +126,6 @@ struct RuleEditorView: View {
         model.state.config.targets.filter { $0.id != targetID && !$0.kind.isCategory }
     }
 
-    /// Writing back merges identical spans across days into one window and updates the
-    /// Same-every-day toggle to match.
     private var weekDraft: Binding<WeekDraft> {
         Binding(
             get: { WeekDraft(windows: windows) },
@@ -181,8 +152,6 @@ struct RuleEditorView: View {
         )
     }
 
-    /// Turning it off seeds all seven days from the current single figure, so the toggle shows
-    /// the week already had rather than seven defaults.
     private var sameBudgetEveryDay: Binding<Bool> {
         Binding(
             get: { !budgetByDay },
@@ -229,8 +198,6 @@ struct RuleEditorView: View {
             }
         }
         .onAppear(perform: load)
-        // "No budget" only makes sense while windows narrow the day; with no windows left it
-        // would enforce nothing, so fall back to the top of the ordinary range instead.
         .onChange(of: drafts.isEmpty) { _, isEmpty in
             guard isEmpty else { return }
             let ceiling = BudgetSlider.anchors.last ?? 240
@@ -293,8 +260,6 @@ struct RuleEditorView: View {
 
     // MARK: The editor, in sections
 
-    /// Lifted out of `body`, like the sections below, since the type checker times out on it
-    /// as one expression.
     @ViewBuilder
     private func fullEditor(_ target: Target) -> some View {
         nudge(target)
@@ -362,8 +327,6 @@ struct RuleEditorView: View {
     private func ruleSection(_ target: Target) -> some View {
         SectionLabel(text: "Allowed windows")
         windowsCard
-        // Suppressed only while it matches what's already in the fields (e.g. right after
-        // "Change it"); reappears once moving the tier chips changes the suggestion.
         if let draft = ruleSuggestion, draft != appliedSuggestion {
             SuggestionOffer(text: RuleSuggestion.offer(draft, counted: target.isCounted)) {
                 applySuggestion(draft)
@@ -453,20 +416,16 @@ struct RuleEditorView: View {
         }
     }
 
-    /// One at a time: offering more than one merge candidate would be a list to work through
-    /// rather than a question to answer.
     private func mergeCandidate(_ target: Target) -> Target? { model.mergeable(with: target).first }
 
     // MARK: The other half
 
-    /// Acts at once rather than on Save: the anchor's list is not a rule and waits out no delay.
     @ViewBuilder
     private func anchorSection(_ target: Target) -> some View {
         let anchor = model.state.config.anchor
         SectionLabel(text: "The Anchor")
         HStack(spacing: 12) {
             if anchor.anchorsEverything {
-                // Stated, not editable here: the "except" list belongs to the Anchor page.
                 Text(anchor.willHold(target) ? "Held while anchored" : "Stays open while anchored")
                     .emberBody(13)
                     .foregroundStyle(Ember.cream)
@@ -492,7 +451,6 @@ struct RuleEditorView: View {
             .padding(.top, 8)
     }
 
-    /// On only once every linked half is on the anchor's list; toggling on adds them all.
     private func heldBinding(_ target: Target) -> Binding<Bool> {
         Binding(
             get: { model.state.config.anchor.lists(target) },
@@ -670,8 +628,6 @@ struct RuleEditorView: View {
     /// have been, rather than left for someone to notice as an absence.
     private static let hostBudgetNote = "No daily budget: iOS counts a site only when it comes from Apple's picker, and this one was typed. Its hours are enforced."
 
-    /// The honest gap in a linked pair, said in one line rather than left to be discovered. The
-    /// windows do cover the site; the budget cannot, and nothing on iOS can make it.
     private static func linkedHostBudgetNote(_ hosts: [String]) -> String {
         let list = UtilityText.list(hosts)
         let it = hosts.count == 1 ? "it" : "them"
@@ -732,7 +688,6 @@ struct RuleEditorView: View {
         .emberCard()
     }
 
-    /// "No budget" still needs saying the windows keep closing, or it reads as no rule at all.
     private var budgetNote: String {
         if budget >= BudgetSlider.noBudget { return "the windows still close" }
         return drafts.isEmpty ? "for the whole day" : "across all windows"
@@ -775,8 +730,6 @@ struct RuleEditorView: View {
         }
     }
 
-    /// Nil when there's nothing worth saying: a loosening (the banner already covers those),
-    /// an invalid draft, or no change at all.
     private func consequence(for target: Target?) -> Consequence.Preview? {
         guard hasChanges, draft.validationError == nil, limitReason == nil else { return nil }
         return Consequence.preview(rule: draft, for: target, config: model.state.config, now: model.clock.now)
@@ -790,8 +743,6 @@ struct RuleEditorView: View {
 
     // MARK: Actions
 
-    /// Tracks `tierTouched` alongside the value, since `UtilityPicker` can't itself say whether
-    /// what it wrote is a real answer or just its default.
     private var tierBinding: Binding<Utility> {
         Binding(
             get: { tier },
@@ -821,16 +772,11 @@ struct RuleEditorView: View {
         byDay = !rule.isSameEveryDay
     }
 
-    /// Seeded even for a single-budget rule, so switching the toggle off shows that budget on
-    /// all seven days rather than the default.
     private func seedBudgets(_ rule: Rule) {
         budgetByDay = !rule.isSameBudgetEveryDay
         dayBudgets = (1...7).map { rule.budget(on: $0) }
     }
 
-    /// The window is appended (via `tidy`) rather than replacing existing rows, so a tap can
-    /// never discard hours already typed; the budget does overwrite, since an untouched slider
-    /// holds a default rather than an answer.
     private func applySuggestion(_ draft: RuleSuggestion.Draft) {
         appliedSuggestion = draft
         withAnimation(.snappy) {
@@ -844,8 +790,6 @@ struct RuleEditorView: View {
         }
     }
 
-    /// Applies the suggestion to the fields first, then saves through the normal path, so the
-    /// editor is showing the saved rule if Save has something to say.
     private func saveFirstRule(_ suggestion: RuleSuggestion.Draft) {
         applySuggestion(suggestion)
         attemptSave()
@@ -856,7 +800,6 @@ struct RuleEditorView: View {
         withAnimation(.snappy) { changing = true }
     }
 
-    /// Replaces the draft with another target's rule. Nothing is saved until Save.
     private func adopt(_ rule: Rule) {
         withAnimation(.snappy) {
             drafts = TimeWindow.grouped(TimeWindow.folded(rule.windows)).map { DraftWindow(window: $0) }
@@ -866,9 +809,6 @@ struct RuleEditorView: View {
         }
     }
 
-    /// Defaults to an evening window; picks the next free slot on the last row's days, or
-    /// Furlough's suggested window for the first row on an unset target. Adds nothing when
-    /// those days are full.
     private func addWindow() {
         var window = TimeWindow(startMinute: 20 * 60, endMinute: 22 * 60)
         if let last = drafts.last {
@@ -898,8 +838,6 @@ struct RuleEditorView: View {
 
     private func save() {
         nicknameFocused = false
-        // Tier saved first: a tightening applies immediately and extends the rule's own delay;
-        // a loosening queues and changes nothing yet.
         let tierResult = model.setUtility(tier, for: targetID)
         let ruleResult = model.propose(rule: draft, nickname: nickname, for: targetID)
         saved = [tierResult, ruleResult]
@@ -915,8 +853,6 @@ struct RuleEditorView: View {
     }
 }
 
-/// `onCommit` fires when a time picker closes, so the owner can join rows that now touch. An
-/// end earlier than the start is a night: stored as the evening and the morning after.
 struct WindowRow: View {
     @Binding var window: TimeWindow
     var showsDays = false
@@ -986,9 +922,7 @@ struct WindowRow: View {
 
 struct DayStrip: View {
     @Binding var days: Weekdays
-    /// Shown in cream and not toggleable.
     var locked: Weekdays = []
-    /// Replaces "No days" when an empty pick is fine rather than an error.
     var placeholder: String?
     private let calendar = Calendar.current
 
@@ -1024,8 +958,6 @@ struct DayStrip: View {
     }
 }
 
-/// Picks another app or site whose windows, days and budget replace the draft. The first row
-/// can be Furlough's own starting rule for the target being edited, when it has one.
 struct CopyRuleSheet: View {
     let candidates: [Target]
     var suggestion: Rule?
@@ -1136,8 +1068,6 @@ struct CopyRuleSheet: View {
     }
 }
 
-/// Picks the other apps and sites that get this rule, any number at once. Each is judged on
-/// its own: tighter lands now, looser waits out the delay.
 struct ApplyRuleSheet: View {
     let candidates: [Target]
     let rule: Rule
@@ -1244,7 +1174,6 @@ struct ApplyRuleSheet: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// What applying does to the chosen rows, each judged against what it has now.
     private var summary: String {
         guard !chosen.isEmpty else {
             return "Gives each one these windows, days and daily budget, and saves them here too."
@@ -1281,10 +1210,8 @@ struct ApplyRuleSheet: View {
     }
 }
 
-/// A glass chip showing a time of day.
 struct TimeChip: View {
     let minute: Int
-    /// The time falls on the morning after the window opened, so the chip says "+1".
     var nextDay = false
     let action: () -> Void
 
@@ -1311,13 +1238,10 @@ struct TimeChip: View {
     }
 }
 
-/// A short sheet with a wheel picker on the wall.
 struct TimePickerSheet: View {
     let title: String
     @Binding var minute: Int
     var allowsMidnight = false
-    /// The start this end is judged against. A time at or before it lands on the next morning,
-    /// which the readout says while the wheel is still turning.
     var nextDayAfter: Int?
 
     private var isNextDay: Bool {
@@ -1353,7 +1277,6 @@ struct TimePickerSheet: View {
             get: { Policy.date(atMinute: min(minute, Furlough.minutesPerDay - 1), of: .now) },
             set: { date in
                 let picked = Policy.minuteOfDay(date)
-                // Both ends of the wheel mean the same midnight, and only an end can be one.
                 let isMidnight = picked == 0 || picked == Furlough.minutesPerDay - 1
                 minute = (allowsMidnight && isMidnight) ? Furlough.minutesPerDay : picked
             }
@@ -1361,7 +1284,6 @@ struct TimePickerSheet: View {
     }
 }
 
-/// The tinted line above Save that says what the edit will do.
 struct EffectBanner: View {
     enum Kind {
         case error(String)
@@ -1422,8 +1344,6 @@ struct EffectBanner: View {
     }
 }
 
-/// A `ViewModifier` rather than more links on the editor's own chain, whose modifier chain (one
-/// expression to the type checker) was already at its time limit.
 private struct HalfChangeAlerts: ViewModifier {
     @Binding var unlinking: TargetKind?
     @Binding var done: String?
@@ -1447,8 +1367,6 @@ private struct HalfChangeAlerts: ViewModifier {
             } message: { kind in
                 Text("\(kind.hostName ?? "The other half") stops being blocked and \(name) carries on alone. That loosens your rules, so it takes \(delay).")
             }
-            // Separate from the editor's "Saved" alert (which dismisses the screen): this leaves
-            // the same row on screen since there's nowhere else to go.
             .alert(
                 "Done",
                 isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil } }),
@@ -1461,8 +1379,6 @@ private struct HalfChangeAlerts: ViewModifier {
     }
 }
 
-/// Offers to merge a pair added before linking existed (and so left as two rows) into one.
-/// A tightening — two budgets become one shared, tighter one — so no delay applies.
 struct MergeOffer: View {
     let name: String
     let into: String
@@ -1500,13 +1416,9 @@ struct MergeOffer: View {
     }
 }
 
-/// Reverts an edit that hasn't taken effect yet, exactly to its prior state — not an unblock.
 struct UndoCard: View {
     let name: String
-    /// True when the edit was this target's first rule, so undoing leaves it enforcing nothing.
     let restoresNothing: Bool
-    /// The expiry on the *device's* clock, because the system renders this timer itself and
-    /// knows nothing about Furlough's. `Clock.Reading.device` is what converts it.
     let deviceExpiry: Date
     let action: () -> Void
 
@@ -1515,9 +1427,6 @@ struct UndoCard: View {
             HStack(spacing: 8) {
                 Eyebrow(text: "Not set yet", color: Ember.pending, size: 10.5)
                 Spacer()
-                // Ticked manually (not `Text(timerInterval:)`) so it renders on `deviceExpiry`'s
-                // clock. Font spelt out rather than via `emberNumerals`, which bakes in a color
-                // that would override the one set below.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(TimeFormat.countdown(from: context.date, to: deviceExpiry))
                         .font(EmberFont.numerals(12))
@@ -1541,7 +1450,6 @@ struct UndoCard: View {
     }
 }
 
-/// What the rule on screen would do, shown before it's saved: today, and the cost of undoing.
 struct ConsequenceCard: View {
     let preview: Consequence.Preview
 

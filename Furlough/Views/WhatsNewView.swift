@@ -8,7 +8,6 @@ struct WhatsNewView: View {
     var body: some View {
         HelpPage(title: "What's new", heading: "What changed", lead: lead) {
             if releases.isEmpty {
-                // Missing/undecodable resource: say so rather than showing a blank "nothing changed" screen.
                 HelpProse("The notes for this build could not be read. furloughapp.com/releases has them.")
                     .padding(.top, 12)
             } else {
@@ -19,9 +18,6 @@ struct WhatsNewView: View {
         }
     }
 
-    /// Three cases: this build changed something; it shipped but changed nothing on this
-    /// device (so the list below starts at an older version); or it has no entry at all
-    /// (a Debug build off a branch mid-version).
     private var lead: String {
         if let current = ReleaseNotes.current() {
             return "You are on \(current.version). \(current.headline) Every version is below, newest first."

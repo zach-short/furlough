@@ -1,8 +1,6 @@
 import AppIntents
 import Foundation
 
-/// Needed because the onboarded Mac app has no Dock icon, and a full menu bar can hide its
-/// menu bar item under the notch overflow.
 struct ShowFurloughIntent: AppIntent {
     static let title: LocalizedStringResource = "Show Furlough"
     static let description = IntentDescription(
@@ -18,7 +16,6 @@ struct ShowFurloughIntent: AppIntent {
     }
 }
 
-/// No Anchor shortcut here: anchoring needs an NFC tag to lift, and Macs have no NFC reader.
 struct FurloughMacShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

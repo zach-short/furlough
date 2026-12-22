@@ -17,14 +17,9 @@ import Foundation
 /// tag scan in the app, and nowhere else.
 struct AnchorActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        /// `AnchorText.headline`: "Everything anchored", "3 anchored".
         var headline: String
-        /// `AnchorProfile.heldDescription`: "3 items", "Everything except 2".
         var held: String
-        /// When the hold began — in the state, not the attributes, because a scheduled drop
-        /// promises a minute and the callback that performs it can arrive a little after it.
         var droppedAt: Date
-        /// When it lifts by itself; nil when the tag is the only way back.
         var until: Date?
         var anchorsEverything = false
 

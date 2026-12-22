@@ -1,12 +1,6 @@
 import Foundation
 
-/// What Furlough guesses a target is worth. A static table rather than a model: exact,
-/// offline, testable — and on the phone a Screen Time token is opaque anyway, so this can only
-/// answer once the shield has learned a name (`Target.systemName`). Only a default; the rule
-/// editor offers it as a suggestion, `Target.utility` is what actually decides.
 enum AppUtility {
-    /// A tier, plus the specific consequence of blocking this one where saying it plainly beats
-    /// the generic line. Only essentials carry a detail: for the rest the tier says enough.
     struct Advice: Equatable, Sendable {
         var utility: Utility
         var detail: String?
@@ -17,8 +11,6 @@ enum AppUtility {
         }
     }
 
-    /// The tier Furlough would pick for `target`, or nil when it has never heard of it. Nil is
-    /// the common answer on a fresh phone: nothing is known until the shield learns a name.
     static func suggestion(for target: Target) -> Advice? {
         switch target.kind {
         #if os(iOS)
@@ -27,7 +19,7 @@ enum AppUtility {
         case .webDomain:
             return byHost(target.systemName) ?? byHost(target.nickname) ?? byName(target.systemName)
         case .category:
-            return nil // always blocked, so nothing to warn about
+            return nil
         case .host(let host):
             return byHost(host)
         #else
@@ -41,9 +33,6 @@ enum AppUtility {
 
     // MARK: Matching
 
-    /// `RuleSuggestion` keys its exceptions table the same way, so neither file has its own
-    /// idea of what counts as a match.
-
     static func key(forName name: String?) -> String? {
         guard let key = name?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
               !key.isEmpty
@@ -55,8 +44,6 @@ enum AppUtility {
         key(forName: name).flatMap { table[$0] }
     }
 
-    /// Exactly, then by prefix, so "com.apple.mobilesafari" and a vendor's whole suite land
-    /// together without listing each one. A prefix stops at a dot: "com.ubercabbage" is not Uber.
     static func match<Value>(
         bundleID raw: String,
         in table: [String: Value],
@@ -70,7 +57,6 @@ enum AppUtility {
             .value
     }
 
-    /// Subdomains count and the longest rule wins, so "shorts.youtube.com" beats "youtube.com".
     static func match<Value>(host raw: String?, in table: [(host: String, value: Value)]) -> Value? {
         guard let raw, let host = Hosts.normalize(raw) else { return nil }
         return table
@@ -88,9 +74,6 @@ enum AppUtility {
     }
 
     /// Checks `properNameByBundleID` (names confirmed against the App Store) first. Failing
-    /// that, falls back to reverse-matching `bundleIDs` -> `names` via shared `Advice` — but
-    /// only when exactly one name maps to that advice, since many apps share a bare
-    /// `.init(.useful)` and guessing among them would put the wrong name on a target.
     static func name(forBundleID raw: String) -> String? {
         let key = raw.lowercased()
         if let exact = properNameByBundleID[key] { return exact }
@@ -100,9 +83,6 @@ enum AppUtility {
         return properName(matchKey)
     }
 
-    /// Offered as a *nickname*, never written into `systemName` directly — filling that in
-    /// behind someone's back would put a name they never chose into their own config. Nil once
-    /// a nickname exists, so it never talks over a name someone already picked.
     static func offeredNickname(for target: Target) -> String? {
         guard target.nickname.isEmpty, let known = knownName(of: target) else { return nil }
         return known == target.defaultName ? nil : known
@@ -112,7 +92,7 @@ enum AppUtility {
         switch target.kind {
         #if os(iOS)
         case .application, .category:
-            return nil // a token carries no identity to look up
+            return nil
         case .webDomain:
             return Companions.pair(forHost: target.systemName ?? "")?.title
         case .host(let host):
@@ -127,7 +107,6 @@ enum AppUtility {
         }
     }
 
-    /// Only entries `Companions` doesn't already carry (checked first by the caller).
     static let properNameByBundleID: [String: String] = [
         "net.kortina.labs.venmo": "Venmo",
         "com.squareup.cash": "Cash App",
@@ -218,9 +197,6 @@ enum AppUtility {
         "com.robinhood.release.robinhood": "Robinhood",
     ]
 
-    /// Keys are lowercased (to match the shield's reporting), so capitalizing each word
-    /// recovers most casing but not all ("facetime" -> "Facetime" is wrong); only the
-    /// exceptions are listed here.
     static func properName(_ key: String) -> String {
         if let exact = properNames[key] { return exact }
         return key.split(separator: " ").map(\.capitalized).joined(separator: " ")

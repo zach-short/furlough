@@ -9,7 +9,6 @@ import os
 import numpy as np
 from PIL import Image
 
-# --- parameters, mirroring anchor-puck.scad -------------------------------
 tag_d, tag_t = 25.0, 0.6
 outer_d, height = 40.0, 10.0
 wall, floor_t, lid_t, plug_h = 2.0, 2.0, 1.2, 3.0
@@ -60,14 +59,12 @@ def revolve(profile, albedo, segments=200):
         length = math.hypot(dr, dz)
         if length < 1e-9:
             continue
-        nr, nz = dz / length, -dr / length          # outward normal in the (r, z) plane
-        # ring of vertices at each end of this profile segment
+        nr, nz = dz / length, -dr / length
         a = np.stack([r0*cos, r0*sin, np.full(segments, z0)], axis=1)
         b = np.stack([r1*cos, r1*sin, np.full(segments, z1)], axis=1)
         nrm = np.stack([nr*cos, nr*sin, np.full(segments, nz)], axis=1)
         k = np.arange(segments)
         kn = (k + 1) % segments
-        # two triangles per quad, with matching per-vertex normals
         tris.append(np.stack([a[k], b[k], b[kn]], axis=1))
         norms.append(np.stack([nrm[k], nrm[k], nrm[kn]], axis=1))
         tris.append(np.stack([a[k], b[kn], a[kn]], axis=1))
@@ -92,7 +89,7 @@ def render(meshes, eye, target, size, ss=2, layer_lines=True, shadow=True, frame
     up = np.cross(right, fwd)
 
     rel = V - eye
-    cam = np.stack([rel @ right, rel @ up, rel @ fwd], axis=-1)      # (T,3,3)
+    cam = np.stack([rel @ right, rel @ up, rel @ fwd], axis=-1)
     depth = np.maximum(cam[..., 2], 1e-6)
     u, v = cam[..., 0] / depth, cam[..., 1] / depth
     F = min(W * frame / (u.max() - u.min()), H * frame / (v.max() - v.min()))
@@ -117,7 +114,7 @@ def render(meshes, eye, target, size, ss=2, layer_lines=True, shadow=True, frame
     for t in range(len(V)):
         x0, x1, x2 = xs[t]; y0, y1, y2 = ys[t]
         area = (x1 - x0)*(y2 - y0) - (x2 - x0)*(y1 - y0)
-        if area <= 1e-9:            # back-facing or degenerate
+        if area <= 1e-9:
             continue
         lo_x = max(int(math.floor(min(x0, x1, x2))), 0)
         hi_x = min(int(math.ceil(max(x0, x1, x2))) + 1, W)
@@ -169,15 +166,13 @@ def render(meshes, eye, target, size, ss=2, layer_lines=True, shadow=True, frame
         shade[yy, xx] = col
         cover[yy, xx] = True
 
-    def boxblur(a, k):          # separable box blur via running sums
+    def boxblur(a, k):
         pad = k // 2
         p = np.pad(a, ((0, 0), (pad, pad)), mode="edge")
         c = np.cumsum(p, axis=1)
         c = np.concatenate([np.zeros((a.shape[0], 1)), c], axis=1)
         return (c[:, k:] - c[:, :-k]) / k
 
-    # Seen near head-on, a 0.5mm recess reads as a shading step, not a silhouette step —
-    # fake it by darkening the covered pixels.
     if decal is not None:
         from PIL import ImageDraw
         polys_xy, z_plane, _depth = decal
@@ -192,13 +187,12 @@ def render(meshes, eye, target, size, ss=2, layer_lines=True, shadow=True, frame
             pts = list(zip(cx + (w @ right) / d * F, cy - (w @ up) / d * F))
             dr.polygon(pts, fill=255 if j == 0 else 0)
         m = np.asarray(mask, float) / 255.0
-        edge = m - boxblur(boxblur(m.T, 5).T, 5)          # thin rim where it steps down
+        edge = m - boxblur(boxblur(m.T, 5).T, 5)
         cut = cover & (m > 0.5)
         shade[cut] *= 0.62
         shade[cover] *= (1 - 0.35 * np.clip(edge, 0, 1))[cover][:, None]
 
     if shadow:
-        # soft contact shadow: the silhouette, nudged down and blurred
         m = cover.astype(np.float64)
         m = np.roll(m, int(0.012*H), axis=0)
         k = max(3, int(0.010*W)) | 1
@@ -219,14 +213,12 @@ render([body, lid_asm], eye=(64, -92, 50), target=(0, 0, 5),
        size=(1400, 1000), frame=0.74).save("anchor-puck-assembled.png")
 print("assembled done")
 
-# Build order: the lid sits as it comes off the bed, cavity up, sticker dropped in.
 lid_open = revolve(place(LID, dz=height + 12), GRAPHITE)
 tag_open = revolve(place(TAG, dz=height + 12 + lid_t), ORANGE)
 render([body, tag_open, lid_open], eye=(72, -104, 62), target=(0, 0, 13),
        size=(1400, 1120), frame=0.80, shadow=False).save("anchor-puck-exploded.png")
 print("exploded done")
 
-# The mark on the tap face, seen near head-on, where a 0.5 mm recess has no parallax.
 LOGO_H = 20.0
 if os.path.exists("mark.json"):
     mark = [[(x * LOGO_H, y * LOGO_H) for x, y in poly]
@@ -237,10 +229,6 @@ if os.path.exists("mark.json"):
 else:
     print("no mark.json here — run export-mark.swift first; skipping the face view")
 
-
-# --- twist variant --------------------------------------------------------
-# Lugs and bayonet channels aren't solids of revolution, but a profile that varies with
-# angle is still lathe work — one revolve_fn draws both, feature-end walls included free.
 
 seat, foot_h = 0.2, 1.6
 bay_gap, lug_out, skirt_wall = 0.35, 1.2, 1.65
@@ -302,23 +290,23 @@ def revolve_fn(profile_fn, albedo, segments=300, breaks=()):
     """Lathe a profile that varies with the angle. Normals are smoothed around
     the axis but kept flat along the profile, so a feature's end wall stays sharp."""
     th = list(np.linspace(0, 360, segments, endpoint=False))
-    for b in breaks:                       # land exactly either side of each edge
+    for b in breaks:
         th += [b - 0.03, b + 0.03]
     th = np.array(sorted({round(x % 360, 4) for x in th}))
     S = len(th)
-    P = np.array([profile_fn(t) for t in th])            # (S, n, 2)
+    P = np.array([profile_fn(t) for t in th])
     rad = np.radians(th)
     V = np.stack([P[:, :, 0] * np.cos(rad)[:, None],
                   P[:, :, 0] * np.sin(rad)[:, None],
-                  P[:, :, 1]], axis=-1)                  # (S, n, 3)
+                  P[:, :, 1]], axis=-1)
     k = np.arange(S)
     kn = (k + 1) % S
     tris, norms = [], []
     for j in range(P.shape[1]):
         a, b = V[:, j, :], V[:, (j + 1) % P.shape[1], :]
-        nf = np.cross(b[kn] - a[k], b[k] - a[k])         # outward, per quad
+        nf = np.cross(b[kn] - a[k], b[k] - a[k])
         nf /= np.maximum(np.linalg.norm(nf, axis=1, keepdims=True), 1e-12)
-        nv = nf[(k - 1) % S] + nf[k]                     # smooth around the axis only
+        nv = nf[(k - 1) % S] + nf[k]
         nv /= np.maximum(np.linalg.norm(nv, axis=1, keepdims=True), 1e-12)
         tris.append(np.stack([a[k], b[k], b[kn]], axis=1))
         norms.append(np.stack([nv[k], nv[k], nv[kn]], axis=1))
@@ -338,7 +326,6 @@ cap_breaks = [i*360/lugs + d for i in range(lugs) for d in (0, -entry_arc, -entr
 
 cup = revolve_fn(cup_profile, GRAPHITE, breaks=cup_breaks)
 cap = revolve_fn(cap_profile, GRAPHITE, breaks=cap_breaks)
-# the detent pins, each a stubby cylinder standing in its channel
 PIN = [(0, 0), (0.4/2, 0), (0.4/2, run_z1 - run_z0), (0, run_z1 - run_z0)]
 pins = [shift(revolve(PIN, GRAPHITE, segments=24),
               dx=lug_od/2 * math.cos(math.radians(ang)),

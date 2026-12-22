@@ -27,11 +27,9 @@ enum LiveActivityManager {
         }
     }
 
-    /// One window the activity should be showing, or waiting to show.
     private struct Wanted {
         var attributes: FurloughActivityAttributes
         var content: ActivityContent<FurloughActivityAttributes.ContentState>
-        /// When it should appear, or nil to appear now.
         var start: Date?
         var names: [String]
     }
@@ -46,9 +44,6 @@ enum LiveActivityManager {
         await applyAnchor(anchor, now: now, canStart: canStart)
         let existing = Activity<FurloughActivityAttributes>.activities
         var wanted: [Wanted] = []
-        // Zach's call, 2026-09-14: the anchor supersedes the window activity while it holds. A
-        // window counting down under a total hold is a countdown to nothing. A *scheduled*
-        // anchor doesn't supersede anything — it is a promise, and the window is still open.
         let anchored = anchor.map { !$0.isScheduled } ?? false
 
         if !anchored, let openUntil = summary.openUntil, !summary.openNames.isEmpty, openUntil > now {
@@ -57,7 +52,6 @@ enum LiveActivityManager {
                 note: "Open",
                 warned: summary.openWarned,
                 budgetMinutes: summary.openBudgetMinutes,
-                // The one budget deadline Screen Time ever makes knowable: 5 min after a warning fires.
                 budgetDeadline: summary.openWarnedAt.map {
                     $0.addingTimeInterval(TimeInterval(Furlough.warningMinutes * 60))
                 }
@@ -71,7 +65,6 @@ enum LiveActivityManager {
                 names: summary.openNames
             ))
         }
-        // `nextOpenUntil` is nil for an all-day budget — nothing to count down to.
         if !anchored, let start = summary.nextOpenAt, let end = summary.nextOpenUntil,
            !summary.nextOpenNames.isEmpty, start > now, end > start {
             let contentState = FurloughActivityAttributes.ContentState(
@@ -86,23 +79,18 @@ enum LiveActivityManager {
             ))
         }
 
-        // A closed window, or a scheduled one a tightening edit removed before it started.
         await end(existing.filter { activity in
             !wanted.contains { same($0.attributes, activity.attributes) }
         })
 
         for item in wanted {
             if let current = existing.first(where: { same(item.attributes, $0.attributes) }) {
-                // Also how a pending activity becomes the open one: identity survives its start.
                 await current.update(item.content)
                 continue
             }
             guard canStart else { continue }
             do {
                 if let start = item.start {
-                    // Below iOS 26, Activity.request has no `start:` — an activity can only be
-                    // requested for right now, so the next window just waits for a later sync
-                    // (when it opens and takes the `else` branch below) instead of staging ahead.
                     guard #available(iOS 26.0, *) else { continue }
                     _ = try Activity.request(
                         attributes: item.attributes,
@@ -123,17 +111,12 @@ enum LiveActivityManager {
     }
 
     // MARK: The Anchor
-    //
-    // Its own lifecycle, over its own attributes type. Started on every drop path the app or a
-    // schedule can reach, and — the half that matters — ended on every release path, because an
-    // activity left running after a release is a phone that says it is locked when it is not.
 
     nonisolated static func applyAnchor(
         _ plan: Policy.AnchorActivity?, now: Date, canStart: Bool
     ) async {
         let existing = Activity<AnchorActivityAttributes>.activities
         guard let plan else {
-            // Released, or the schedule that promised a hold can no longer perform one.
             await end(existing)
             return
         }
@@ -145,10 +128,8 @@ enum LiveActivityManager {
                 until: plan.until,
                 anchorsEverything: plan.anchorsEverything
             ),
-            // A tag-only hold has no end to go stale at; a timed one goes stale when it lifts.
             staleDate: plan.until
         )
-        // There is only ever one anchor, so anything past the first is a duplicate.
         let current = existing.first
         await end(Array(existing.dropFirst()))
 
@@ -168,8 +149,6 @@ enum LiveActivityManager {
         guard canStart else { return }
         do {
             if let start = plan.startsAt {
-                // Below iOS 26 there is no scheduled start, so a promised hold simply waits for
-                // the drop itself to be synced — the same fallback the next window takes.
                 guard #available(iOS 26.0, *) else { return }
                 _ = try Activity.request(
                     attributes: AnchorActivityAttributes(),
@@ -192,8 +171,6 @@ enum LiveActivityManager {
         }
     }
 
-    /// A scheduled activity reads as `.pending` until its start arrives (iOS 26). Below that
-    /// nothing can be scheduled at all, so nothing is ever waiting.
     private nonisolated static func isWaitingToStart<Attributes: ActivityAttributes>(
         _ activity: Activity<Attributes>
     ) -> Bool {
@@ -201,14 +178,12 @@ enum LiveActivityManager {
         return activity.activityState == .pending
     }
 
-    /// Compared by minutes covered — the only thing about an activity stable across a sync.
     private nonisolated static func same(
         _ a: FurloughActivityAttributes, _ b: FurloughActivityAttributes
     ) -> Bool {
         a.windowStart == b.windowStart && a.windowEnd == b.windowEnd
     }
 
-    /// Matches the monitor's "Window opened" notification wording, so the two read as one thing.
     private nonisolated static func alert(names: [String], end: Date) -> AlertConfiguration {
         let list = names.joined(separator: ", ")
         let time = end.formatted(date: .omitted, time: .shortened)
@@ -219,7 +194,6 @@ enum LiveActivityManager {
         )
     }
 
-    /// Generic over the attributes: the window and the anchor are two types with one way out.
     private nonisolated static func end<Attributes: ActivityAttributes>(
         _ activities: [Activity<Attributes>]
     ) async {

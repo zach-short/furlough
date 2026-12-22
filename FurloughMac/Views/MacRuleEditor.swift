@@ -9,13 +9,10 @@ struct MacRuleEditor: View {
     @State private var drafts: [DraftWindow] = []
     @State private var budget = Furlough.defaultBudgetMinutes
     @State private var budgetByDay = false
-    // Sunday-first, index = weekday-1. `budget` keeps the last single figure so toggling back
-    // off restores it.
     @State private var dayBudgets = [Int](repeating: Furlough.defaultBudgetMinutes, count: 7)
     @State private var byDay = false
     @State private var loaded = false
     @State private var showApply = false
-    // Applied only after the sheet dismisses, so the resulting alert can show.
     @State private var applyTo: [UUID]?
     @State private var showWeek = false
     @State private var saved: String?
@@ -25,16 +22,12 @@ struct MacRuleEditor: View {
     // .useful" otherwise.
     @State private var tierTouched = false
     @State private var confirmBlockEssential = false
-    // Must read model.now, not a local timer — rebuild-on-tick would restart a local one before
-    // it fires.
     private var now: Date { model.now }
 
     struct DraftWindow: Identifiable {
         let id = UUID()
         var window: TimeWindow
 
-        // Night windows excluded: their end is next-morning, so they can't correctly join/be
-        // joined.
         static func joined(_ rows: [DraftWindow]) -> [DraftWindow] {
             var result: [DraftWindow] = []
             for row in rows.sorted(by: { $0.window < $1.window }) {
@@ -267,8 +260,6 @@ struct MacRuleEditor: View {
         .sheet(isPresented: $showWeek) {
             WeekSheet(week: weekDraft)
         }
-        // Rules > Visualize Windows. The editor owns this sheet, so the menu asks for it here
-        // rather than growing a second way to open it.
         .onChange(of: menu.request) { _, request in
             guard request == .visualizeWindows else { return }
             showWeek = true
@@ -510,8 +501,6 @@ struct MacRuleEditor: View {
         byDay = !rule.isSameEveryDay
     }
 
-    // Window joins (never overwrites drafted hours); budget replaces (an untouched slider holds
-    // a default, not an answer).
     private func applySuggestion(_ draft: RuleSuggestion.Draft) {
         withAnimation(.snappy) {
             budget = draft.budgetMinutes
@@ -533,8 +522,6 @@ struct MacRuleEditor: View {
         }
     }
 
-    // Joined only on save, not on each edit — joining live would move the row out from under
-    // the cursor.
     private func addWindow() {
         var window = TimeWindow(startMinute: 20 * 60, endMinute: 22 * 60)
         if let last = drafts.last {
@@ -552,7 +539,6 @@ struct MacRuleEditor: View {
 
     private func save() {
         drafts = DraftWindow.tidy(drafts)
-        // Tier set first: a tightening lengthens the delay applied to the rule change right after.
         let tierResult = model.setUtility(tier, for: targetID)
         let ruleResult = model.propose(rule: draft, nickname: nickname, for: targetID)
         let message = [tierResult, ruleResult]
@@ -568,8 +554,6 @@ struct MacRuleEditor: View {
     }
 }
 
-// End=12:00 AM means midnight; end<start is an overnight window ("+1"), stored as evening +
-// next morning.
 struct WindowRow: View {
     @Binding var window: TimeWindow
     var showsDays = false

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Shared between the Anchor page's Devices row and Settings, which host it under their own
-/// titles. Shows the join flow when not enrolled, otherwise the roster and settings.
 struct DevicesScreen: View {
     @Environment(AppModel.self) private var model
     @State private var name = DeviceLink.name

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// One switch per notification Furlough posts.
 struct NotificationsScreen: View {
     @Environment(AppModel.self) private var model
 

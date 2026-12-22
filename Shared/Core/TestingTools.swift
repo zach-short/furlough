@@ -10,7 +10,6 @@ import Foundation
 /// it, because TestFlight and the App Store ship the same binary, so nothing at compile time can
 /// tell a tester's copy from a customer's. Debug builds start shown.
 enum TestingTools {
-    /// Outside the App Group state so `resetEverything` can't hide the button that triggered it.
     private static let key = "furlough.testing.shown"
 
     private static let clicksToShow = 5
@@ -29,7 +28,6 @@ enum TestingTools {
         }
     }
 
-    /// True only on the click that opens the section; the count does not persist across launches.
     @MainActor
     static func noteVersionClick() -> Bool {
         guard !isShown else { return false }

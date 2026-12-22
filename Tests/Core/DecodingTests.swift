@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// Every field added since has to decode from a JSON that never had it.
 @Suite("Decoding older stored state")
 struct DecodingTests {
     let decoder: JSONDecoder = {

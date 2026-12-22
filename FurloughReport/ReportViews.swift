@@ -1,7 +1,6 @@
 import FamilyControls
 import SwiftUI
 
-/// The card for this rank, or (in the first empty slot) a line saying the list ended.
 struct RankView: View {
     let slot: RankSlot
 
@@ -22,8 +21,6 @@ struct RankView: View {
     }
 }
 
-/// Same card the app draws for itself when it can read the numbers; here Screen Time draws it
-/// and the person carries the rule into the editor by hand, since nothing can leave this sandbox.
 struct UsageReportCard: View {
     let item: Recommendation
     let entry: UsageEntry
@@ -85,9 +82,6 @@ struct UsageReportCard: View {
     }
 }
 
-/// Apple's `Label(token)` is a fixed 32pt with artwork filling ~2/3 of that, so this measures
-/// and scales past the padding. Duplicates `TokenTile` from the app since `Furlough/Views`
-/// isn't in this extension's sources; move it to `Shared/UI` if the two need to agree on more.
 private struct ReportTile: View {
     let entry: UsageEntry
     var size: CGFloat = 34
@@ -108,7 +102,6 @@ private struct ReportTile: View {
                 .scaleEffect(scale)
                 .frame(width: size, height: size)
         } else {
-            // Screen Time counted it but handed over no token, so there is no artwork to draw.
             Image(systemName: entry.key.hasPrefix("web:") ? "globe" : "square.dashed")
                 .font(.system(size: size * 0.48, weight: .semibold))
                 .foregroundStyle(Ember.amber)
@@ -131,7 +124,6 @@ private struct ReportTile: View {
 }
 
 extension View {
-    /// Furlough's own ground behind the card, so text reads regardless of what the host paints.
     func reportCard() -> some View {
         background(Ember.ground.opacity(0.92), in: RoundedRectangle(cornerRadius: Ember.cardRadius, style: .continuous))
             .emberCard()

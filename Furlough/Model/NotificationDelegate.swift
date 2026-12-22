@@ -26,17 +26,12 @@ final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotific
         guard response.actionIdentifier == Furlough.anchorNotificationAction else { return }
         switch AnchorDrop.drop(reason: "notification") {
         case .anchored:
-            // The same follow-ups the intent does from this process: the Lock Screen, the
-            // widget and the control all show "Drop Anchor" until told otherwise.
             LiveActivityManager.sync(state: SharedStore.load())
             WidgetCenter.shared.reloadAllTimelines()
             ControlCenter.shared.reloadControls(ofKind: Furlough.anchorControlKind)
         case .refused(let why):
-            // A notification action cannot raise an alert, so the refusal comes back the same way.
             Notifier.reply(id: "anchor-refused", title: "Anchor not dropped", body: why.message)
         }
-        // If the app is alive, its screens follow; if it was launched only for this, `activate`
-        // reloads on the next foreground the way it does after any drop from elsewhere.
         await MainActor.run { AppModel.shared.changedElsewhere() }
     }
 }

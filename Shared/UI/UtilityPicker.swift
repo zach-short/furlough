@@ -1,8 +1,6 @@
 import SwiftUI
 
 extension Utility {
-    /// Colour tracks how much protecting the app deserves — the opposite of how much
-    /// protection it needs *from*.
     var tint: Color {
         switch self {
         case .essential: Ember.moss
@@ -13,13 +11,9 @@ extension Utility {
     }
 }
 
-/// Sets both the loosening delay and whether blocking this target gets questioned first.
-/// Shared by phone and Mac so wording can't drift.
 struct UtilityPicker: View {
     @Binding var selection: Utility
-    /// The base delay, so each chip can say what it would actually cost.
     let baseDelayHours: Int
-    /// What the table would have picked, when it recognises the app and Zach has not chosen yet.
     var suggestion: Utility?
 
     var body: some View {
@@ -87,8 +81,6 @@ struct UtilityPicker: View {
     }
 }
 
-/// Loud on purpose — Furlough has no emergency unblock, so this is the last cheap point to
-/// reconsider.
 struct CautionBanner: View {
     let text: String
     var isSevere: Bool

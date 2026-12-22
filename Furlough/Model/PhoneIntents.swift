@@ -1,13 +1,6 @@
 import AppIntents
 import Foundation
 
-// `DropAnchorIntent` lives in `Shared/Intents/DropAnchorIntent.swift` so the widget extension
-// can run it behind a Control Center control and a widget button. It goes through `AnchorDrop`
-// in `Shared/Core` and never reaches `AppModel`; the app hears of the drop through
-// `SharedStore.announceChange`.
-
-/// Opens Furlough and asks for the tag. Cannot run in the background: Core NFC only reads for
-/// a foreground app.
 struct WeighAnchorIntent: AppIntent {
     static let title: LocalizedStringResource = "Weigh Anchor"
     static let description = IntentDescription(
@@ -23,7 +16,6 @@ struct WeighAnchorIntent: AppIntent {
     }
 }
 
-/// The three shortcuts Spotlight shows under Furlough's name, in this order.
 struct FurloughShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

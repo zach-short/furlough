@@ -6,10 +6,7 @@ import UserNotifications
 struct FurloughMacApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
     @State private var model = MacModel.shared
-    /// Held here, not inside Help: the window that opens Help decides which page it lands on.
     @State private var help = HelpRoute()
-    /// What the menu bar asks the window to do. Same reason it lives here: commands are built
-    /// in the scene, and the window is what can act.
     @State private var menu = MacMenuRoute()
 
     var body: some Scene {
@@ -28,11 +25,7 @@ struct FurloughMacApp: App {
         // hides it instead.
         .commands {
             CommandGroup(replacing: .newItem) {}
-            // Replaces the stock Help item, which opened a help book Furlough doesn't ship.
             CommandGroup(replacing: .help) { HelpMenuItem(route: help) }
-            // An app whose Quit is refused while anything is blocked, and whose window is
-            // hidden after onboarding, is exactly the one that should be reachable from up
-            // here. Every item goes through the same path the toolbar uses — see `MacMenuRoute`.
             CommandGroup(after: .sidebar) { HalfMenuItems(route: menu) }
             CommandMenu("Rules") { RulesMenuItems(route: menu) }
             CommandMenu("Anchor") { AnchorMenuItems(route: menu, model: model) }
@@ -46,37 +39,27 @@ struct FurloughMacApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .defaultSize(width: 560, height: 720)
-        // Never opens on its own: a Help window left open at a force quit shouldn't reappear
-        // when the watchdog relaunches Furlough.
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
     }
 }
 
-/// Starts enforcement; refuses to quit while something is blocked (Force Quit is the
-/// documented escape).
 final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
-    /// Built in `applicationDidFinishLaunching` rather than here: the delegate is not
-    /// `@MainActor`, so a property initialiser cannot reach `MacModel.shared`.
     private var menuBar: MenuBarController?
     private var restoreWatcher: NSObjectProtocol?
     private var closeWatcher: NSObjectProtocol?
 
-    /// Nothing else passes `--background`; it's how a watchdog reopen is told from a user launch.
     static var isWatchdogLaunch: Bool { CommandLine.arguments.contains(Watchdog.backgroundFlag) }
 
     @MainActor
     static var opensWindowAtLaunch: Bool { !isWatchdogLaunch && !MacModel.shared.isOnboarded }
 
-    /// Matched by SwiftUI's scene id, falling back to the one titled window that's neither the
-    /// shield nor Help.
     @MainActor
     static var mainWindow: NSWindow? {
         NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
             ?? NSApp.windows.first { isAppWindow($0) && !isHelpWindow($0) }
     }
 
-    /// A window of Furlough's own: not the shield, which is a panel, and not the status item.
     @MainActor
     static func isAppWindow(_ window: NSWindow) -> Bool {
         !(window is NSPanel) && window.styleMask.contains(.titled)
@@ -88,8 +71,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Set before the window can appear, so onboarded Macs don't blink a window on the way
-        // to the menu bar.
         if !Self.opensWindowAtLaunch { NSApp.setActivationPolicy(.accessory) }
         UNUserNotificationCenter.current().delegate = self
         AnchorOffer.register()
@@ -118,7 +99,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         }
     }
 
-    /// Works even with no Dock icon or menu bar item, since the window always exists, just hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
@@ -126,14 +106,12 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         return true
     }
 
-    /// Without this, closing the last window would terminate the app and enforcement with it.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     private func watchForTheWindowClosing() {
         closeWatcher = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: nil, queue: .main
         ) { _ in
-            // Deferred: the closing window is still in `NSApp.windows` during `willClose`, so
             // check what's left rather than which one closed. The shield (an NSPanel) doesn't count.
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -144,8 +122,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         }
     }
 
-    /// Called three times: SwiftUI's own build, AppKit's window restoration (from a force
-    /// quit), and one that lands a turn later — none guaranteed to have happened yet.
     @MainActor
     private func putTheWindowAway() {
         Self.orderOutEveryWindow()
@@ -153,13 +129,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         restoreWatcher = NotificationCenter.default.addObserver(
             forName: NSApplication.didFinishRestoringWindowsNotification, object: nil, queue: .main
         ) { _ in
-            // No capture needed: fires once per launch, and the delegate isn't Sendable.
             MainActor.assumeIsolated { Self.orderOutEveryWindow() }
         }
     }
 
-    /// All windows, not just main: macOS restores whatever was open at the last force quit,
-    /// Help included.
     @MainActor
     private static func orderOutEveryWindow() {
         for window in NSApp.windows where isAppWindow(window) { window.orderOut(nil) }
@@ -178,7 +151,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         return .terminateCancel
     }
 
-    /// The quit Apple Event carries a reason when the system is logging out or shutting down.
     private var isSystemQuit: Bool {
         guard let event = NSAppleEventManager.shared().currentAppleEvent,
               let reason = event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) else { return false }
@@ -193,9 +165,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         [.banner, .sound]
     }
 
-    /// The Drop anchor button on a notification (`AnchorOffer`). Through the Mac's own drop,
-    /// refusals and all: no linked iPhone or no iCloud still says no, since only an iPhone's tag
-    /// lifts an anchor dropped here. Nothing on this path can lift.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
@@ -204,7 +173,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         SharedStore.log("drop anchor asked for from a notification")
         let refusal = await MainActor.run { MacModel.shared.dropAnchor() }
         guard let refusal else { return }
-        // A notification action cannot raise an alert, so the refusal comes back the same way.
         Notifier.reply(id: "anchor-refused", title: "Anchor not dropped", body: refusal)
     }
 }

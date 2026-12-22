@@ -74,8 +74,6 @@ render() {
     grep -E 'Status:|manifold' <<<"$log" >&2
     die "$variant $part is not a closed solid — do not send it to a slicer"
   fi
-  # The line the .scad echoes about the joint — the only place the bead and bore diameters are
-  # stated back. Only the press variant prints one, so keep the first and let the rest miss.
   [[ -n "$SNAP" ]] || SNAP="$(sed -n 's/^ECHO: "\(snap: .*\)"$/\1/p' <<<"$log" | head -1)"
 }
 

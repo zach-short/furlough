@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The Mac's measured time, kept rather than thrown away at midnight. Fixed calendar: the 8th
-/// is a Tuesday, the 12th a Saturday.
 @Suite("Usage history: what the Mac counted")
 struct UsageHistoryTests {
     let tiktok = UUID()
@@ -10,7 +8,6 @@ struct UsageHistoryTests {
 
     private func key(_ day: Int) -> String { Policy.dayKey(at(day), calendar: cal) }
 
-    /// Minutes as seconds, which is how the ledger counts.
     private func mins(_ minutes: Double) -> Double { minutes * 60 }
 
     private func history(_ days: [Int: [UUID: Double]]) -> UsageHistory {
@@ -24,17 +21,14 @@ struct UsageHistoryTests {
         var history = UsageHistory()
         history.record([tiktok: mins(30)], on: key(8))
         #expect(history.minutes(for: tiktok, on: key(8)) == 30)
-        // A smaller figure for the same day means the day was reset, not continued.
         history.record([tiktok: mins(5)], on: key(8))
         #expect(history.minutes(for: tiktok, on: key(8)) == 5)
-        // An empty ledger is not a day worth filing — it would only make `recordedDays` lie.
         history.record([:], on: key(9))
         #expect(history.recordedDays == 1)
     }
 
     @Test("seconds are rounded once, at the end, not once a day")
     func roundsOnce() {
-        // Fifty seconds a day for a fortnight is eleven minutes, not zero.
         var history = UsageHistory()
         for day in 1...14 { history.record([tiktok: 50], on: key(day)) }
         #expect(history.minutes(for: tiktok, on: key(1)) == 0)
@@ -60,7 +54,6 @@ struct UsageHistoryTests {
     func onlyWhatTheConfigStillHas() {
         let history = history([8: [tiktok: mins(40), mail: mins(10)]])
         #expect(history.totals(for: [tiktok]).map(\.targetID) == [tiktok])
-        // And nothing that came to less than a minute.
         var short = UsageHistory()
         short.record([tiktok: 30], on: key(8))
         #expect(short.totals(for: [tiktok]).isEmpty)
@@ -72,7 +65,6 @@ struct UsageHistoryTests {
         for day in 1...20 { history.record([tiktok: mins(10)], on: key(day)) }
         history.prune(on: at(20), calendar: cal)
         #expect(history.recordedDays == UsageHistory.retainedDays)
-        // Today counts as one of the fourteen, so the 7th is the oldest kept.
         #expect(history.days[key(7)] != nil)
         #expect(history.days[key(6)] == nil)
     }
@@ -86,7 +78,6 @@ struct UsageHistoryTests {
         #expect(bars.last?.minutes == 30)
         #expect(bars.last?.fraction == 0.5)
         #expect(bars.first?.key == key(1))
-        // Heights are against the fortnight's own tallest day, there being no natural ceiling.
         #expect(bars.first(where: { $0.key == key(12) })?.fraction == 1)
     }
 
@@ -105,7 +96,6 @@ struct UsageHistoryTests {
             10: [tiktok: mins(20)],
             1: [tiktok: mins(300)],
         ])
-        // The menu bar's seven days: the 8th through the 14th, so the 1st is left out.
         #expect(history.minutes(overLast: 7, upTo: at(14, 12, 0), calendar: cal) == 30)
         #expect(history.minutes(overLast: 14, upTo: at(14, 12, 0), calendar: cal) == 330)
         #expect(history.minutes(overLast: 0, upTo: at(14), calendar: cal) == 0)

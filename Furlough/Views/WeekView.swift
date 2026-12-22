@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The week, and the day behind it. `WeekDraft` is in `Shared/Core` and the grid, the blocks and
-/// the day bar are in `Shared/UI`, so the Mac draws and edits exactly the same picture; what is
-/// left here is this platform's chrome and its list of pickers.
 struct WeekSheet: View {
     @Binding var week: WeekDraft
     @State private var selectedDay: Int?
@@ -53,8 +50,6 @@ struct WeekSheet: View {
         .presentationBackground(Ember.ground)
     }
 
-    /// With no windows anywhere the grid is a picture of an open week, not seven blocks to drag:
-    /// see `WeekGrid`. So the line underneath points at the only thing that can start one.
     private var help: String {
         week.isAllDay
             ? "Tap a day's name to give it its first window."
@@ -170,7 +165,6 @@ struct DayEditor: View {
         rows = week.spans(on: weekday).map { RuleEditorView.DraftWindow(window: $0) }
     }
 
-    /// No-op when the day is full; the new window stays unjoined until its times are edited.
     private func addWindow() {
         guard let window = TimeWindow.nextFree(after: windows, on: .all) else { return }
         withAnimation(.snappy) {
@@ -179,7 +173,6 @@ struct DayEditor: View {
         sync()
     }
 
-    /// After a time edit: rows that now overlap or touch become one, in order, then the week is updated.
     private func commit() {
         withAnimation(.snappy) { rows = RuleEditorView.DraftWindow.tidy(rows) }
         sync()

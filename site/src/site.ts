@@ -1,11 +1,8 @@
-// The few facts the pages need. Everything else is copy.
 export const site = {
   name: 'Furlough',
   tagline: 'App blocker with no unblock button, and a lock only an NFC tag lifts.',
   description:
     'Two ways to put an app out of reach. Give apps a daily budget and the hours they are allowed, where the only way to loosen a rule is to wait — or anchor the phone in one tap, and lift it only by holding it to an NFC tag you paired.',
-  // Live on the App Store since 15 September 2026. Null puts the download button and the nav
-  // CTA back to "coming soon" (StoreButton.astro, Nav.astro), which is what it was until now.
   appStoreURL: 'https://apps.apple.com/app/id6810006594' as string | null,
   githubURL: 'https://github.com/zach-short/furlough',
   // The notarized Developer ID build. Bump the filename (and this path) each time

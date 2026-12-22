@@ -1,40 +1,23 @@
 import CoreGraphics
 import Foundation
 
-/// Pure geometry (no SwiftUI) for the glass interior, so Hourglass.swift's shapes stay thin
-/// and a script can check the numbers.
-///
-/// A level is a share of one charge by area (not height) — the top drains slowly while wide,
-/// fast as it narrows; what leaves the top arrives below.
 enum HourglassGeometry {
     static let centerX: Double = 60
-    /// The top cap covers the glass down to here.
     static let lid: Double = 16
-    /// The neck. Sand leaves the top bulb at `neckTop`; the stream is clear of the glass by `neckBottom`.
     static let neckTop: Double = 76
     static let neckBottom: Double = 84
-    /// The bottom cap starts here.
     static let floor: Double = 144
-    /// Air between the sand and the wall, so the wall's stroke stays a line and not an edge of sand.
     static let inset: Double = 1.0
-    /// The orifice: the top sand narrows through the neck to the stream's width here, and the
-    /// stream starts a unit above so the two overlap as one pour.
     static let topSandBottom: Double = 81
     static let streamTop: Double = 80
     static let orificeHalfWidth: Double = 1.5
 
-    /// The funnel in the top surface: its depth as a share of the half width where sand meets the wall.
     static let funnelDepth: Double = 0.36
-    /// How the funnel curves, 1 is a cone, higher is a rounder bowl.
     static let funnelCurve: Double = 1.7
-    /// The pile's slope, near the angle of repose of dry sand (about 32°).
     static let pileSlope: Double = 0.62
-    /// The pile's tip is rounded over this many units by the impact of the stream.
     static let pileTip: Double = 3.5
-    /// Where the pile's tip sits when every grain is below. Sets the size of one charge.
     static let fullPeak: Double = 102
 
-    /// One charge of sand, in square units: the pile at its tallest.
     static let charge: Double = area(of: pile(peak: fullPeak))
 
     // MARK: Walls
@@ -42,12 +25,10 @@ enum HourglassGeometry {
     private static let wallStep = 0.25
     private static let wallFrom = 12.0
     private static let wallTo = 148.0
-    /// Half the inside width at every quarter unit from 12 to 148, already inset.
     private static let wall: [Double] = stride(from: wallFrom, through: wallTo, by: wallStep).map { y in
         rightWall(at: y) - centerX - inset
     }
 
-    /// Half the inside width at `y`, inset from the wall.
     static func halfWidth(at y: Double) -> Double {
         let position = (min(max(y, wallFrom), wallTo) - wallFrom) / wallStep
         let index = Int(position)
@@ -56,7 +37,6 @@ enum HourglassGeometry {
         return wall[index] + (wall[index + 1] - wall[index]) * fraction
     }
 
-    /// The right wall of the mockup's body path at `y`: straight sides, the two curves into the neck, and the neck.
     private static func rightWall(at y: Double) -> Double {
         switch y {
         case ..<32: 98
@@ -67,7 +47,6 @@ enum HourglassGeometry {
         }
     }
 
-    /// The x of a cubic whose y is monotone, by bisection on t.
     private static func bezierX(y: Double, p0: (Double, Double), p1: (Double, Double), p2: (Double, Double), p3: (Double, Double)) -> Double {
         func at(_ t: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
             let u = 1 - t
@@ -84,15 +63,12 @@ enum HourglassGeometry {
 
     // MARK: Top sand
 
-    /// Top sand's half-width at `y`: wall width in the bulb, narrowing to the orifice through
-    /// the neck so sand feeds the stream instead of stopping short.
     static func topSandHalfWidth(at y: Double) -> Double {
         guard y > neckTop else { return halfWidth(at: y) }
         let s = min(1, (y - neckTop) / (topSandBottom - neckTop))
         return orificeHalfWidth + (halfWidth(at: neckTop) - orificeHalfWidth) * pow(1 - s, 1.6)
     }
 
-    /// The top sand with its wall edge at `edge`: up the left side from the orifice, the funnel across, down the right.
     static func topSand(edge: Double) -> [CGPoint] {
         let edge = min(max(edge, lid), topSandBottom)
         guard edge < topSandBottom - 0.05 else { return [] }
@@ -103,7 +79,6 @@ enum HourglassGeometry {
         for y in stride(from: topSandBottom - step, to: edge, by: -step) {
             points.append(CGPoint(x: centerX - topSandHalfWidth(at: y), y: y))
         }
-        // Funnel, left to right, clamped inside the sand's sides.
         let samples = 32
         for k in 0...samples {
             let u = Double(k) / Double(samples) * 2 - 1
@@ -122,7 +97,6 @@ enum HourglassGeometry {
         CGPoint(x: centerX, y: edge + funnelDepth(edge: edge, half: topSandHalfWidth(at: edge)))
     }
 
-    /// The funnel's depth: a share of the width, shallower as the last sand runs out of room above the neck.
     private static func funnelDepth(edge: Double, half: Double) -> Double {
         min(funnelDepth * half, (topSandBottom - edge) * 0.8)
     }
@@ -131,23 +105,19 @@ enum HourglassGeometry {
         (edge, area(of: topSand(edge: edge)))
     }
 
-    /// Where the sand meets the wall when the top holds this share of a charge.
     static func topEdge(level: Double) -> Double {
         invert(topTable.map { ($0.edge, $0.area) }, area: max(0, min(1, level)) * charge)
     }
 
-    /// The share of a charge the top bulb can hold before the sand reaches the lid.
     static var topCapacity: Double { topTable[0].area / charge }
 
     // MARK: Pile
 
-    /// The pile's surface at `x` for a tip at `peak`: a cone with a rounded tip, never below the floor.
     static func pileSurface(x: Double, peak: Double) -> Double {
         let d = x - centerX
         return min(floor, peak + pileSlope * ((d * d + pileTip * pileTip).squareRoot() - pileTip))
     }
 
-    /// The pile with its tip at `peak`: the cone where it clears the walls, the walls where it does not.
     static func pile(peak: Double) -> [CGPoint] {
         let peak = min(max(peak, neckBottom), floor)
         guard peak < floor - 0.05 else { return [] }
@@ -159,7 +129,6 @@ enum HourglassGeometry {
             let y = pileSurface(x: x, peak: peak)
             right.append(CGPoint(x: min(x, centerX + halfWidth(at: y)), y: y))
         }
-        // Down the wall then along the floor.
         if let last = right.last, last.y < floor {
             for y in stride(from: last.y + 1, to: floor, by: 1) {
                 right.append(CGPoint(x: centerX + halfWidth(at: y), y: y))
@@ -174,14 +143,12 @@ enum HourglassGeometry {
         (peak, area(of: pile(peak: peak)))
     }
 
-    /// The y of the pile's tip when the bottom holds this share of a charge.
     static func peak(level: Double) -> Double {
         invert(pileTable.map { ($0.peak, $0.area) }, area: max(0, min(1, level)) * charge)
     }
 
     // MARK: Helpers
 
-    /// Shoelace area of a simple polygon.
     static func area(of polygon: [CGPoint]) -> Double {
         guard polygon.count > 2 else { return 0 }
         var sum = 0.0
@@ -192,7 +159,6 @@ enum HourglassGeometry {
         return abs(sum) / 2
     }
 
-    /// The parameter whose area is `area`, on a table whose areas fall as the parameter rises.
     private static func invert(_ table: [(Double, Double)], area: Double) -> Double {
         guard let first = table.first, let last = table.last else { return 0 }
         if area >= first.1 { return first.0 }
@@ -208,31 +174,21 @@ enum HourglassGeometry {
     }
 }
 
-/// One drawn grain: a small ellipse, stretched along its fall when it is moving fast.
 struct SandGrain: Equatable {
     var x: Double
     var y: Double
     var radius: Double
-    /// Extra height along the fall, in units.
     var stretch: Double = 0
     var alpha: Double = 1
 }
 
-/// Everything here is a pure function of `phase` — the same phase always draws the same
-/// frame, so the frozen glass is just one held phase.
 enum HourglassStream {
-    /// Grains a second.
     static let rate: Double = 34
-    /// Units a second leaving the neck.
     static let exitSpeed: Double = 16
-    /// Units a second squared.
     static let gravity: Double = 150
-    /// Half the column's width at the neck, and how much it spreads by the bottom of the fall.
     static let spread: Double = 1.0
     static let widening: Double = 0.9
-    /// How long a bounced chip is visible.
     static let splashLife: Double = 0.42
-    /// The share of grains that throw chips when they land.
     static let splashChance: Double = 0.4
 
     static func fallTime(top: Double, landing: Double) -> Double {
@@ -240,8 +196,6 @@ enum HourglassStream {
         return (-exitSpeed + (exitSpeed * exitSpeed + 2 * gravity * drop).squareRoot()) / gravity
     }
 
-    /// All grains/chips at `phase`; `surface` keeps chips rolling on the pile instead of
-    /// through it.
     static func grains(phase: Double, top: Double, landing: Double, surface: (Double) -> Double) -> [SandGrain] {
         let flight = fallTime(top: top, landing: landing)
         guard flight > 0.01 else { return [] }
@@ -276,7 +230,6 @@ enum HourglassStream {
         return grains
     }
 
-    /// A single grain that slips through now and then: falls, hops once, and is gone. Nil between drops.
     static func loneGrain(phase: Double, top: Double, landing: Double, every period: Double = 3.2) -> SandGrain? {
         let t = phase.truncatingRemainder(dividingBy: period)
         let flight = fallTime(top: top, landing: landing)
@@ -293,7 +246,6 @@ enum HourglassStream {
         return SandGrain(x: HourglassGeometry.centerX + 3.5 * min(age, rest), y: y, radius: 1.6, alpha: fade)
     }
 
-    /// A steady value in 0..<1 for a grain and a salt.
     static func noise(_ i: Int, _ salt: Int) -> Double {
         var z = UInt64(bitPattern: Int64(i)) &* 0x9E37_79B9_7F4A_7C15 &+ UInt64(salt) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9

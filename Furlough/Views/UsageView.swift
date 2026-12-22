@@ -13,48 +13,24 @@ struct UsageView: View {
 
     @Environment(AppModel.self) private var model
     @State private var summary: UsageSummary?
-    // Ranked once, on read — `UsageSummary.recommendations` walks every entry/hour, too costly
-    // to redo on each `body` pass.
     @State private var advice: [Recommendation] = []
     @State private var failure: String?
-    // Keyed by `Recommendation.key` (stable across reload) so an applied card keeps its mark
-    // even if the fortnight is refetched underneath it.
     @State private var states: [String: UsageCardState] = [:]
-    // Applied cards reopened by hand; applying folds a card, so this overrides that.
     @State private var expanded: Set<String> = []
-    // Cards answered before Screen Time confirmed their token. See `Optimistic`, `confirm`, `land`.
     @State private var optimistic: [String: Optimistic] = [:]
     @State private var trouble: [Trouble] = []
-    // Settling the last of `optimistic` before the Done button lets the step close.
     @State private var finishing = false
-    // Screen Time has kept the Done button waiting past `finishReveal`, so the ways out are up.
     @State private var slow = false
-    // The wait was ended by hand — Cancel, or Finish in the background — so `finish` stands down.
     @State private var stopped = false
-    // Each owed press's `land`, by card key, so Cancel / Finish in the background / Undo can
-    // stand it down rather than trust it to notice the card has moved on.
     @State private var landings: [String: Task<Void, Never>] = [:]
     @State private var phase = Phase.reading
-    // True while Screen Time is being asked for tokens (`nameApps`); a card the tables didn't
-    // know is held back until this resolves, rather than re-asking the same slow query — see `land`.
     @State private var naming = false
-    // True from when tokens are filled from `TokenCache` until the first answered `nameApps`
-    // pass — marks tokens worth double-checking after an Apply. See `apply`, `confirm`.
     @State private var fromCache = false
-    // Retries for Screen Time's token query: 3, a second apart — enough to ride out a query
-    // that just didn't answer, short enough not to stall. See `nameApps`.
     private static let namingAttempts = 3
-    // How long the working Done button is left alone before the ways out appear under it: a
-    // couple of seconds is the most Zach will watch an hourglass (2026-09-14).
     private static let finishReveal: Duration = .seconds(2)
-    // Long enough to outlast `nameApps` (every attempt, plus the ask `land` makes after them).
-    // Only a ceiling — `land` settles every card well inside it, and the ways out are up long
-    // before — past which the rest is handed to the model as if Finish in the background.
     private static let finishPatience: Duration = .seconds(60)
 
-    // `done` set: written on a cache-supplied token Screen Time hasn't confirmed — `confirm`
     // checks it. `done` nil: no token yet, `land` is waiting for one. The name is kept either
-    // way since a disowned app's card is gone from `advice` by the time the toast needs it.
     private struct Optimistic {
         var name: String
         var done: UsageCardState.Applied?
@@ -70,11 +46,8 @@ struct UsageView: View {
         case reading
         case ready
         case failed(String)
-        // Hours came back but nothing could be named, by tables or Screen Time.
         case nameless
     }
-    // Held for the page rather than the card: answering once answers for the whole run, since
-    // most people want the same destination for every app.
     @State private var destination = UsageDestination.both
     @State private var position = 1
     @State private var showPicker = false
@@ -84,9 +57,6 @@ struct UsageView: View {
 
     private var hasDataAccess: Bool { UsageReader.hasDataAccess(model.authorization) }
 
-    // The Anchor drops out of the offer when it has nothing to take in: while anchored its list
-    // can't change, and under everything-except scope the list is what stays open, so "hold
-    // this too" would mean letting it through.
     private var offer: UsageOffer {
         let anchor = model.state.config.anchor
         guard !anchor.isAnchored, !anchor.anchorsEverything else { return .rules }
@@ -120,13 +90,10 @@ struct UsageView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, role == .onboarding ? 8 : 0)
-            // Extra bottom padding when the toast is up, so it doesn't cover the Done button.
             .padding(.bottom, trouble.isEmpty ? 40 : 190)
             .animation(.easeInOut(duration: 0.2), value: trouble.isEmpty)
         }
         .background(EmberWall())
-        // Overlay rather than inline: the card it's about may already be folded and scrolled
-        // past, so a message placed inline could go unseen.
         .overlay(alignment: .bottom) {
             if !trouble.isEmpty {
                 UsageTroubleToast(
@@ -229,8 +196,6 @@ struct UsageView: View {
         }
     }
 
-    // While naming is in progress, only the tables' own apps are shown, so nothing gets drawn
-    // as "This app" over a dashed square and then renamed under the reader's eyes.
     private var shown: [Recommendation] {
         guard let summary else { return [] }
         return advice.filter { summary.entry(for: $0)?.isNamed == true }
@@ -385,7 +350,6 @@ struct UsageView: View {
     }
 
     private func addPicked(_ picked: FamilyActivitySelection) {
-        // No editor afterwards for the anchor case: a held app has no hours to write.
         guard offer != .anchor else {
             model.setAnchorSelection(picked)
             return
@@ -413,9 +377,6 @@ struct UsageView: View {
             .emberCard()
         }
         if role == .onboarding {
-            // Settles anything still owed from optimistic applies before the step can close;
-            // the button itself is the wait while it does, and after a couple of seconds the
-            // ways out appear under it.
             UsageFinishButton(title: finishTitle, finishing: finishing) { Task { await finish() } }
                 .padding(.top, 4)
             if slow {
@@ -433,8 +394,6 @@ struct UsageView: View {
 
     private var finishTitle: String { applied.isEmpty ? "Skip for now" : "Done" }
 
-    // Counts cards still owed to Screen Time too: they say Applied, so the closing line and the
-    // Done button have to agree with them. `finish` is what waits for the writes themselves.
     private var applied: [Recommendation] {
         advice.filter {
             if case .applied = states[$0.key] { return true }
@@ -447,8 +406,6 @@ struct UsageView: View {
         return done
     }
 
-    // Time saved is rounded down to five minutes as an estimate. Rules and Anchor counts are
-    // kept separate since a card can land on both.
     private var closingLine: String {
         var lines: [String] = []
         let ruled = applied.filter { done($0)?.rules == true }
@@ -475,13 +432,8 @@ struct UsageView: View {
     private func load() async {
         guard #available(iOS 26.4, *), hasDataAccess, summary == nil else { return }
         phase = .reading
-        // Asked now, alongside the read, rather than after it: the token walk is what an Apply
-        // without a token waits on, so the earlier it starts the likelier the first press finds
-        // its token in hand. `nameApps` joins this same walk if it is still going.
         UsageReader.warmTokens()
         do {
-            // Folded now for pairs a key alone can join (a typed site beside its app's row);
-            // folded again in `nameApps` once tokens confirm which entry is which app.
             let read = try await UsageReader.summary().folded(in: model.state.config)
             advice = read.recommendations
             summary = read
@@ -495,9 +447,6 @@ struct UsageView: View {
         await nameApps()
     }
 
-    // Reads last visit's tokens from the App Group defaults (`TokenCache`) so the first frame
-    // shows Apple's icons instead of letters; nothing is asked of Screen Time here. Re-folds and
-    // re-ranks since folding an app onto its site needs the token to know which entry is which.
     private func fillFromCache() {
         guard let read = summary, let cache = SharedStore.tokenCache(), !cache.entries.isEmpty else { return }
         guard let filled = try? UsageReader.fillingTokens(in: read, from: cache.entries) else { return }
@@ -513,7 +462,6 @@ struct UsageView: View {
         summary = nil
         advice = []
         fromCache = false
-        // Clears pending work from the old page — its cards are gone, so nothing is left to finish.
         for task in landings.values { task.cancel() }
         landings = [:]
         optimistic = [:]
@@ -536,7 +484,6 @@ struct UsageView: View {
                 summary = pass.summary
                 SharedStore.log("usage: naming attempt \(attempt) \(pass.answered ? "answered" : "came back empty"), \(tokenless) of \(advice.count) still without a token")
                 if pass.answered {
-                    // All tokens (cache-supplied included) are now confirmed against what's installed.
                     fromCache = false
                     break
                 }
@@ -549,8 +496,6 @@ struct UsageView: View {
             try? await Task.sleep(for: .seconds(1))
         }
         guard !Task.isCancelled else { return }
-        // Re-fold/re-rank now that tokens have arrived: folding an app onto its site needs the
-        // token, and a folded pair's combined minutes may rank higher than either half alone.
         if let read = summary {
             let folded = read.folded(in: model.state.config)
             if folded.entries.count != read.entries.count {
@@ -560,7 +505,6 @@ struct UsageView: View {
             advice = folded.recommendations
         }
         let named = shown
-        // Distinguishes an honestly empty fortnight from one where nothing could be named.
         phase = (!advice.isEmpty && named.isEmpty) ? .nameless : .ready
         advice = named
         confirm()
@@ -573,15 +517,8 @@ struct UsageView: View {
         return advice.filter { summary.entry(for: $0)?.targetKind == nil }.count
     }
 
-    // Applies instantly on whatever token is in hand (no wait on Screen Time), then verifies
-    // afterwards: `confirm` reads Screen Time's actual answer back once `nameApps` has it, and
-    // undoes anything built on a token for an app since deleted. If there's no token at all yet
-    // (first visit, before the first answer), the card still says Applied — the press has to
-    // answer at once — and `land` writes it the moment Screen Time names the app. Only a name
-    // that never comes takes the card back, with the toast saying so.
     private func apply(_ item: Recommendation, _ entry: UsageEntry) {
         guard #available(iOS 26.4, *) else { return }
-        // Re-answering clears any toast entry — it was about the previous answer.
         withAnimation(.easeInOut(duration: 0.2)) { trouble.removeAll { $0.key == item.key } }
 
         guard let kind = entry.targetKind else {
@@ -596,16 +533,12 @@ struct UsageView: View {
         switch write(item, entry, on: kind) {
         case .success(let done):
             settle(item, done)
-            // Flagged for `confirm` to double-check, since this token came from the cache.
             if fromCache { optimistic[item.key] = Optimistic(name: entry.plainName, done: done) }
         case .failure(let refusal):
             states[item.key] = .failed(refusal.reason)
         }
     }
 
-    // The write itself is the model's (`AppModel.applyUsage`, synchronous, no wait on Screen
-    // Time), so the background finisher lands a press exactly the way the page does; this only
-    // says where the card's answer goes.
     private func write(
         _ item: Recommendation,
         _ entry: UsageEntry,
@@ -626,18 +559,12 @@ struct UsageView: View {
         }
     }
 
-    // Waits on `nameApps` rather than querying itself, since `nameApps` is already asking Screen
-    // Time the same question for every card at once — a second enumeration would just queue
-    // behind it. Falls back to its own ask only if naming came back with nothing.
-    // Cancelled (see `landings`) means the press was dropped or handed to the model: nothing
-    // more to do here either way, and above all nothing to write.
     private func land(_ item: Recommendation, _ entry: UsageEntry) async {
         guard #available(iOS 26.4, *) else { return }
         while naming, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(150))
         }
         guard !Task.isCancelled else { return }
-        // The card may have been re-answered, skipped, or taken back while this was waiting.
         guard isPending(item) else {
             optimistic[item.key] = nil
             return
@@ -669,7 +596,6 @@ struct UsageView: View {
             guard let done = pending.done else { continue }
             optimistic[key] = nil
             guard !alive.contains(key) else { continue }
-            // Skip if the card has moved on since (undone, skipped, re-answered).
             guard isApplied(key) else { continue }
             guard let item = advice.first(where: { $0.key == key }) else {
                 takeBack(done)
@@ -691,7 +617,6 @@ struct UsageView: View {
         return !done.pending
     }
 
-    // Reads what was written, not what `holds` promises: a card still owed has written nothing.
     private func takeBack(_ done: UsageCardState.Applied) {
         if !done.heldKinds.isEmpty { model.stopHolding(done.heldKinds) }
         if let targetID = done.targetID, done.fresh { _ = model.undoFreshTarget(targetID) }
@@ -717,12 +642,7 @@ struct UsageView: View {
         }
     }
 
-    // Waits out every card still owed to Screen Time, but never silently: a card says Applied
-    // from the press, so this is where the write itself is waited for, and past `finishReveal`
-    // the ways out come up under the button. A write that fails while waiting keeps the step
-    // open with the toast naming the app.
     private func finish() async {
-        // A second press while the first is still waiting would run this twice over.
         guard !finishing else { return }
         let known = Set(trouble.map(\.key))
         if !optimistic.isEmpty {
@@ -738,21 +658,16 @@ struct UsageView: View {
             let stuck = !optimistic.isEmpty && !stopped
             finishing = false
             withAnimation(.easeInOut(duration: 0.2)) { slow = false }
-            // Cancel put the cards back on offer; Finish in the background closed the step itself.
             if stopped { return }
             if stuck {
                 finishInBackground()
                 return
             }
         }
-        // Only new trouble (not already shown before Done was pressed) keeps the step open.
         guard trouble.allSatisfy({ known.contains($0.key) }) else { return }
         model.finishUsageStep()
     }
 
-    // A real cancel, not a way to stop watching: every press still owed is dropped, its card
-    // goes back on offer, and its `land` stands down, so nothing is written after this. A press
-    // written on a cached token stays written — that one is done, only unconfirmed.
     private func cancelFinish() {
         for (key, pending) in optimistic where pending.done == nil {
             landings[key]?.cancel()
@@ -763,10 +678,6 @@ struct UsageView: View {
         stopped = true
     }
 
-    // Leaves with presses still owed: their `land`s stand down and the model finishes them
-    // (`AppModel.finishUsageInBackground`), so the same press cannot be written twice and
-    // closing the page cannot lose one. A press written on a cached token goes unconfirmed —
-    // `confirm` would only have taken back a token for an app since deleted.
     private func finishInBackground() {
         var owed: [AppModel.UsageOwed] = []
         for (key, pending) in optimistic where pending.done == nil {
@@ -794,10 +705,6 @@ struct UsageView: View {
         }
     }
 
-    // Only undoes what this run itself did — a rule on a pre-existing row is a loosening like
-    // any other and belongs in the rule editor; `Applied.canUndo` keeps the button off those cards.
-    // A card still owed has written nothing: dropping it from `optimistic` is the whole undo,
-    // and `land` finds the card no longer pending and lets it go.
     private func undo(_ item: Recommendation) {
         guard case .applied(let done) = states[item.key], done.canUndo else { return }
         if done.pending {

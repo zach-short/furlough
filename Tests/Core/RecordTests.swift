@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// A day's record built by hand, for the reading tests.
 private func day(
     spent: [UUID] = [],
     shielded: Int = 0,
@@ -34,7 +33,6 @@ private func key(_ d: Int) -> String { Policy.dayKey(at(d), calendar: cal) }
 
 @Suite("Record.accumulate")
 struct RecordAccumulateTests {
-    /// Open noon to 1 PM every day.
     func youTube(id: UUID = UUID()) -> Target {
         makeTarget("YouTube", rule: Rule(windows: [window(720, 780)], dailyBudgetMinutes: 60), id: id)
     }
@@ -60,7 +58,6 @@ struct RecordAccumulateTests {
         var entry = state.runtime.days[key(8)]?.targets[id.uuidString]
         #expect(entry?.openMinutes == 30)
         #expect(entry?.shieldedMinutes == 0)
-        // 1 PM to 2 PM: the window has closed behind it.
         accumulate(&state, at: at(8, 13, 0))
         accumulate(&state, at: at(8, 14, 0))
         entry = state.runtime.days[key(8)]?.targets[id.uuidString]
@@ -87,7 +84,6 @@ struct RecordAccumulateTests {
         let total = state.runtime.days.values
             .compactMap { $0.targets[id.uuidString]?.shieldedMinutes }
             .reduce(0, +)
-        // At most a day, and an hour of that day was inside the window.
         #expect(total == 23 * 60)
         #expect(state.runtime.recordedThrough == at(8, 12, 0))
     }
@@ -110,7 +106,6 @@ struct RecordAccumulateTests {
         state.config.anchor.kinds = [state.config.targets[0].kind]
         state.config.anchor.isAnchored = true
         state.config.anchor.anchoredAt = at(8, 12, 0)
-        // Noon to 12:30 is inside the window, so only the Anchor is holding it.
         Record.accumulate(&state, now: at(8, 12, 0), calendar: cal)
         Record.accumulate(&state, now: at(8, 12, 30), calendar: cal)
         let entry = state.runtime.days[key(8)]?.targets[id.uuidString]
@@ -153,14 +148,12 @@ struct RecordStreakTests {
 
     @Test("a day with no entries does not break it")
     func aDayWithNoEntries() {
-        // A spend is only ever written when it happens, so silence on the 7th is not a spend.
         let days = [key(6): day(), key(8): day()]
         #expect(Record.streak(days, upTo: at(8, 12), calendar: cal) == 3)
     }
 
     @Test("it runs across a week boundary")
     func acrossAWeek() {
-        // The 6th is a Sunday, so the 5th is the last day of the week before.
         let days = [key(4): day(), key(5): day(), key(6): day(), key(7): day(), key(8): day()]
         #expect(Record.streak(days, upTo: at(8, 12), calendar: cal) == 5)
     }
@@ -188,7 +181,6 @@ struct RecordStreakTests {
 struct RecordWeekTests {
     @Test("the week runs from its first day through today, never into tomorrow")
     func keys() {
-        // The 6th is a Sunday and `cal` starts its weeks there.
         #expect(Record.weekKeys(upTo: at(8, 12), calendar: cal) == [key(8), key(7), key(6)])
     }
 
@@ -259,7 +251,6 @@ struct RecordLooseningTests {
         state.config.anchor.isAnchored = true
         state.config.anchor.anchoredAt = at(7, 20, 0)
         Record.noteAnchorReleased(&state, now: at(8, 6, 0), calendar: cal)
-        // Ten hours, from the evening of the 7th to the morning of the 8th, as one number.
         #expect(state.runtime.days[key(8)]?.longestAnchorMinutes == 600)
         #expect(state.runtime.days[key(7)] == nil)
     }
@@ -281,7 +272,6 @@ struct RecordPruneTests {
     @Test("anything older than sixty days is dropped")
     func prunes() {
         var days = [key(8): day(shielded: 10)]
-        // 60 days back from 8 September 2026 is 11 July; the 10th is one day past the edge.
         days[Policy.dayKey(at(8).addingTimeInterval(-60 * 86400), calendar: cal)] = day(shielded: 10)
         days[Policy.dayKey(at(8).addingTimeInterval(-59 * 86400), calendar: cal)] = day(shielded: 10)
         Record.prune(&days, on: at(8, 12), calendar: cal)
@@ -291,7 +281,6 @@ struct RecordPruneTests {
 
     @Test("state stored before the record existed still loads")
     func decodesOldState() throws {
-        // A runtime as it was written before `days` and `recordedThrough` had names.
         let json = """
         {"exhausted":{"x":"2026-09-08"},"warned":{},"lastReconcile":"2026-09-08T12:00:00Z"}
         """

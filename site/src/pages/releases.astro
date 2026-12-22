@@ -3,12 +3,6 @@ import Base from '../layouts/Base.astro';
 import { site } from '../site';
 import notes from '../../../release-notes.json';
 
-// The same `release-notes.json` the two apps bundle and read through
-// `Shared/Core/ReleaseNotes.swift`. Imported rather than copied: a changelog whose two copies
-// disagree is worse than no changelog, and this one is a build-time import, so a version
-// written for the app is on the site the next time it deploys without anybody remembering to.
-//
-// The rules for the numbers are README's Versioning section. This page only renders them.
 type Kind = 'new' | 'better' | 'fixed';
 type Platform = 'both' | 'iphone' | 'mac';
 type Channel = 'appstore' | 'testflight' | 'unreleased';
@@ -39,8 +33,6 @@ const channelLabel: Record<Channel, string> = {
   unreleased: 'Unreleased',
 };
 
-// "11 September 2026", the format the privacy policy's own date already uses. UTC, because the
-// file's dates are days rather than moments and a timezone would slide half of them by one.
 const day = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -49,8 +41,6 @@ const day = (date: string) =>
     timeZone: 'UTC',
   });
 
-// Said once, at the top, rather than implied by a channel chip nobody reads: none of these are
-// on the App Store yet. The moment one is, the entry says App Store and this line goes.
 const anyOnTheStore = releases.some((release) => release.channel === 'appstore');
 ---
 

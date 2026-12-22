@@ -1,8 +1,6 @@
 import FamilyControls
 import SwiftUI
 
-// Centralized because the same picker is opened from more than one screen (the + button on
-// Home, and the companion nudge in a rule editor).
 enum PickerCopy {
     static func header(for choice: AddChoice) -> String {
         switch choice {
@@ -18,8 +16,6 @@ enum PickerCopy {
         }
     }
 
-    // The companion nudge asks one question only: nothing is removed by leaving it unpicked,
-    // and whatever is picked inherits the hours of the target that offered it.
     static func companionHeader(_ title: String) -> String {
         title.isEmpty ? "Choose the app" : "Choose \(title)"
     }
@@ -72,15 +68,12 @@ struct ActivityPickerSheet: View {
     }
 }
 
-/// Presents `ActivityPickerSheet` and hands the answer back only once the sheet has fully
-/// gone, so what follows it (an editor push, an alert) never races the sheet on its way out.
 private struct ActivityPickerPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let header: String
     let footer: String
     let initial: FamilyActivitySelection
     let done: (FamilyActivitySelection) -> Void
-    /// Set by Done, read once the sheet is down. Cancel and a swipe down never set it.
     @State private var answer: FamilyActivitySelection?
 
     func body(content: Content) -> some View {
@@ -95,8 +88,6 @@ private struct ActivityPickerPresentation: ViewModifier {
 }
 
 extension View {
-    /// Apple's picker with a real Cancel — see `ActivityPickerSheet`. `done` runs on Done only,
-    /// with what was picked, after the sheet is down; `initial` is what the sheet opens showing.
     func activityPicker(
         isPresented: Binding<Bool>,
         header: String,
@@ -118,19 +109,13 @@ extension View {
 struct AddTargetsFlow: ViewModifier {
     @Environment(AppModel.self) private var model
     @Binding var request: AddRequest?
-    // Which of the two the picker was opened for; it wears a matching header and footer.
     @State private var pickerFor: AddChoice = .application
-    // Under the anchor's everything-except scope, the same picker chooses what stays open
-    // instead of what's held, so this also drives the picker's copy.
     @State private var pickerDestination: Half = .rules
     @State private var showFromRules = false
     @State private var pickerAfterFromRules = false
-    // Set when the trip was the companion nudge's, so the answer is added beside that target
-    // rather than read as the whole selection.
     @State private var pickerCompanion: AddRequest.Companion?
     @State private var companionOutcome: String?
     @State private var showSiteSheet = false
-    // Set by the site sheet's second option, read once that sheet has finished dismissing.
     @State private var siteWantsPicker = false
     @State private var showWebsiteGuide = false
     @State private var guideWantsPicker = false
@@ -227,8 +212,6 @@ struct AddTargetsFlow: ViewModifier {
             }
     }
 
-    // Under everything-except scope the list is what stays open, so the picker is choosing
-    // exceptions rather than what gets held.
     private var pickerHeader: String {
         if pickerDestination == .anchor {
             return model.state.config.anchor.anchorsEverything
@@ -247,8 +230,6 @@ struct AddTargetsFlow: ViewModifier {
         return pickerCompanion == nil ? PickerCopy.footer(for: pickerFor) : PickerCopy.companionFooter
     }
 
-    // An empty chosen-scope list offers what Furlough already blocks first, with Apple's picker
-    // one tap further on; a non-empty list, or everything-except scope, goes straight to the picker.
     private func chooseForAnchor() {
         let anchor = model.state.config.anchor
         if anchor.scope == .chosen, anchor.kinds.isEmpty, !model.state.config.anchorCandidates.isEmpty {
@@ -266,8 +247,6 @@ struct AddTargetsFlow: ViewModifier {
         afterDismissal { showPicker = true }
     }
 
-    // Seeded with everything Furlough manages for the + button (unpicking there removes a
-    // target), but empty for the companion nudge, which must only be able to answer its own question.
     private func openPicker(for choice: AddChoice, companion: AddRequest.Companion? = nil) {
         pickerFor = choice
         pickerCompanion = companion

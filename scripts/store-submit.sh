@@ -1,30 +1,4 @@
 #!/usr/bin/env bash
-#
-# Finishes the App Store record for the version being prepared and, on request, submits it.
-#
-#   REVIEW_FIRST=Zach REVIEW_LAST=Short REVIEW_EMAIL=you@example.com REVIEW_PHONE='+1 555 555 5555' \
-#   PRICE=free scripts/store-submit.sh            set everything, stop short of submitting
-#   … scripts/store-submit.sh --submit            the same, then submit 1.0 for review
-#
-# The last of the store scripts. archive.sh --upload sends the build, store-upload.sh the
-# screenshots; this one does the rest of what App Store Connect wants before Submit works, all
-# through the API:
-#
-#   - attaches the newest VALID build to the version (or BUILD=202609090423 to pin one)
-#   - sets the marketing URL (MARKETING_URL, default https://furloughapp.com)
-#   - creates the availability, worldwide except the EU, if the app has none yet
-#   - creates the price schedule if the app has none yet: PRICE=free, or a USD customer price
-#     such as PRICE=2.99, matched against Apple's price points for the USA
-#   - writes the App Review contact and the notes block from design/store/LISTING.md, refusing
-#     to run at all while those notes still hold a [PASTE … ] placeholder
-#   - with --submit, creates the review submission for the version and submits it
-#
-# Each step reads before it writes, so a re-run is safe. Not covered: the App Privacy
-# questionnaire has no API — an unanswered one refuses the submission with a message saying so,
-# and it's one screen in the web form.
-#
-# Same credentials as the other scripts: export ASC_KEY_ID and ASC_ISSUER_ID, with the .p8 at
-# ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8, and fastlane installed.
 
 set -euo pipefail
 
@@ -45,15 +19,10 @@ command -v fastlane >/dev/null || { echo "fastlane not installed: brew install f
 BUNDLE_ID="$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER:' project.yml | awk '{print $2}')"
 [[ -n "$BUNDLE_ID" ]] || { echo "Could not read PRODUCT_BUNDLE_IDENTIFIER from project.yml" >&2; exit 1; }
 
-# The fenced block under "## App Review notes" in the listing — read from there so there's one
-# copy of it.
 NOTES_FILE="$(mktemp)"
 awk '/^## App Review notes/{s=1} s && /^```/{f++; next} s && f==1{print} s && f==2{exit}' design/store/LISTING.md > "$NOTES_FILE"
 [[ -s "$NOTES_FILE" ]] || { echo "Could not find the App Review notes block in design/store/LISTING.md" >&2; exit 1; }
 
-# A placeholder that reached Apple would be a rejection of its own — anything to fill in by hand
-# is marked [PASTE … ] in the notes (the demo video URL the 2.1 rejection asked for is the
-# first). Checked here, before the Fastfile, since it costs nothing: no token, no round trip.
 if PLACEHOLDERS="$(grep -n '\[PASTE [^]]*\]' "$NOTES_FILE")"; then
   echo "The App Review notes still hold a placeholder:" >&2
   echo "$PLACEHOLDERS" >&2

@@ -37,7 +37,6 @@ struct UtilityDelayTests {
     func floorsAtAnHour() {
         var config = makeConfig([makeTarget("Messages", rule: .unrestricted)], delayHours: 2)
         config.targets[0].utilityLevel = .essential
-        // 2 × 0.25 rounds to 1 anyway; 1 × 0.25 would round to 0 without the floor.
         #expect(config.delayHours(for: config.targets[0]) == 1)
         config.loosenDelayHours = 1
         #expect(config.delayHours(for: config.targets[0]) == Furlough.minimumLoosenDelayHours)
@@ -78,7 +77,6 @@ struct AnchorWarningTests {
         #expect(config.anchorWarning == nil)
     }
 
-    // Anchoring is instant and only the tag lifts it, so it warns one tier wider than blocking.
     @Test("Idle speaks before an anchor, though it says nothing before a rule")
     func idleWarnsBeforeAnchoring() {
         let config = config([("TikTok", .hazard), ("Reddit", .idle)], anchoring: ["TikTok", "Reddit"])
@@ -193,7 +191,6 @@ struct AppUtilityTests {
         #expect(AppUtility.byHost("tiktok.com")?.utility == .hazard)
         #expect(AppUtility.byHost("https://www.TikTok.com/foo")?.utility == .hazard)
         #expect(AppUtility.byHost("m.youtube.com")?.utility == .idle)
-        // "maps.google.com" is essential even though "google.com" alone is only useful.
         #expect(AppUtility.byHost("maps.google.com")?.utility == .essential)
         #expect(AppUtility.byHost("google.com")?.utility == .useful)
         #expect(AppUtility.byHost("some-site-nobody-listed.example") == nil)
@@ -205,10 +202,8 @@ struct AppUtilityTests {
         #expect(AppUtility.byBundleID("com.apple.MobileSMS")?.utility == .essential)
         #expect(AppUtility.byBundleID("com.zhiliaoapp.musically")?.utility == .hazard)
         #expect(AppUtility.byBundleID("com.1password.1password")?.utility == .essential)
-        // A vendor prefix reaches a member nobody listed by name.
         #expect(AppUtility.byBundleID("com.ubercab.UberClient")?.utility == .essential)
         #expect(AppUtility.byBundleID("com.nobody.knows.this") == nil)
-        // A prefix must stop at a dot: "com.ubercabbage" is not Uber.
         #expect(AppUtility.byBundleID("com.ubercabbage.app") == nil)
     }
 
@@ -230,10 +225,8 @@ struct AppUtilityTests {
 
     @Test("A target is suggested from whatever identity it has")
     func suggestsFromTheTarget() {
-        // On the Mac a target is its host or bundle id, so the guess is exact.
         #expect(AppUtility.suggestion(for: makeTarget("TikTok", rule: nil))?.utility == .hazard)
         #expect(AppUtility.suggestion(for: Target(kind: .macApp(bundleID: "com.apple.MobileSMS")))?.utility == .essential)
-        // Nothing is guessed for a host nobody listed, whatever it is nicknamed.
         #expect(AppUtility.suggestion(for: makeTarget("Messages", rule: nil)) == nil)
         #expect(AppUtility.suggestion(for: Target(kind: .macApp(bundleID: "com.nobody.at.all"))) == nil)
     }
@@ -247,7 +240,6 @@ struct AppUtilityTests {
 
     @Test("Every bundle identifier in the table is already lowercase")
     func bundleIDsAreLowercase() {
-        // `byBundleID` lowercases input then compares as written: a capital letter here can never match.
         for key in AppUtility.bundleIDs.keys {
             #expect(key == key.lowercased(), "\(key) is not lowercase")
         }
@@ -272,16 +264,11 @@ struct AppUtilityTests {
 
     @Test("name(forBundleID:) answers instantly for anything with a confirmed proper name")
     func nameResolvesWithoutWaitingOnTheShield() {
-        // BeReal has no website (so `Companions` can't name it) and shares its hazard tier with
-        // a dozen others with no detail; the old reverse lookup returned nil for it.
-        // `properNameByBundleID` closes that gap.
         #expect(AppUtility.name(forBundleID: "com.bereal.bereal") == "BeReal")
         #expect(AppUtility.name(forBundleID: "COM.BEREAL.BEREAL") == "BeReal")
         #expect(AppUtility.name(forBundleID: "com.robinhood.release.Robinhood") == "Robinhood")
         #expect(AppUtility.name(forBundleID: "com.amazon.Lassen") == "Kindle")
-        // Essentials still resolve the old way, via their unique detail sentence.
         #expect(AppUtility.name(forBundleID: "com.apple.MobileSMS") == "Messages")
-        // A tier shared by several apps with no confirmed name for any is nil, not a guess.
         #expect(AppUtility.name(forBundleID: "com.apple.mail") == nil)
         #expect(AppUtility.name(forBundleID: "com.nobody.at.all") == nil)
     }
@@ -297,22 +284,16 @@ struct AppUtilityTests {
 
     @Test("Spot checks on the newly added tiers")
     func newEntriesLandInTheRightTier() {
-        // Streaming video is idle like Netflix; streaming music is useful, not idle.
         #expect(AppUtility.byBundleID("com.hulu.plus")?.utility == .idle)
         #expect(AppUtility.byBundleID("com.disney.disneyplus")?.utility == .idle)
         #expect(AppUtility.byBundleID("com.google.ios.youtubemusic")?.utility == .useful)
-        // Swipe-based dating apps run on the same intermittent-reward loop as a social feed.
         #expect(AppUtility.byBundleID("com.cardify.tinder")?.utility == .hazard)
-        // Sportsbooks and casinos are hazard regardless of brand.
         #expect(AppUtility.byBundleID("com.draftkings.sportsbook")?.utility == .hazard)
         #expect(AppUtility.byBundleID("com.playmgm.nj.sports2")?.utility == .hazard)
-        // A general-purpose AI assistant is a work tool; a companion chatbot is not.
         #expect(AppUtility.byBundleID("com.openai.chat")?.utility == .useful)
         #expect(AppUtility.byBundleID("ai.character.app")?.utility == .hazard)
-        // Temu's gamified loop is hazard; eBay/Etsy are ordinary marketplaces.
         #expect(AppUtility.byHost("temu.com")?.utility == .hazard)
         #expect(AppUtility.byHost("ebay.com")?.utility == .useful)
-        // Casual games pass the time without the feed's infinite scroll.
         #expect(AppUtility.byBundleID("com.roblox.robloxmobile")?.utility == .idle)
     }
 }
@@ -346,7 +327,6 @@ struct UtilityTextTests {
         #expect(UtilityText.anchoring(names: ["TikTok"], utility: .hazard, detail: nil) == nil)
     }
 
-    // Pins a bug: "This app and This app is worth having around" — wrong verb number.
     @Test("The anchor warning agrees in number at every tier that speaks")
     func anchorWarningAgreesInNumber() {
         func text(_ names: [String], _ utility: Utility) -> String {
@@ -366,7 +346,6 @@ struct UtilityTextTests {
         #expect(text(["Reddit", "YouTube"], .idle).contains("Reddit and YouTube go the moment you anchor."))
     }
 
-    // A detail is written about one app, so it can't stand as the sentence for several.
     @Test("A one-app detail is dropped once the anchor holds more than one")
     func detailIsForOneNameOnly() {
         let detail = "Messages is where the codes texted to you land."

@@ -95,7 +95,6 @@ set_version() {
   App Store Connect refuses a version that does not rise, and finding that out at upload time
   wastes an archive."
     check "$to" quiet
-    # Matched on its own indentation so a target's $(MARKETING_VERSION) is safe.
     python3 - "$PROJECT" "$from" "$to" <<'PY'
 import sys
 path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]

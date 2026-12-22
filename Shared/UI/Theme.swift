@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Ember Glass tokens. The spec lives in design/DESIGN.md; keep the two in sync.
 enum Ember {
     static let ground = Color(hex: 0x0F0D0B)
     static let ember = Color(hex: 0xE5563D)
@@ -10,42 +9,27 @@ enum Ember {
     static let faint = Color(hex: 0x90877B)
     static let moss = Color(hex: 0x7BC96F)
     static let pending = Color(hex: 0xF2B544)
-    /// Lightest sand grain in the hourglass and the top of the budget slider fill.
     static let sandLight = Color(hex: 0xFFD59A)
     static let cardFill = Color.white.opacity(0.06)
     static let cardBorder = Color.white.opacity(0.12)
     static let cardRadius: CGFloat = 20
     static let tileRadius: CGFloat = 9
     static let tileRadiusLarge: CGFloat = 13
-    /// Caps a single-column page's content on iPad, where the scroll view is otherwise as wide
-    /// as the whole screen: rows meant to be read at a glance (icon, name, chip) would stretch
-    /// across a 13-inch iPad rather than staying a comfortable width. Wider than any iPhone's
-    /// content width today, so `emberPageWidth()` never engages there.
     static let pageMaxWidth: CGFloat = 700
 
-    /// Ember to Amber, left to right: the budget slider fill.
     static let sliderFill = LinearGradient(colors: [ember, amber], startPoint: .leading, endPoint: .trailing)
-    /// Sand, top to bottom. The stops are data as well as a gradient so `HourglassStill` can
-    /// hand the same ones to Core Graphics.
     static let sandStops: [Gradient.Stop] = [
         .init(color: sandLight, location: 0), .init(color: amber, location: 0.55), .init(color: ember, location: 1),
     ]
     static let sand = LinearGradient(stops: sandStops, startPoint: .top, endPoint: .bottom)
 }
 
-/// Bundled faces, addressed by PostScript name (see Furlough/Fonts).
 enum EmberFont {
-    /// Bricolage Grotesque Bold at the 72 pt optical size: hero and editor names, widget names.
     static func display(_ size: CGFloat) -> Font { .custom("BricolageGrotesque72pt-Bold", size: size) }
-    /// Bricolage Grotesque SemiBold at the 24 pt optical size: names at row sizes.
     static func displaySmall(_ size: CGFloat) -> Font { .custom("BricolageGrotesque24pt-SemiBold", size: size) }
-    /// Onest: everything readable.
     static func body(_ size: CGFloat, _ weight: BodyWeight = .regular) -> Font { .custom(weight.postScriptName, size: size) }
-    /// Geist Mono Medium: every number that counts. Pair with `.monospacedDigit()`.
     static func numerals(_ size: CGFloat) -> Font { .custom("GeistMono-Medium", size: size) }
-    /// Geist Mono Regular: log lines.
     static func mono(_ size: CGFloat) -> Font { .custom("GeistMono-Regular", size: size) }
-    /// Onest Bold, meant for uppercase eyebrows with `.tracking(size * 0.14)`.
     static func label(_ size: CGFloat) -> Font { .custom("Onest-Bold", size: size) }
 
     enum BodyWeight {
@@ -66,7 +50,6 @@ extension View {
         font(EmberFont.display(size)).tracking(-0.025 * size)
     }
 
-    /// Small display face for row names.
     func emberDisplaySmall(_ size: CGFloat) -> some View {
         font(EmberFont.displaySmall(size)).tracking(-0.01 * size)
     }
@@ -87,15 +70,12 @@ extension View {
             )
     }
 
-    /// Caps a page's content at `Ember.pageMaxWidth` and centers it, for a single-column
-    /// `ScrollView` that would otherwise stretch edge to edge on iPad.
     func emberPageWidth() -> some View {
         frame(maxWidth: Ember.pageMaxWidth)
             .frame(maxWidth: .infinity)
     }
 }
 
-/// Section headers, "OPEN NOW · UNTIL 10:00 PM", "NEXT".
 struct Eyebrow: View {
     var text: String
     var color: Color = Ember.faint
@@ -110,8 +90,6 @@ struct Eyebrow: View {
     }
 }
 
-/// Ember glow, faint amber glow, and noise grain over a dark ground. Reduce Motion parks the
-/// ember low-left.
 struct EmberWall: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -121,7 +99,6 @@ struct EmberWall: View {
             let height = geo.size.height
             ZStack {
                 Ember.ground
-                // Only the ember redraws on the clock; the ground, the amber and the grain hold still.
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
                     let center = emberCenter(at: context.date.timeIntervalSinceReferenceDate)
                     glow(color: Ember.ember.opacity(0.6), radiusX: 0.58 * width, radiusY: 0.35 * height, fade: 0.62)
@@ -139,8 +116,6 @@ struct EmberWall: View {
         .ignoresSafeArea()
     }
 
-    /// Ember orbit: `reach` keeps it a fade radius clear of centre. Keep the wobble below the
-    /// period ratio (32/103) or the pace goes negative and it backs up.
     private func emberCenter(at phase: TimeInterval) -> CGPoint {
         guard !reduceMotion else { return CGPoint(x: 0.28, y: 1.04) }
         let angle = phase / 103 * 2 * .pi + 0.18 * sin(phase / 32 * 2 * .pi)

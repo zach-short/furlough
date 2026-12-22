@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The Mac's grace between asking a blocked app to quit and forcing it: a working session gets
-/// long enough to answer a save dialog, and relaunching does not buy another one.
 struct QuitGraceTests {
     private let pid: pid_t = 501
 
@@ -30,7 +28,6 @@ struct QuitGraceTests {
         #expect(grace.step(pid: pid, age: QuitGrace.settled, now: deadline) == .force(first: true))
     }
 
-    // Force-quit fires every tick until it's actually gone, but only the first logs it.
     @Test func forcingIsAnnouncedOnce() {
         var grace = QuitGrace()
         let now = at(8, 12, 0)
@@ -40,7 +37,6 @@ struct QuitGraceTests {
         #expect(grace.step(pid: pid, age: QuitGrace.settled, now: after) == .force(first: false))
     }
 
-    // Grace is by process age, not by app, so a relaunched (young) process gets no fresh full grace.
     @Test func relaunchingDoesNotBuyAnotherFullGrace() {
         var grace = QuitGrace()
         let now = at(8, 12, 0)
@@ -52,7 +48,6 @@ struct QuitGraceTests {
         #expect(step == .ask(deadline: now.addingTimeInterval(60 + QuitGrace.brief)))
     }
 
-    /// A pid the system hands out again must not inherit a dead process's deadline.
     @Test func aDeadProcessIsForgotten() {
         var grace = QuitGrace()
         let now = at(8, 12, 0)

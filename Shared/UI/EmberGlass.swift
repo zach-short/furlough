@@ -1,13 +1,6 @@
 import SwiftUI
 
-/// Liquid Glass shim: real glass on iOS/macOS 26+, an Ember Glass material recreation below
-/// that (IPHONEOS_DEPLOYMENT_TARGET / MACOSX_DEPLOYMENT_TARGET floor is 18.0 / 15.0) so the
-/// two ~7000 unsupported OS versions in between still see something that reads as glass rather
-/// than a flat system default. No third-party dependency: the options either reimplement
-/// private UIKit internals (App Review risk, and iOS-only — no AppKit story for FurloughMac) or
-/// are this same Material-plus-highlight recipe, so it's written in-house once, here.
 extension View {
-    /// Stand-in for `.glassEffect(.regular, in:)` / `.glassEffect(.regular.interactive(), in:)`.
     @ViewBuilder
     func emberGlass(interactive: Bool = false, in shape: some InsettableShape) -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {
@@ -41,8 +34,6 @@ extension View {
     }
 }
 
-/// Stand-in for `GlassEffectContainer`: real union/morph behavior on 26+, a plain pass-through
-/// below it since nothing pre-26 can merge separate glass shapes anyway.
 struct EmberGlassEffectContainer<Content: View>: View {
     var spacing: CGFloat
     var content: Content
@@ -62,7 +53,6 @@ struct EmberGlassEffectContainer<Content: View>: View {
 }
 
 private enum EmberGlassStyle {
-    /// Top-left to bottom-right highlight, the way light catches a curved glass edge.
     static let rim = LinearGradient(
         colors: [.white.opacity(0.55), .white.opacity(0.06)],
         startPoint: .topLeading, endPoint: .bottomTrailing

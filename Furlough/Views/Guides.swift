@@ -1,12 +1,8 @@
 import SwiftUI
 
-/// `HalfGuide` itself lives in Shared/Core and is reused by the Mac; these are the phone's own
-/// three steps per half (not shared), since wording differs by platform capability.
 extension HalfGuide {
     // MARK: The two guides
 
-    /// `hasUsageNumbers` only changes step one's wording and button; see
-    /// `AppModel.considerUsageStep`.
     static func rules(config: Config, hasUsageNumbers: Bool, finished: Bool) -> HalfGuide {
         HalfGuide(half: .rules, steps: [
             Step(
@@ -20,7 +16,6 @@ extension HalfGuide {
                 title: "Give the first one a rule",
                 detail: "A minute budget, and allowed windows if you want them — the same every day, or different at weekends.",
                 footnote: "Adding an app enforces nothing on its own. Saving its first rule is what starts it.",
-                // Shows what the usage flow's Apply already added, since that flow lands here right after.
                 kinds: config.targets.map(\.kind),
                 isDone: config.targets.contains { $0.rule != nil }
             ),
@@ -45,14 +40,11 @@ extension HalfGuide {
                 title: "Choose what it holds",
                 detail: "A list you lock, or the whole phone with a few apps left open.",
                 footnote: "No delay applies to the Anchor. Dropping it only ever takes things away.",
-                // Reflects what the usage flow already added to the Anchor's list.
                 kinds: anchor.kinds,
                 isDone: anchor.hasSomethingToHold
             ),
             Step(
                 title: "Drop it",
-                // Phrased as "Out of reach: X" rather than "X goes out of reach" to dodge
-                // subject-verb agreement between singular/plural forms of heldDescription.
                 detail: anchor.hasSomethingToHold
                     ? "One tap, from here or from the widget. Out of reach: \(anchor.heldDescription)."
                     : "One tap, from here or from the widget, and what you chose goes out of reach.",
@@ -63,7 +55,6 @@ extension HalfGuide {
     }
 }
 
-/// Caller supplies the button since each step's action differs (picker, push, NFC reader, etc.).
 struct GuideCard<Action: View>: View {
     let guide: HalfGuide
     @ViewBuilder var action: Action
@@ -132,8 +123,6 @@ private struct GuideStepRow<Action: View>: View {
         .accessibilityLabel("Step \(number). \(step.title). \(step.isDone ? "Done" : (isLive ? "Now" : "Not yet"))")
     }
 
-    /// Applied to the marker/text only, not the icon evidence row — icons should stay legible
-    /// even when dimmed.
     private var dimmed: Double { isLive ? 1 : 0.55 }
 
     private var marker: some View {
@@ -156,8 +145,6 @@ private struct GuideStepRow<Action: View>: View {
     }
 }
 
-/// Icons, not a count — answers "did X go through". Shows up to 6 (matches the Anchor's own
-/// grid) then an overflow count.
 struct GuideStepEvidence: View {
     let kinds: [TargetKind]
     private static let shown = 6
@@ -188,7 +175,6 @@ struct GuideStepEvidence: View {
     }
 }
 
-/// Separate from `Button` since some steps use `NavigationLink` instead.
 struct GuideButtonLabel: View {
     let title: String
     var systemImage: String?

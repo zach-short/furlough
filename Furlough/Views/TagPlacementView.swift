@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// Guidance only, shown once after first pairing: no checkboxes, nothing written to `Config`.
-/// State is just `AppModel.hasSeenTagPlacement`.
 struct TagPlacementView: View {
-    /// Nil when reached later from the Tags screen, about no tag in particular.
     var tagName: String?
 
     @Environment(\.dismiss) private var dismiss
-    /// Seeded near the real height so the sheet doesn't resize on open.
     @State private var contentHeight: CGFloat = 560
 
     private static let places: [(symbol: String, title: String, detail: String)] = [

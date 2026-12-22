@@ -135,15 +135,8 @@ phone_device() {
 
 cmd_phone() {
   local dest dev app stamp on_phone
-  # project.yml pins CURRENT_PROJECT_VERSION to 1, so without this every local build calls
-  # itself "1.1 (1)": older-looking than the TestFlight build beside it, and identical to the
-  # one it just replaced. That makes a fresh install impossible to tell from a stale one by
-  # looking, which is exactly the doubt this command exists to remove. archive.sh stamps a UTC
-  # timestamp for the same reason; do it here too, so About names the minute it was built.
   stamp="$(date -u +%Y%m%d%H%M)"
 
-  # Both lookups happen before the build. They are the two things that can be wrong about the
-  # phone, the build takes minutes, and finding out afterwards means doing it all again.
   dest="$(phone_destination)"
   [[ -n "$dest" ]] || die "no iPhone among the build destinations.
   Plug it in, unlock it, tap Trust, and check with:  xcrun devicectl list devices"
@@ -164,9 +157,6 @@ cmd_phone() {
   say "Launching"
   xcrun devicectl device process launch --device "$dev" "$BUNDLE_ID"
 
-  # Ask the phone what it ended up with rather than trusting that the three steps above did
-  # what they said. An install that quietly did not replace anything is the failure this
-  # command cannot otherwise show, and the answer is one query away.
   on_phone="$(xcrun devicectl device info apps --device "$dev" 2>/dev/null \
     | awk -v b="$BUNDLE_ID" '$2 == b { print $3 " (" $4 ")" }')"
   if [[ "$on_phone" == *"($stamp)"* ]]; then
@@ -178,10 +168,6 @@ cmd_phone() {
   fi
 }
 
-# --- the Mac --------------------------------------------------------------------------------
-#
-# Release, and into /Applications, because that is the only place the login item can point at
-# and the only place macOS will load the web filter from. Same reason the README says so.
 cmd_mac() {
   # A build number that rises on every Mac build, the way archive.sh stamps one for the phone.
   # It is not bookkeeping: macOS compares an extension's CFBundleVersion when it is asked to
@@ -201,18 +187,10 @@ cmd_mac() {
   open /Applications/Furlough.app
 }
 
-# --- the site --------------------------------------------------------------------------------
-#
-# site/package.json already knows the recipe (astro build, then wrangler pages deploy); this
-# just gives it a name next to everything else instead of one more "cd site && bun run ..." to
-# remember. Deploys are direct wrangler uploads, not git-linked, so this is the only path a
-# change to the site takes to reach furloughapp.com.
 cmd_deploy() {
   say "Building and deploying the site"
   (cd site && bun run deploy "$@")
 }
-
-# --- everything else ------------------------------------------------------------------------
 
 cmd_log() {
   [[ -f "$LOG" ]] || die "nothing archived yet on this Mac — run: furlough archive"
@@ -221,12 +199,6 @@ cmd_log() {
   tail -25 "$LOG"
 }
 
-# The lines for ~/.zshrc. Printed rather than appended, because a shell profile is the one
-# file that should not be edited by something its owner has not read first.
-#
-# They never need editing again: the command list lives in this file, and `--complete` below
-# hands it to zsh at completion time, so a command added to the table above is tab-completable
-# in the shell that is already open.
 cmd_shell() {
   cat <<SNIPPET
 # furlough: the app's own commands, from anywhere. \`furlough\` alone prints the menu.
@@ -246,8 +218,6 @@ compdef _furlough furlough
 SNIPPET
 }
 
-# What _describe eats: one name:description per line. A colon inside a description would end
-# the value early, so they are stripped rather than trusted.
 cmd_complete() {
   local entry
   for entry in "${COMMANDS[@]}"; do
@@ -256,9 +226,6 @@ cmd_complete() {
   printf 'cd:jump to the repo\n'
 }
 
-# Bare invocation, at a real terminal, with fzf on the PATH: hand it to the picker. Anything
-# else about the invocation — piped, cron, fzf missing — falls through to the static menu, same
-# as before this existed.
 if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
   picked="$(interactive_pick || true)"
   [[ -n "$picked" ]] || exit 0
@@ -279,9 +246,6 @@ case "${1:-help}" in
   puck)      shift; scripts/puck.sh "$@" ;;
   archive)   shift; run_logged scripts/archive.sh "$@" ;;
   beta)      shift
-             # --tools is the one flag worth a name of its own: it is an env var on the script
-             # underneath, and a build carrying the testing section must never be the one
-             # promoted for review. archive.sh says so too, loudly, both ways.
              if [[ "${1:-}" == "--tools" ]]; then shift; TESTING_TOOLS=1 run_logged scripts/archive.sh --upload "$@"
              else run_logged scripts/archive.sh --upload "$@"; fi ;;
   submit)    shift; scripts/beta-submit.sh "$@" ;;

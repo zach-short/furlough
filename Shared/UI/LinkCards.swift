@@ -1,13 +1,7 @@
 import SwiftUI
 
-/// Self-contained like `CompanionNudge` — Ember/theme helpers only, no `SectionLabel` or
-/// `CardDivider` — since Shared/UI is compiled into extensions that lack each app's own
-/// components. Each app composes these into its Devices screen.
-
 // MARK: - An offer
 
-/// One question with a yes and a not-now: the shape `CompanionNudge` has, for anything the
-/// link wants to ask. Amber, because it is an offer and never a warning.
 struct LinkNudge: View {
     let symbol: String
     let text: String
@@ -60,14 +54,10 @@ struct LinkNudge: View {
 
 // MARK: - The traffic
 
-/// Everything waiting on an answer: outgoing (added here, confirm before sending) and
-/// arrivals (added elsewhere, confirm before taking). Usually empty.
 struct LinkTrafficCard: View {
     let outgoing: [SharedAddition]
     let arrivals: [SharedAdditions.Landing]
-    /// "your Mac", "your iPhone and iPad": who a send would reach.
     let othersDescription: String
-    /// What to call the device an arrival came from, by its id.
     let nameOf: (String) -> String
     let onSend: (SharedAddition) -> Void
     let onDeclineSend: (SharedAddition) -> Void
@@ -99,9 +89,6 @@ struct LinkTrafficCard: View {
         }
     }
 
-    /// Anchor half isn't "block it" — it queues on each device's own anchor list until one
-    /// drops, and only an iPhone tag restores it; said here since it should be known before
-    /// the tap.
     static func offer(_ addition: SharedAddition, to others: String) -> String {
         switch addition.half {
         case .rules:
@@ -114,7 +101,6 @@ struct LinkTrafficCard: View {
 
 // MARK: - A three-way setting
 
-/// Always · Ask · Never — one shared row so the scale is learned once.
 struct LinkChoiceRow: View {
     let title: String
     let detail: String
@@ -163,8 +149,6 @@ struct LinkChoiceRow: View {
 
 // MARK: - The four things to know
 
-/// Numbered like `GuideCard` for visual consistency, but these are facts to read, not steps
-/// to complete — the join action lives in the caller's card below.
 struct LinkStepsCard: View {
     let platform: AnchorRecord.Platform
 

@@ -3,7 +3,6 @@ import ManagedSettingsUI
 import UIKit
 import WidgetKit
 
-/// Draws the screen iOS shows over a blocked app or site.
 final class ShieldExtension: ShieldConfigurationDataSource {
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         make(kind: application.token.map(TargetKind.application), systemName: application.localizedDisplayName, category: nil)
@@ -27,7 +26,6 @@ final class ShieldExtension: ShieldConfigurationDataSource {
         let config = Policy.effectiveConfig(state, now: now)
 
         var target = kind.flatMap { config.target(kind: $0) }
-        // Whichever path matched (app/domain or category) is the one iOS just named for us.
         var learned = systemName
         if target == nil, let token = category?.token {
             target = config.target(kind: .category(token))
@@ -39,7 +37,6 @@ final class ShieldExtension: ShieldConfigurationDataSource {
         let zone = state.zone(now: now)
         var status = target.map { Policy.status(of: $0, config: config, runtime: state.runtime, now: now, zone: zone) }
         if status == nil {
-            // Things the anchor holds that are not targets, directly or through their category.
             let anchoredDirectly = kind.map { config.anchor.blocks($0, at: now) } ?? false
             let anchoredByCategory = category?.token.map { config.anchor.blocks(.category($0), at: now) } ?? false
             if anchoredDirectly || anchoredByCategory { status = .anchored }
@@ -59,16 +56,11 @@ final class ShieldExtension: ShieldConfigurationDataSource {
         let amber = UIColor(red: 0xF5 / 255, green: 0x9E / 255, blue: 0x4A / 255, alpha: 1)
         let cream = UIColor(red: 0xF5 / 255, green: 0xEF / 255, blue: 0xE6 / 255, alpha: 1)
         let muted = UIColor(red: 0xB8 / 255, green: 0xAF / 255, blue: 0xA3 / 255, alpha: 1)
-        // What 14% white used to composite to over the material below. Opaque on purpose: see
-        // `primaryButtonBackgroundColor`.
         let pill = UIColor(red: 0x3F / 255, green: 0x3F / 255, blue: 0x3F / 255, alpha: 1)
         var glass: HourglassState?
         if let target, let status {
             glass = HourglassState.of(target, status: status, runtime: state.runtime, now: now)
         } else if status == .anchored {
-            // Anchored-but-ruleless: no target for a sand level, but the anchored glass is
-            // stopped anyway (anchor across the neck). Without this the shield fell through to
-            // the flat SF hourglass (seen 2026-09-09).
             glass = .anchored
         }
         return ShieldConfiguration(
@@ -96,8 +88,6 @@ final class ShieldExtension: ShieldConfigurationDataSource {
     /// `ImageRenderer` is main-actor work, so it never rendered and fell back to the symbol
     /// every time (2026-09-08).
     private func icon(for glass: HourglassState?, fallbackTint: UIColor) -> UIImage? {
-        // No trait environment here to read a scale from; @3x covers every device and UIKit
-        // downscales for @2x.
         if let glass, let still = HourglassStill.uiImage(glass, size: CGSize(width: 132, height: 176), scale: 3) {
             return still
         }

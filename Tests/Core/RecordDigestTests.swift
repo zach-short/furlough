@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-// Own copy of `day()` from RecordTests, which is private to that file.
 private func digestDay(
     spent: Bool = false,
     shielded: Int = 0,
@@ -28,8 +27,6 @@ private func digestDay(
 
 private func dayKey(_ d: Int) -> String { Policy.dayKey(at(d), calendar: cal) }
 
-/// Monday 14 September 2026, nine in the morning: a digest's own moment. The 6th is a Sunday,
-/// so the week it reports is Monday the 7th through Sunday the 13th.
 private let digestMonday = at(14, 9, 0)
 
 @Suite("Record.weeklyDigest")
@@ -58,7 +55,6 @@ struct RecordDigestTests {
         let lines = digest?.body.components(separatedBy: "\n") ?? []
         #expect(lines.first == "No budget spent: 7 days in a row.")
         #expect(lines.contains("Held shut: 7 hours · 3 h 30 min anchored"))
-        // Nothing queued, so the loosenings line is left out rather than showing two zeroes.
         #expect(lines.count == 2)
     }
 
@@ -66,7 +62,6 @@ struct RecordDigestTests {
     func brokenStreak() {
         var days: [String: DayRecord] = [:]
         for day in 7...13 { days[dayKey(day)] = digestDay(shielded: 60) }
-        // Wednesday the 9th: a budget went, so the run is Thursday through Sunday.
         days[dayKey(9)] = digestDay(spent: true, shielded: 60)
         #expect(digest(days)?.body.hasPrefix("No budget spent: 4 days in a row.") == true)
     }
@@ -79,7 +74,6 @@ struct RecordDigestTests {
         #expect(digest(days)?.body.hasPrefix("No budget spent: Not today.") == true)
     }
 
-    /// The day after a break: the streak line refuses the proud "1".
     @Test("the day after a break is not day one dressed up")
     func brokeTheDayBefore() {
         var days: [String: DayRecord] = [:]
@@ -101,15 +95,12 @@ struct RecordDigestTests {
     func nothingHeldButSomethingWaited() {
         let days = [dayKey(10): digestDay(cancelled: 1)]
         let lines = digest(days)?.body.components(separatedBy: "\n") ?? []
-        // No "Held shut" row: an absence is left out rather than shown as a zero.
         #expect(lines.count == 2)
         #expect(lines.last == "Loosenings: 1 cancelled, 0 landed")
     }
 
     @Test("the week is the seven whole days before today, so today is not in it")
     func todayIsNotCounted() {
-        // Monday morning itself, and the Monday a week before it: one is today, one is a day
-        // too early. Neither belongs to the week this digest reports.
         let days = [dayKey(14): digestDay(shielded: 600), dayKey(6): digestDay(shielded: 600)]
         #expect(digest(days) == nil)
     }
@@ -123,7 +114,6 @@ struct RecordDigestTests {
 
 @Suite("The digest's Monday")
 struct DigestScheduleTests {
-    /// New York, so the clocks actually move. DST ends on Sunday 1 November 2026.
     private var newYork: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York") ?? .gmt
@@ -137,7 +127,6 @@ struct DigestScheduleTests {
 
     @Test("the next one is the coming Monday morning")
     func comingMonday() {
-        // Tuesday the 8th, midday.
         let next = next(after: at(8, 12, 0), calendar: cal)
         #expect(next == at(14, 9, 0))
     }
@@ -151,7 +140,6 @@ struct DigestScheduleTests {
     @Test("the clocks going back move the digest by an hour, not by a week of seconds")
     func acrossTheFallBack() {
         let calendar = newYork
-        // Monday 26 October 2026, one second past nine, New York time.
         var october = DateComponents()
         october.year = 2026
         october.month = 10
@@ -166,14 +154,12 @@ struct DigestScheduleTests {
         #expect(parts.hour == Furlough.digestHour)
         #expect(parts.minute == 0)
         #expect(parts.weekday == Furlough.digestWeekday)
-        // 9 o'clock local either side of the fall-back, not 604,800 seconds later at 8.
         #expect(next?.timeIntervalSince(from) == TimeInterval(7 * 86_400 + 3_600 - 1))
     }
 
     @Test("the clocks going forward take an hour off the same way")
     func acrossTheSpringForward() {
         let calendar = newYork
-        // Monday 2 March 2026; DST begins on Sunday 8 March.
         var march = DateComponents()
         march.year = 2026
         march.month = 3
@@ -317,7 +303,6 @@ struct RecordWeekBarsTests {
 
     @Test("the weekday is the one the letter under the bar is drawn from")
     func weekdays() {
-        // The 13th is a Sunday, weekday 1 in a Gregorian calendar.
         #expect(week([:]).last?.weekday == 1)
         #expect(week([:]).first?.weekday == 2)
     }

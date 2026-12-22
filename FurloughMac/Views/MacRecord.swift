@@ -8,7 +8,6 @@ struct MacRecordSection: View {
     }
 }
 
-/// Split out so it can render to PNG via swiftc, without the full app.
 struct MacRecordRows: View {
     var card: Record.Card
 

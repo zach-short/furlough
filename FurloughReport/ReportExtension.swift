@@ -8,7 +8,6 @@ import SwiftUI
 @main
 struct FurloughReport: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
-        // One scene per rank slot (UsageAnalysis.rankLimit); a result builder can't loop.
         RankReport(1) { RankView(slot: $0) }
         RankReport(2) { RankView(slot: $0) }
         RankReport(3) { RankView(slot: $0) }

@@ -1,14 +1,11 @@
 import Foundation
 import Testing
 
-/// A switch per notification: what `plan` leaves out, and how an older build's one preference
-/// reads after being folded into the set.
 @Suite("Notification kinds: the switch each one has")
 struct NotificationKindTests {
     let youTube = makeTarget("YouTube", rule: Rule(windows: [window(1080, 1200)], dailyBudgetMinutes: 30))
     let now = at(8, 12, 0)
 
-    /// A loosening queued for tomorrow: a warning an hour ahead and the landing itself.
     private func queued() -> SharedState {
         let change = PendingChange(kind: .setDelay(hours: 2), createdAt: now, effectiveAt: at(9, 12, 0))
         return makeState([youTube], pending: [change])
@@ -29,14 +26,12 @@ struct NotificationKindTests {
         #expect(plan([.looseningWarning]).map(\.kind) == [.looseningLanded])
         #expect(plan([.looseningLanded]).map(\.kind) == [.looseningWarning])
         #expect(plan([.looseningWarning, .looseningLanded]).isEmpty)
-        // Muting something that isn't planned here changes nothing.
         #expect(plan([.windowOpened, .budgetSpent, .anchorDropped]).count == 2)
     }
 
     @Test("the digest is planned or not by its own switch, beside the others")
     func digestFollowsItsSwitch() {
         var state = makeState([])
-        // A week that actually held something, or there is no digest to plan.
         var day = DayRecord()
         var entry = TargetDay()
         entry.shieldedMinutes = 120
@@ -59,10 +54,8 @@ struct NotificationKindTests {
 
     @Test("the digest preference written by an older build still reads correctly after the fold")
     func legacyDigestSurvives() {
-        // The one preference that existed before this screen: a Bool of its own.
         #expect(NotificationPreferences.muted(stored: nil, legacyDigest: false) == [.weeklyDigest])
         #expect(NotificationPreferences.muted(stored: nil, legacyDigest: true).isEmpty)
-        // Once this build has written its own answer, the old key stops being consulted.
         #expect(NotificationPreferences.muted(stored: [], legacyDigest: false).isEmpty)
         #expect(
             NotificationPreferences.muted(stored: ["windowOpened"], legacyDigest: false) == [.windowOpened]

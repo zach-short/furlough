@@ -9,14 +9,11 @@ struct BrowserAccess: Identifiable, Equatable {
     var id: String { bundleID }
 }
 
-/// Reads/rewrites tab addresses via Apple Events; each browser must grant automation permission separately.
-/// Reads every window of every running browser, not just the front one, to catch tabs open in the background.
 @MainActor
 final class Browsers {
     enum Kind { case safari, chromium }
 
     struct Tab: Equatable {
-        /// AppleScript's 1-based window index.
         let window: Int
         let url: URL
     }
@@ -47,10 +44,8 @@ final class Browsers {
     ]
 
     private var readers: [String: NSAppleScript] = [:]
-    /// Throttles re-reading a browser that has already refused automation.
     private var refused: [String: Date] = [:]
     private static let retryAfter: TimeInterval = 60
-    /// Keyed to uptime, not wall clock, so a clock change can't skew the cache.
     private var cache: [String: (at: TimeInterval, tabs: [Tab])] = [:]
     static let pollInterval: TimeInterval = 2
 
@@ -65,7 +60,6 @@ final class Browsers {
         }
     }
 
-    /// Empty when the browser has no windows or Furlough isn't permitted to look.
     func tabs(of bundleID: String, kind: Kind) -> [Tab] {
         let uptime = Clock.uptime
         if let cached = cache[bundleID], uptime - cached.at < Self.pollInterval { return cached.tabs }
@@ -93,11 +87,9 @@ final class Browsers {
         var error: NSDictionary?
         script.executeAndReturnError(&error)
         if let error { note(error, for: bundleID) }
-        // The tab has moved, so what was read a moment ago is stale.
         cache[bundleID] = nil
     }
 
-    /// Format: "1\thttps://…\n2\thttps://…"; an unparsable line is skipped.
     private static func parse(_ output: String) -> [Tab] {
         output.split(separator: "\n").compactMap { line in
             let parts = line.split(separator: "\t", maxSplits: 1)
@@ -139,7 +131,7 @@ final class Browsers {
                 SharedStore.log("\(AppInfo.name(for: bundleID) ?? bundleID) refused automation; not enforced until allowed in System Settings > Privacy & Security > Automation")
             }
             refused[bundleID] = .now
-        } else if code != -1728 && code != -1719 { // no window / no such tab: nothing to read
+        } else if code != -1728 && code != -1719 {
             SharedStore.log("browser script failed (\(code)) for \(bundleID)")
         }
     }

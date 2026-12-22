@@ -1,7 +1,6 @@
 import Foundation
 
 enum TimeFormat {
-    /// Uses the given calendar's own locale/time zone, so output never depends on the machine's.
     private static func style(
         _ calendar: Calendar,
         date: Date.FormatStyle.DateStyle? = nil,
@@ -25,8 +24,6 @@ enum TimeFormat {
     static func shortMinute(_ minute: Int, calendar: Calendar = .current) -> String {
         let wrapped = minute % Furlough.minutesPerDay
         let date = Policy.date(atMinute: wrapped, of: .now, calendar: calendar)
-        // Drop minutes on the hour ("8 PM"), but never on a 24-hour clock, where that leaves a
-        // bare "09" instead of a time.
         if wrapped % 60 == 0, !isTwentyFourHour(calendar) {
             return date.formatted(style(calendar).hour(.defaultDigits(amPM: .abbreviated)))
         }
@@ -44,7 +41,6 @@ enum TimeFormat {
         date.formatted(style(calendar, date: .omitted, time: .shortened))
     }
 
-    /// Minutes past 1440 (midnight) are a night's morning, e.g. 1680 == 4:00 AM tomorrow.
     static func until(_ minute: Int, calendar: Calendar = .current) -> String {
         minute > Furlough.minutesPerDay
             ? self.minute(minute - Furlough.minutesPerDay, calendar: calendar)
@@ -59,8 +55,6 @@ enum TimeFormat {
         "\(minute(window.startMinute, calendar: calendar))–\(minute(window.endMinute, calendar: calendar))"
     }
 
-    /// An hour said out loud: "midnight", "noon", "7 PM" — no minutes, since a suggestion is
-    /// always whole hours.
     static func hour(_ minute: Int, calendar: Calendar = .current) -> String {
         let wrapped = ((minute % Furlough.minutesPerDay) + Furlough.minutesPerDay) % Furlough.minutesPerDay
         if wrapped == 0 { return "midnight" }
@@ -72,8 +66,6 @@ enum TimeFormat {
         "\(hour(window.startMinute, calendar: calendar)) to \(hour(window.endMinute, calendar: calendar))"
     }
 
-    /// The three group words ("every day", "on weekdays") stay lowercase mid-sentence; day
-    /// names keep their capitals.
     static func onDays(_ group: Weekdays, calendar: Calendar = .current) -> String {
         if group == .all { return "every day" }
         if group == .weekdays { return "on weekdays" }
@@ -91,7 +83,6 @@ enum TimeFormat {
         return "\(minutes) min"
     }
 
-    /// "Weekdays"/"weekends"/"every day" lowercase inline; a name list like "Mon–Thu" keeps its.
     static func daysInline(_ days: Weekdays, calendar: Calendar = .current) -> String {
         let named = self.days(days, calendar: calendar)
         switch days {
@@ -100,8 +91,6 @@ enum TimeFormat {
         }
     }
 
-    /// The week's budgets in one phrase, collapsing to "varies by day" past two distinct
-    /// figures. Nil when no day has a real limit, so a caller can leave the budget out entirely.
     static func budgets(_ rule: Rule, calendar: Calendar = .current) -> String? {
         var groups: [(days: Weekdays, minutes: Int)] = []
         for weekday in 1...7 {
@@ -170,8 +159,6 @@ enum TimeFormat {
         }.joined(separator: ", ")
     }
 
-    /// A night stored as two halves (`TimeWindow.folded`) is read back as one span, so a rule
-    /// reads the way it was written rather than as an evening and a morning apart.
     static func schedule(_ rule: Rule, calendar: Calendar = .current) -> String {
         if rule.isAllDay { return "All day" }
         let listed = TimeWindow.folded(rule.windows)
@@ -266,7 +253,6 @@ enum TimeFormat {
     }
 }
 
-/// Copy for the shield shown over a blocked app or site.
 enum ShieldText {
     static func text(
         name: String,
@@ -278,7 +264,6 @@ enum ShieldText {
         guard let status else {
             return ("Blocked by Furlough", "This is part of a blocked category.")
         }
-        // Today's budget, not the rule's general one — the shield is read today.
         let budget = rule.map { TimeFormat.budget($0.budget(on: Policy.weekday(now, calendar: calendar))) } ?? ""
         switch status {
         case .anchored:
@@ -293,7 +278,6 @@ enum ShieldText {
             let when = next.map { "Opens \(TimeFormat.nextOpen($0, calendar: calendar))." } ?? ""
             return ("Time's up for today", "You used your \(budget) for \(name). \(when)")
         case .closed(let next):
-            // Budget of the day it opens on, not today's — today may be a day the rule shuts out entirely.
             let opens = rule.map {
                 TimeFormat.budget($0.budget(on: Policy.weekday(Policy.date(at: next, from: now, calendar: calendar), calendar: calendar)))
             } ?? ""

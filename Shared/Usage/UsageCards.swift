@@ -1,17 +1,11 @@
 import SwiftUI
 
-/// The pictures a usage card is made of, drawn the same way wherever the numbers come from: the
-/// phone app draws these directly, the report extension draws the same shapes in its sandbox.
-/// Nothing here reaches for Screen Time itself — give it a histogram and a `Recommendation`.
-
 /// A report can't tell its host how tall it wants to be, so the height is fixed here instead of
 /// guessed twice; content is top-aligned so a shorter card just leaves space.
 enum UsageReportFrame {
     static let height: CGFloat = 340
 }
 
-/// `tallest` is the minutes the full height represents — shared across rows so weekdays and
-/// weekends compare honestly on one scale.
 struct HourBars: View {
     let hourly: [Double]
     let closed: Set<Int>
@@ -62,7 +56,6 @@ struct UsageHours: View {
 
     private var rows: [UsageRow] { UsageRow.rows(for: item) }
 
-    /// The height every row is measured against.
     private var tallest: Double {
         rows.map { histogram.hourlyAverage(on: $0.days).max() ?? 0 }.max() ?? 0
     }
@@ -85,8 +78,6 @@ struct UsageHours: View {
     }
 }
 
-/// One day as a 24-hour strip: cream where open, ember where closed. Named for its hours, not
-/// its days — the rule editor's `DayStrip` is the row of seven day toggles.
 struct HourStrip: View {
     let closed: Set<Int>
     var height: CGFloat = 13
@@ -115,8 +106,6 @@ struct HourStrip: View {
     }
 }
 
-/// What Furlough would do, drawn: a strip per group of days with the budget beside it, then
-/// the one line that says it in words.
 struct RuleDrawing: View {
     let item: Recommendation
     var calendar: Calendar = .current

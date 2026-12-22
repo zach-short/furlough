@@ -2,38 +2,22 @@ import AudioToolbox
 import SwiftUI
 import UIKit
 
-/// The Anchor: apps locked behind a physical tag. One of Home's two pages, beside Rules.
 struct AnchorPage: View {
-    /// Whether this is the page in front. A page-style `TabView` builds the adjacent page too,
-    /// and this one can arm an NFC reader on sight, so only the current page should do so.
-    /// Also gated by `AppModel.autoArmsReader`, a separate setting.
     let isCurrent: Bool
     let onChooseApps: () -> Void
-    /// Opens a rule editor on the stack this page is in: the grid's way into the other half.
     let onOpenRule: (UUID) -> Void
 
     @Environment(AppModel.self) private var model
     @State private var message: String?
     @State private var draftName = ""
-    /// Whether the next drop lifts itself at `liftMinute`, rather than only by the tag.
-    /// Not persisted — this only shapes the next drop.
     @State private var liftsBySelf = false
     @State private var liftMinute = 18 * 60
     @State private var pickingLift = false
-    /// True while Apple's scan sheet is up, to keep a second reader from being armed under it.
     @State private var listening = false
-    /// A paired tag was held up with the anchor off (which would lock it, not unlock). Held
-    /// until confirmed, since that's a way to lock yourself out.
     @State private var droppingWithTag: PairedTag?
     @State private var pairingScanned: Data?
-    /// Why the last "Pair it" was refused, shown inside the naming sheet rather than in a
-    /// second alert.
     @State private var pairingError: String?
-    /// True for the moment `AnchorConfirmMark` draws itself over the glyph in `stateCard`, the
-    /// visual third of the same confirmation as the haptic and the chime.
     @State private var showConfirmMark = false
-    /// The held-apps grid, shown in a sheet from `anchoredPane` rather than inline — the
-    /// simplified anchored layout has room for one line, not a card.
     @State private var showingHeldApps = false
 
     @Environment(\.scenePhase) private var scenePhase
@@ -56,18 +40,10 @@ struct AnchorPage: View {
                 .padding(.bottom, 48)
                 .emberPageWidth()
             }
-            // No wall or title of its own: Home draws the wall behind the pager, and the
-            // toolbar segment already names this page.
-            //
-            // Keyed on `isCurrent` so a swipe onto this page arms the reader too, gated by
-            // `AppModel.autoArmsReader` (off by default) so it doesn't surprise someone who
-            // just came here to choose apps.
             .task(id: isCurrent) {
                 guard isCurrent, model.autoArmsReader, anchor.isAnchored || anchor.canAnchor else { return }
                 await listen()
             }
-            // Core NFC reads for the foreground app only, and the sheet belongs to this page.
-            // Swiping to the other half with it still up would hand the reader to nobody.
             .onChange(of: isCurrent) { _, current in
                 if !current { model.stopReadingTags() }
             }
@@ -105,9 +81,6 @@ struct AnchorPage: View {
                     showConfirmMark = false
                 }
             }
-            // Anchor is the last page, so a further swipe left has nowhere to go in the
-            // TabView; simultaneous so it doesn't steal the page-back swipe toward Rules.
-            // Rules -> swipe left -> Anchor -> swipe left -> the NFC sheet.
             .simultaneousGesture(
                 DragGesture(minimumDistance: 40)
                     .onEnded { value in
@@ -152,8 +125,6 @@ struct AnchorPage: View {
         case 1:
             GuideButton(title: "Choose apps", systemImage: "plus") { chooseApps() }
         case 2:
-            // The real button, so the first drop goes through the same path (caution dialog
-            // included) as every later one.
             AnchorToggleButton()
         default:
             EmptyView()
@@ -178,12 +149,6 @@ struct AnchorPage: View {
         }
     }
 
-    /// What the anchored page becomes: everything that only reads as disabled while it holds
-    /// (the settings, the apps grid, the "add" affordances — all still there, just not while
-    /// this is up) drops out entirely, leaving the hero, the state, and only the few facts
-    /// actually true right now. Each pill below only exists when it has something to say —
-    /// "Devices" means nothing on a phone that was never linked to another, and there's no lift
-    /// time to show when nothing is scheduled — asked for explicitly, not a guess.
     private var anchoredPane: some View {
         VStack(spacing: 22) {
             AnchorToggleButton(heroStyle: true)
@@ -245,8 +210,6 @@ struct AnchorPage: View {
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 
-    /// Gathered here since `body` is at the type-checker's limit without them, and both panes
-    /// raise the same ones (e.g. pairing from the guide ends in the same naming sheet).
     private func withPresentations(_ content: some View) -> some View {
         content
             .sheet(isPresented: $pickingLift) {
@@ -257,8 +220,6 @@ struct AnchorPage: View {
             } message: {
                 Text(message ?? "")
             }
-            // A tag held up with the anchor off would lock, not unlock. The tag has never been able
-            // to do that before, so it says what it is about to take away and waits to be told yes.
             .confirmationDialog(
                 "Anchor with \(droppingWithTag?.name ?? "this tag")?",
                 isPresented: Binding(get: { droppingWithTag != nil }, set: { if !$0 { droppingWithTag = nil } }),
@@ -349,12 +310,6 @@ struct AnchorPage: View {
 
     private var settingsCard: some View {
         VStack(spacing: 0) {
-            // Schedule and Scope both refuse to change while anchored — their screens have
-            // nothing to offer but "Unanchor with your tag to change this" (`AnchorScheduleScreen`,
-            // `AnchorScopeScreen`). A row that only leads to that message is simpler read straight
-            // off the list than tapped into, so it drops the `NavigationLink` and the chevron for
-            // a lock glyph instead. Tags (renaming, forgetting) and Devices (the Mac link) stay
-            // real screens either way — neither actually locks while anchored.
             if anchor.isAnchored {
                 lockedRow(title: "Schedule", detail: scheduleSummary)
             } else {
@@ -434,8 +389,6 @@ struct AnchorPage: View {
         .buttonStyle(.plain)
     }
 
-    /// "10:00 PM weekdays · lifts 7:00 AM". More than one drop time is a count: a row has space
-    /// for a fact, and the screen behind it has space for the list.
     private var scheduleSummary: String {
         let all = anchor.schedules.sorted { ($0.minuteOfDay, $0.days.rawValue) < ($1.minuteOfDay, $1.days.rawValue) }
         guard let first = all.first else { return "No drop times" }
@@ -444,8 +397,6 @@ struct AnchorPage: View {
         return "\(TimeFormat.minute(first.minuteOfDay)) \(TimeFormat.daysInline(first.days)) · \(lift)"
     }
 
-    /// "Kitchen drawer · 1 of 3". The first key's name, because that is what a person is looking
-    /// for when they open this, and the count because the cap is worth knowing before the drawer.
     private var tagSummary: String {
         guard let first = anchor.tags.first else { return "None paired" }
         return "\(first.name) · \(tagCount)"
@@ -480,8 +431,6 @@ struct AnchorPage: View {
         return "\(held) · ready"
     }
 
-    /// Nil when the tag is the only way back. The roll-to-tomorrow rule is `Policy.liftDate`,
-    /// shared with the Drop Anchor intent so a Shortcut's "until 7 AM" means what this does.
     private var timedUntil: Date? {
         guard liftsBySelf else { return nil }
         return Policy.liftDate(atMinute: liftMinute, from: model.clock.now)
@@ -517,7 +466,6 @@ struct AnchorPage: View {
         return "Anchor lifts \(day) at \(TimeFormat.clock(until)), or sooner with the tag."
     }
 
-    /// Tapping re-arms the reader, needed after a cancel or after Core NFC's session times out.
     private var readerRow: some View {
         Button {
             Task { await listen() }
@@ -578,7 +526,6 @@ struct AnchorPage: View {
         return "\(anchor.heldDescription) goes behind the tag. \(lift)"
     }
 
-    /// Never re-arms in a loop: Core NFC's session stops on its own after about a minute.
     private func listen() async {
         guard TagScanner.isAvailable, !listening else { return }
         listening = true
@@ -596,8 +543,6 @@ struct AnchorPage: View {
         return "Hold your iPhone to a tag. A paired one anchors; a new one is offered as another key."
     }
 
-    /// The one branch. Releasing goes straight through — it is what a tag has always done, and
-    /// it was just held up to say so. The other two ask first.
     private func act(on reading: AnchorProfile.TagReading) {
         switch reading {
         case .weigh(let tag):
@@ -620,9 +565,6 @@ struct AnchorPage: View {
         }
     }
 
-    /// An empty typed name is ignored by `renameTag`, which keeps the model's placeholder —
-    /// a tag is never nameless, only unhelpfully named. Returns why pairing was refused, for
-    /// the naming sheet to show in place; nil once the tag is paired.
     private func keep(_ scanned: Data) -> String? {
         switch model.pair(identifier: scanned) {
         case .paired(let tag): model.renameTag(id: tag.id, to: draftName)
@@ -704,8 +646,6 @@ struct AnchorPage: View {
     }
 }
 
-/// The Anchor's first offer, before Apple's picker: apps and sites already blocked, all checked
-/// to start. Shown when the anchor holds nothing but something already has a rule.
 struct AnchorFromRulesSheet: View {
     let candidates: [Target]
     let onAdd: ([UUID]) -> Void
@@ -835,8 +775,6 @@ struct AnchorFromRulesSheet: View {
         return "Add \(count) \(noun)"
     }
 
-    /// What the chosen rows are, the way "Apply to 3 apps" says it: the app and site kinds
-    /// have a word each, and a category in the mix makes the lot "items".
     private var noun: String {
         var apps = 0, sites = 0, other = 0
         for target in chosen {
@@ -856,8 +794,6 @@ struct AnchorFromRulesSheet: View {
     }
 }
 
-/// Edits the anchor's drop times as one draft with one Save; the whole set is classified at
-/// once, so a looser change queues behind the delay while a tightening lands now.
 struct AnchorScheduleSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -994,7 +930,6 @@ struct AnchorScheduleSheet: View {
     }
 }
 
-/// One drop time in the schedule editor: when, on which days, and whether it lifts by itself.
 struct ScheduleDraftRow: View {
     @Binding var schedule: AnchorSchedule
     let onRemove: () -> Void
@@ -1068,14 +1003,9 @@ struct ScheduleDraftRow: View {
     }
 }
 
-/// Anchor when free, Unanchor (scan the tag to release it) when anchored. Alerts explain a wrong tag or failure.
 struct AnchorToggleButton: View {
     @Environment(AppModel.self) private var model
-    /// When the drop made here lifts by itself; nil for the tag alone, which the home card
-    /// always passes, since only the Anchor screen offers a time.
     var until: Date?
-    /// The anchored page's centered `AnchoredHero`, tappable to unanchor, in place of the small
-    /// pill — the same `unanchor()` underneath either way.
     var heroStyle = false
     @State private var busy = false
     @State private var message: String?
@@ -1133,8 +1063,6 @@ struct AnchorToggleButton: View {
         }
     }
 
-    /// Goes straight through unless `requiresTagToAnchor` is on and this iPhone has a reader —
-    /// then it's `dropWithTag()` instead, the same ritual as `unanchor()` below.
     private func drop() {
         guard model.requiresTagToAnchor, TagScanner.isAvailable else {
             switch model.anchor(until: until) {
@@ -1167,7 +1095,6 @@ struct AnchorToggleButton: View {
     }
 }
 
-/// The anchor in a tile, ember while anchored.
 struct AnchorGlyph: View {
     let isAnchored: Bool
     var size: CGFloat = 34
@@ -1187,12 +1114,6 @@ struct AnchorGlyph: View {
     }
 }
 
-/// The anchored page's hero: a bare anchor glyph, glowing ember, ringed by a faint full circle
-/// plus a brighter arc that keeps a slow, ambient rotation for as long as the anchor holds — at
-/// rest rather than draining, the way the hourglass does for a running window. Grows in with a
-/// spring the moment the page settles into it, replacing the small `AnchorConfirmMark` badge as
-/// the visual confirmation for *this* direction (unanchoring still lands back on the small glyph
-/// in `stateCard`, where that badge still plays). Under Reduce Motion the ring holds still.
 struct AnchoredHero: View {
     var size: CGFloat = 118
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1224,7 +1145,6 @@ struct AnchoredHero: View {
     }
 }
 
-/// The bundled confirmation chime, loaded once and reused rather than re-created on every play.
 enum AnchorConfirmSound {
     static let id: SystemSoundID = {
         var soundID: SystemSoundID = 0
@@ -1235,11 +1155,6 @@ enum AnchorConfirmSound {
     }()
 }
 
-/// A checkmark that draws itself inside a ring over `AnchorGlyph`, holds, then fades — the
-/// visual third of the anchor's confirmation, borrowing the same "a payment confirms" motion
-/// as the haptic and the chime it appears alongside. Self-contained: it animates in on
-/// `onAppear` and expects its parent to remove it from the tree once it has had time to finish
-/// (`AnchorPage`'s `showConfirmMark`, 900ms).
 struct AnchorConfirmMark: View {
     @State private var ringScale: CGFloat = 0.6
     @State private var opacity: Double = 0
@@ -1258,10 +1173,6 @@ struct AnchorConfirmMark: View {
         }
         .scaleEffect(ringScale)
         .opacity(opacity)
-        // A bouncier spring here would overshoot ringScale past 1 at its peak, drawing the mark
-        // larger than the 44pt tile it sits on — clipped as a hard guarantee regardless of how
-        // the spring is tuned, on top of picking a damping that doesn't overshoot in the first
-        // place.
         .clipShape(Circle())
         .onAppear {
             withAnimation(.spring(response: 0.32, dampingFraction: 1)) {

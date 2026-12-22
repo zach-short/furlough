@@ -5,7 +5,6 @@ struct InstalledApp: Identifiable, Hashable {
     let bundleID: String
     let name: String
     let url: URL
-    /// A browser wrapper's start URL, e.g. Chrome's "YouTube Music" -> music.youtube.com. Empty for a real app.
     var webHosts: [String] = []
     var isRunning = false
     var id: String { bundleID }
@@ -19,7 +18,6 @@ struct InstalledApp: Identifiable, Hashable {
 }
 
 enum AppCatalog {
-    /// Apps that must never be blocked, or the Mac becomes unusable.
     static let excluded: Set<String> = [
         "com.apple.finder", "com.apple.dock", "com.apple.systempreferences", "com.apple.loginwindow",
         "com.apple.SystemSettings", "com.apple.ActivityMonitor", "com.zachshort.furlough.mac",
@@ -72,7 +70,6 @@ enum AppCatalog {
         found[bundleID] = InstalledApp(bundleID: bundleID, name: AppInfo.name(at: url), url: url, webHosts: webHosts(of: bundle))
     }
 
-    /// Chromium wrappers store the start URL in the bundle's Info.plist; Safari keeps a copy of the site's manifest instead.
     private static func webHosts(of bundle: Bundle) -> [String] {
         var addresses: [String] = []
         if let address = bundle.infoDictionary?["CrAppModeShortcutURL"] as? String { addresses.append(address) }

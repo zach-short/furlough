@@ -15,8 +15,6 @@ const legend = [
   { state: 'anchored', label: 'Anchored', note: 'The stream stopped dead until the tag' },
 ];
 
-// The four tiers from Shared/Core/Utility.swift, with the multiplier each one puts on the
-// delay and the line the rule editor prints under the chip.
 const tiers = [
   { label: 'Essential', tone: 'moss', multiplier: 0.25 },
   { label: 'Useful', tone: 'cream', multiplier: 1 },
@@ -26,7 +24,6 @@ const tiers = [
 ---
 
 <Base>
-  <!-- Hero -->
   <section class="hero wrap">
     <div class="hero-text" data-reveal>
       <div class="eyebrow amber"><span class="only-ios">Furlough · for iPhone</span><span class="only-mac">Furlough · for Mac</span></div>
@@ -48,7 +45,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- The two halves. Furlough is both, and the page used to introduce only the first. -->
   <section class="wrap idea" id="how">
     <div class="halves">
       <a class="half card" href="#budgets" data-reveal>
@@ -69,7 +65,6 @@ const tiers = [
     <p class="fine faint centered">Use either on its own. Neither one needs the other.</p>
   </section>
 
-  <!-- The Anchor -->
   <section class="wrap feature" id="anchor">
     <div class="copy" data-reveal>
       <div class="eyebrow ember">The Anchor</div>
@@ -103,7 +98,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- Budgets -->
   <section class="wrap feature flip" id="budgets">
     <div class="copy" data-reveal>
       <div class="eyebrow amber">Budgets</div>
@@ -115,8 +109,6 @@ const tiers = [
         <div class="eyebrow">Daily budget</div>
         <div class="value"><span class="mono big" data-budget-value>30</span><span class="eyebrow unit">min</span></div>
         <div class="hint" data-budget-hint>across all windows</div>
-        <!-- The track is piecewise-linear between the ticks, exactly like the app's own
-             BudgetSlider, so the sub-hour range everyone actually uses gets half the width. -->
         <div
           class="slider"
           data-budget-slider
@@ -141,7 +133,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- Windows -->
   <section class="wrap feature" id="windows">
     <div class="copy" data-reveal>
       <div class="eyebrow amber">Windows</div>
@@ -173,14 +164,12 @@ const tiers = [
           <button type="button" class="glass tiny" data-week-reset>Reset</button>
         </div>
       </div>
-      <!-- Cloned for windows added after load, so they carry the same markup as the seven shipped. -->
       <template data-week-template>
         <div class="w" role="button" tabindex="0"><span class="t"></span><span class="x" aria-hidden="true">×</span></div>
       </template>
     </div>
   </section>
 
-  <!-- The delay -->
   <section class="wrap feature flip" id="delay">
     <div class="copy" data-reveal>
       <div class="eyebrow pending">The delay</div>
@@ -221,7 +210,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- The shield -->
   <section class="wrap feature" id="shield">
     <div class="copy" data-reveal>
       <div class="eyebrow ember">The shield</div>
@@ -230,7 +218,6 @@ const tiers = [
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="shieldbox shielded" data-shield-box>
-        <!-- The Home Screen the shield sits on: one app held, two that aren't in any rule. -->
         <div class="sbhome" data-shield-home-screen>
           <div class="sbar" aria-hidden="true"><span class="mono">9:41</span><span class="sbsig"><i></i><i></i><i></i><i></i></span></div>
           <div class="sbapps">
@@ -258,7 +245,6 @@ const tiers = [
           <div class="hbar" aria-hidden="true"></div>
         </div>
 
-        <!-- Anything outside the rules opens the way it always did. -->
         <div class="avview" data-shield-view>
           <div class="sbar" aria-hidden="true"><span class="mono">9:41</span><span class="sbsig"><i></i><i></i><i></i><i></i></span></div>
           <div class="avpane" data-pane="messages" hidden>
@@ -307,7 +293,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- Privacy and the way out -->
   <section class="wrap twin" id="trust">
     <div class="card panel" data-reveal>
       <div class="eyebrow moss">Privacy</div>
@@ -323,7 +308,6 @@ const tiers = [
     </div>
   </section>
 
-  <!-- Download -->
   <section class="wrap download" id="download">
     <div class="card cta" data-reveal>
       <img class="appicon" src="/icon-512.png" width="96" height="96" alt="The Furlough app icon: a glass hourglass with glowing sand" />
@@ -342,22 +326,17 @@ const tiers = [
   </section>
 
   <script>
-    // Four demos on this page are the real controls rather than pictures of them: the budget
-    // slider, the week of windows, the pending change and the Anchor. Each keeps the numbers
-    // the app itself would use, so nothing here promises behaviour the phone doesn't have.
     import { LivingHourglass, States, blendStates, type HourglassState } from '../lib/hourglass';
 
     const two = (n: number) => String(n).padStart(2, '0');
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
     const setText = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
-    /** h:mm:ss, with a leading day count once the wait is longer than one. */
     const duration = (seconds: number) => {
       const t = Math.max(0, Math.floor(seconds));
       const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600);
       const m = Math.floor((t % 3600) / 60), s = t % 60;
       return d ? `${d}d ${two(h)}:${two(m)}:${two(s)}` : `${h}:${two(m)}:${two(s)}`;
     };
-    /** "8 PM", "8:30 PM", and the two hours everyone names instead of numbering. */
     const clockTime = (hour: number) => {
       const t = ((hour % 24) + 24) % 24;
       if (t === 0) return 'midnight';
@@ -403,7 +382,6 @@ const tiers = [
         const lo = STOPS[i], hi = STOPS[i + 1];
         return Math.round((lo + (scaled - i) * (hi - lo)) / STEP) * STEP;
       };
-      // TimeFormat.budget, so 90 reads the way the app would print it.
       const label = (m: number) => {
         if (m >= 60 && m % 60 === 0) return m === 60 ? '1 hour' : `${m / 60} hours`;
         return m > 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
@@ -420,7 +398,6 @@ const tiers = [
         slider.setAttribute('aria-valuenow', String(m));
         slider.setAttribute('aria-valuetext', `${label(m)} a day`);
       };
-      /** Full width: the knob overhangs the ends, so 0 % and 100 % sit under the outer ticks. */
       const valueAt = (clientX: number) => {
         const box = slider.getBoundingClientRect();
         return valueFor((clientX - box.left) / Math.max(1, box.width));
@@ -459,11 +436,6 @@ const tiers = [
       });
     }
 
-    // MARK: The week of windows
-    //
-    // Windows are dragged and resized on the grid, snapped to the half hour, and the sentence
-    // underneath is written from whatever ends up on it. No window may run into its neighbour.
-
     const week = document.querySelector<HTMLElement>('[data-week]');
     if (week) {
       const colsEl = week.querySelector<HTMLElement>('[data-week-cols]')!;
@@ -483,7 +455,6 @@ const tiers = [
       const endOf = (el: HTMLElement) => Number(el.style.getPropertyValue('--e'));
       const windowsIn = (day: number) =>
         Array.from(cols[day].querySelectorAll<HTMLElement>('.w')).sort((a, b) => startOf(a) - startOf(b));
-      /** The short start the app prints in a row: "8:00", "12:30". */
       const shortTime = (hour: number) => {
         const whole = Math.floor(hour);
         return `${whole % 12 === 0 ? 12 : whole % 12}:${two(Math.round((hour - whole) * 60))}`;
@@ -499,14 +470,12 @@ const tiers = [
 
       const add = (day: number, s: number, e: number, fresh = false) => {
         const el = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-        // A window added by hand skips the stagger the seven columns first animate in with.
         if (fresh) el.style.transitionDelay = '0s';
         place(el, day, s, e);
         cols[day].appendChild(el);
         return el;
       };
 
-      // The sentence. Days carrying the same windows are grouped, in the order they're shown.
       const describe = () => {
         const keyed = cols.map((_, day) =>
           windowsIn(day).map((el) => `${startOf(el)}-${endOf(el)}`).join(','));
@@ -536,7 +505,6 @@ const tiers = [
       };
       const refresh = () => setText(wordsEl, describe());
 
-      /** How far a window may reach either way before it meets a neighbour. */
       const room = (el: HTMLElement, day: number) => {
         const start = startOf(el);
         let lo = 0, hi = 24;
@@ -608,8 +576,6 @@ const tiers = [
       colsEl.addEventListener('pointerup', drop);
       colsEl.addEventListener('pointercancel', drop);
 
-      // Empty track adds one. On the click rather than the press, so a finger scrolling the
-      // page past the grid doesn't leave a window behind it.
       colsEl.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
         if (target.closest('.w')) return;
@@ -663,15 +629,9 @@ const tiers = [
         refresh();
       });
 
-      // The markup ships the default week; this only gives those seven their labels.
       cols.forEach((_, day) => windowsIn(day).forEach((el) => place(el, day, startOf(el), endOf(el))));
       refresh();
     }
-
-    // MARK: The pending change
-    //
-    // The tier carries the multiplier from Utility.delayMultiplier, against the 24-hour base
-    // delay a new install starts with: six hours for essential, four days for a hazard.
 
     const delay = document.querySelector<HTMLElement>('[data-delay]');
     if (delay) {
@@ -682,7 +642,6 @@ const tiers = [
       const summaryEl = delay.querySelector<HTMLElement>('[data-delay-summary]')!;
       const cancelBtn = delay.querySelector<HTMLButtonElement>('[data-delay-cancel]')!;
       const tierBtns = Array.from(delay.querySelectorAll<HTMLButtonElement>('.tier'));
-      // Utility.summary, the line the rule editor prints under the chip.
       const SUMMARY: Record<string, string> = {
         '0.25': "The phone's own job. Blocking it is the risk.",
         '1': 'Worth having. Nothing breaks if it waits.',
@@ -690,7 +649,6 @@ const tiers = [
         '4': 'The reason you installed Furlough.',
       };
       const BASE = 24 * 3600;
-      // Far enough in that the bar has moved, and the useful tier reads the 22:41:06 it always did.
       const ELAPSED = 3600 + 18 * 60 + 54;
 
       let multiplier = 1;
@@ -739,11 +697,6 @@ const tiers = [
       everySecond(tick);
     }
 
-    // MARK: The Anchor card
-    //
-    // Anchoring is one tap. The way out is holding the phone to the tag, so the button that
-    // ends it wants a real hold rather than a click.
-
     const anchor = document.querySelector<HTMLElement>('[data-anchor]');
     if (anchor) {
       const canvas = anchor.querySelector<HTMLCanvasElement>('[data-anchor-glass]')!;
@@ -760,7 +713,6 @@ const tiers = [
       const glass = new LivingHourglass(canvas, States.anchored);
       let anchored = true;
       let since = Date.now() - (2 * 3600 + 14 * 60 + 9) * 1000;
-      // The glass crosses between the two states rather than cutting, the way the app's does.
       let from: HourglassState | null = null;
       let changedAt = 0;
       let crossing = 0;
@@ -820,18 +772,11 @@ const tiers = [
       });
       tagBtn.addEventListener('pointerup', () => endHold(false));
       tagBtn.addEventListener('pointercancel', () => endHold(false));
-      // Keyboard and assistive clicks arrive with no pointer behind them; those go straight through.
       tagBtn.addEventListener('click', () => { if (Date.now() - pressedAt > 2000) unanchor(); });
 
       paint();
       everySecond(tick);
     }
-
-    // MARK: The shield
-    //
-    // Close is the only button, and all it does is put you back on the Home Screen, where
-    // Instagram sits grey under the glass. Open it again and the shield is straight back;
-    // the two apps that aren't in a rule open the way they always did.
 
     const shieldBox = document.querySelector<HTMLElement>('[data-shield-box]');
     if (shieldBox) {
@@ -843,8 +788,6 @@ const tiers = [
 
       const HOME_CUE = 'Instagram stays grey until tomorrow at 8:00 PM. Tap it and see; the other two open like always.';
 
-      // `inert` takes the layers that are off screen out of the tab order and off the
-      // accessibility tree, while leaving them in place to animate.
       const show = (state: 'shield' | 'home' | 'app') => {
         shieldBox.classList.toggle('shielded', state === 'shield');
         shieldBox.classList.toggle('inapp', state === 'app');
@@ -870,7 +813,6 @@ const tiers = [
         btn.addEventListener('click', () => {
           const which = btn.dataset.shieldApp;
           for (const pane of panes) pane.hidden = pane.dataset.pane !== which;
-          // The app grows out of its own icon, the way it does on the phone.
           const icon = btn.getBoundingClientRect(), box = shieldBox.getBoundingClientRect();
           view.style.setProperty('--ox', `${((icon.left + icon.width / 2 - box.left) / box.width) * 100}%`);
           view.style.setProperty('--oy', `${((icon.top + icon.height / 2 - box.top) / box.height) * 100}%`);
@@ -880,14 +822,8 @@ const tiers = [
       }
     }
 
-    // MARK: The legend
-    //
-    // The eight swatches are drawn still, so they don't all fight for the frame. Point at one
-    // and it runs; press it and it keeps running.
-
     for (const swatch of document.querySelectorAll<HTMLElement>('[data-swatch]')) {
       const canvas = swatch.querySelector<HTMLCanvasElement>('canvas')!;
-      // Base's mountHourglasses owns these canvases, and has run by the time anyone points.
       const held = () => swatch.getAttribute('aria-pressed') === 'true';
       const run = (on: boolean) =>
         (canvas as HTMLCanvasElement & { hourglass?: LivingHourglass }).hourglass?.setMotion(on);
@@ -904,7 +840,6 @@ const tiers = [
 </Base>
 
 <style>
-  /* Hero */
   .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; padding: clamp(32px, 7vh, 88px) 0 clamp(48px, 9vh, 112px); min-height: min(calc(100svh - 64px), 820px); }
   .hero-text .lede { margin-top: 22px; }
   .hero-text h1 { margin-top: 14px; }
@@ -921,24 +856,19 @@ const tiers = [
     .hero-demo :global(.phone) { transform: none; animation: none; }
   }
 
-  /* The two halves */
   .idea { scroll-margin-top: 80px; }
   .halves { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: stretch; }
   .half { display: flex; flex-direction: column; padding: 26px 24px 24px; text-decoration: none; transition: border-color 0.2s var(--ease), transform 0.2s var(--ease); }
   .half:hover { text-decoration: none; transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.22); }
   .hmark { width: 40px; height: 54px; margin-bottom: 16px; }
-  /* Not `.hmark.anchor`: the Anchor demo card below owns a bare `.anchor` rule whose
-     padding would collapse this SVG's viewport to nothing. */
   .hmark-anchor { color: var(--ember); width: 42px; height: 52px; stroke: var(--ember); }
   .half h3 { margin-top: 10px; font-size: clamp(24px, 3vw, 30px); color: var(--cream); }
   .half p { color: var(--muted); font-size: 14.5px; margin-top: 10px; }
-  /* Pushed to the bottom edge so the two cards' links line up however the copy wraps. */
   .half .more { margin-top: auto; padding-top: 16px; color: var(--amber); font-size: 13px; }
   .half:last-child .more { color: var(--ember); }
   .centered { text-align: center; margin-top: 18px; }
   @media (max-width: 760px) { .halves { grid-template-columns: 1fr; } }
 
-  /* Features */
   .feature, .legend, .twin, .download { scroll-margin-top: 72px; }
   .feature { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 80px); align-items: center; padding: clamp(56px, 9vh, 104px) 0 0; }
   .feature.flip .copy { order: 2; }
@@ -950,25 +880,21 @@ const tiers = [
     .feature.flip .copy { order: 0; }
   }
 
-  /* One line under each demo, saying what there is to touch. */
   .cue { margin-top: 14px; max-width: 420px; font-size: 12.5px; line-height: 1.45; color: var(--faint); text-align: center; }
   .cue.left { text-align: left; margin-top: 16px; }
 
   .tile { width: 34px; height: 34px; border-radius: 9px; background: var(--c); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 15px; color: #fff; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); transition: opacity 0.3s var(--ease); }
   .tile svg { display: block; width: 21px; height: 21px; }
-  /* Instagram's own mark, so the pending card names a real app the way the phone's rows do. */
   .tile.ig { background: radial-gradient(circle at 28% 108%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
   .who { display: flex; flex-direction: column; }
   .n { font-family: var(--display-small); font-weight: 600; font-size: 14px; color: var(--cream); }
   .r { font-size: 12px; color: var(--muted); margin-top: 2px; transition: color 0.3s var(--ease); }
 
-  /* Budget */
   .budget { width: min(420px, 100%); padding: 20px 22px 26px; }
   .budget .value { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
   .budget .big { font-size: 34px; line-height: 1; color: var(--cream); }
   .budget .unit { color: var(--amber); }
   .budget .hint { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
-  /* pan-y: a finger dragging up the page still scrolls; one dragging sideways sets the budget. */
   .slider { position: relative; height: 28px; margin: 22px 0 18px; cursor: grab; touch-action: pan-y; }
   .slider.dragging { cursor: grabbing; }
   .slider .track { position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
@@ -977,7 +903,6 @@ const tiers = [
     transition: left 1.2s var(--ease) 0.3s, transform 0.15s var(--ease), box-shadow 0.2s var(--ease); }
   :global([data-reveal].in) .slider .fill { width: calc(var(--p) * 1%); }
   :global([data-reveal].in) .slider .knob { left: calc(var(--p) * 1%); }
-  /* Once it's in use, the long ease the reveal wanted would lag the finger. */
   .slider.live .fill, .slider.live .knob { transition-duration: 0.09s; transition-delay: 0s; }
   .slider:hover .knob, .slider:focus-visible .knob { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(245, 158, 74, 0.16); }
   .slider.dragging .knob { transform: scale(1.12); }
@@ -986,7 +911,6 @@ const tiers = [
   .ticks span { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
   .ticks span::before { content: ''; position: absolute; left: 50%; top: -9px; width: 1px; height: 5px; background: var(--faint); opacity: 0.6; }
 
-  /* Week */
   .week { width: min(420px, 100%); padding: 18px 18px 16px; }
   .days { display: grid; grid-template-columns: 40px repeat(7, 1fr); gap: 0; text-align: center; }
   .days .eyebrow { font-size: 9.5px; grid-column: auto; }
@@ -999,12 +923,10 @@ const tiers = [
     background-image: repeating-linear-gradient(180deg, var(--edge) 0 1px, transparent 1px 12.5%); }
   .col { position: relative; border-right: 1px solid var(--edge); cursor: copy; }
   .col.today { background: rgba(245, 158, 74, 0.07); }
-  /* Windows added after load are cloned, so their rules have to reach outside the scope. */
   .col :global(.w) { position: absolute; left: 2px; right: 2px; top: calc(var(--s) / 24 * 100%); height: calc((var(--e) - var(--s)) / 24 * 100%);
     border-radius: 5px; background: rgba(245, 158, 74, 0.92); overflow: hidden; cursor: grab; touch-action: none;
     transform: scaleY(0); transform-origin: top; transition: transform 0.7s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
   .col :global(.w .t) { display: block; font-family: var(--mono); font-size: 8px; color: var(--ground); padding: 2px 0 0 3px; pointer-events: none; }
-  /* Two grab bars, so the edges that resize are the edges that say so. */
   .col :global(.w::before), .col :global(.w::after) { content: ''; position: absolute; left: 0; right: 0; height: 7px; cursor: ns-resize; }
   .col :global(.w::before) { top: 0; }
   .col :global(.w::after) { bottom: 0; }
@@ -1021,7 +943,6 @@ const tiers = [
   .whint { font-size: 11px; color: var(--faint); line-height: 1.35; }
   .glass.tiny { min-height: 30px; padding: 0 12px; font-size: 12px; flex: 0 0 auto; }
 
-  /* Pending */
   .pending-card { width: min(420px, 100%); padding: 18px 20px 20px; }
   .prow { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
   .delta { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge); transition: opacity 0.3s var(--ease); }
@@ -1049,7 +970,6 @@ const tiers = [
   .pending-card.cancelled .r { color: var(--faint); }
   .pending-card.cancelled .pactions .glass { color: var(--pending); }
 
-  /* Anchor */
   .anchor { width: min(420px, 100%); padding: 22px 22px 20px; }
   .ahero { display: flex; align-items: center; gap: 16px; }
   .aglass { width: 84px; height: 112px; flex: 0 0 auto; }
@@ -1057,11 +977,9 @@ const tiers = [
   .anchor .count { font-size: 36px; line-height: 1; margin-top: 8px; }
   .anchor .sub { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .aactions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-  /* One action at a time, as in the app: anchor it, or hold the tag that ends it. */
   .anchor .atag, .anchor.anchored .alock { display: none; }
   .anchor.anchored .atag { display: inline-flex; }
   .atag { position: relative; overflow: hidden; }
-  /* The hold: a bar crossing the button in the second the tag wants. */
   .atag .hold { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(229, 86, 61, 0.35); pointer-events: none; }
   .atag.holding .hold { width: 100%; transition: width 0.9s linear; }
   .wave { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ember); border-left-color: transparent; border-bottom-color: transparent; transform: rotate(-45deg); flex: 0 0 auto; }
@@ -1071,8 +989,6 @@ const tiers = [
     @keyframes tag { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(229, 86, 61, 0); } 18% { box-shadow: 0 0 0 0 rgba(229, 86, 61, 0.45); } 45% { box-shadow: 0 0 0 10px rgba(229, 86, 61, 0); } }
   }
 
-  /* Shield. The box is the phone itself now: a Home Screen, an app that can open over it,
-     and the shield on top of both. */
   .shieldbox { position: relative; width: min(300px, 100%); height: 440px; overflow: hidden; border-radius: 36px;
     border: 1px solid rgba(255, 255, 255, 0.16); background: var(--ground);
     background-image:
@@ -1085,7 +1001,6 @@ const tiers = [
     transition: transform 0.45s var(--ease), opacity 0.45s var(--ease); }
   .shieldbox.shielded .shield { transform: none; opacity: 1; pointer-events: auto; }
 
-  /* The Home Screen behind it. */
   .sbhome { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 20px 12px; }
   .sbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 4px 0; font-size: 13px; font-weight: 600; color: var(--cream); flex: 0 0 auto; }
   .sbsig { display: inline-flex; gap: 2px; align-items: flex-end; }
@@ -1106,7 +1021,6 @@ const tiers = [
   .sbicon.nt { background: #FBCF3B; }
   .sbicon.nt svg { width: 100%; height: 100%; }
   .sblabel { font-size: 11px; letter-spacing: -0.01em; color: var(--cream); }
-  /* What Screen Time does to a held app: the icon goes grey and the glass sits on its corner. */
   .sbapp.held .sbicon { filter: grayscale(1) brightness(0.62) contrast(0.92); }
   .sbapp.held .sblabel { color: var(--faint); }
   .sbbadge { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
@@ -1117,7 +1031,6 @@ const tiers = [
   .sbdots i.on { background: rgba(245, 239, 230, 0.75); }
   .hbar { display: block; width: 108px; height: 4px; margin: 16px auto 0; border-radius: 2px; background: rgba(245, 239, 230, 0.4); }
 
-  /* An app that isn't in a rule, opening out of its own icon. */
   .avview { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 18px 4px; background: var(--ground);
     transform: scale(0.34); transform-origin: var(--ox, 50%) var(--oy, 30%); opacity: 0; pointer-events: none;
     transition: transform 0.4s var(--ease), opacity 0.24s var(--ease); }
@@ -1164,7 +1077,6 @@ const tiers = [
   .swatch .l b { display: block; color: var(--cream); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
   @media (max-width: 820px) { .swatches { grid-template-columns: repeat(2, 1fr); } }
 
-  /* Twin panels */
   .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-top: clamp(56px, 9vh, 104px); }
   .panel { padding: 26px 26px 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
   .panel h2 { font-size: clamp(24px, 2.6vw, 30px); }
@@ -1173,7 +1085,6 @@ const tiers = [
   .path { color: var(--cream); font-weight: 600; }
   @media (max-width: 760px) { .twin { grid-template-columns: 1fr; } }
 
-  /* Download */
   .download { padding-top: clamp(56px, 9vh, 104px); }
   .cta { display: flex; align-items: center; gap: 28px; padding: 34px 36px; background-image: radial-gradient(ellipse 60% 120% at 0% 100%, rgba(229, 86, 61, 0.18), transparent 60%); }
   .appicon { width: 96px; height: 96px; border-radius: 22%; flex: 0 0 auto; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 60px rgba(229, 86, 61, 0.25); }

@@ -61,7 +61,6 @@ struct RecordScreen: View {
         return allowed ? week : "\(week) Notifications are off, so nothing will arrive until they are allowed."
     }
 
-    // Numeric values render in Geist Mono; placeholder sentences stay muted body text.
     private func row(_ title: String, _ value: String) -> some View {
         let isNumber = value.contains { $0.isNumber }
         return HStack(alignment: .firstTextBaseline, spacing: 12) {

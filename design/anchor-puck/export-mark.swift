@@ -1,5 +1,3 @@
-// Flattens AnchorMark.outline into an OpenSCAD module, so the engraving matches the app's
-// mark exactly rather than a redraw of it.
 import Foundation
 import CoreGraphics
 import SwiftUI
@@ -52,7 +50,6 @@ func flatten(_ path: CGPath) -> [[CGPoint]] {
     return polys
 }
 
-// Drop points closer together than the printer could ever resolve.
 func thin(_ poly: [CGPoint], _ eps: Double) -> [CGPoint] {
     var out: [CGPoint] = []
     for p in poly {
@@ -74,7 +71,6 @@ struct ExportMark {
         let scale = 1.0 / max(ink.width, ink.height)
         let cx = ink.midX, cy = ink.midY
 
-        // Normalise: centred on the origin, longest side 1.0, y flipped for OpenSCAD's y-up.
         var polys = raw.map { poly in
             thin(poly, 0.35).map { CGPoint(x: ($0.x - cx) * scale, y: -($0.y - cy) * scale) }
         }

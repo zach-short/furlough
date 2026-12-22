@@ -34,14 +34,12 @@ struct ActivityLimitTests {
         #expect(ActivityLimit.spans(in: makeState([a, b])).count == 3)
     }
 
-    // Enforced by its zero budget, not the window.
     @Test("a rule that never allows anything costs nothing")
     func neverAllowed() {
         let blocked = makeTarget("A", rule: Rule(windows: windows(5), dailyBudgetMinutes: 0))
         #expect(ActivityLimit.spans(in: makeState([blocked])).isEmpty)
     }
 
-    // `Monitoring.register` registers queued rules too.
     @Test("a queued rule's spans count as well")
     func pendingCounts() {
         let a = makeTarget("A", rule: rule(2))
@@ -60,7 +58,6 @@ struct ActivityLimitTests {
 
     // MARK: Projecting a save
 
-    // A loosening queues beside the old rule, so both sets of windows are registered during the delay.
     @Test("a loosening needs the old rule's spans and the new one's at once")
     func looseningCountsBoth() {
         let old = Rule(windows: windows(3), dailyBudgetMinutes: 30)
@@ -92,7 +89,6 @@ struct ActivityLimitTests {
 
         let looser = Rule(windows: windows(3), dailyBudgetMinutes: 60)
         let projected = ActivityLimit.projecting(looser, appliedTo: [target.id], in: state)
-        // The old 2 spans are a subset of the new 3.
         #expect(ActivityLimit.spans(in: projected).count == 3)
         #expect(projected.pending.count == 1)
     }
@@ -121,7 +117,6 @@ struct ActivityLimitTests {
         #expect(over?.contains("iOS allows 19") == true)
     }
 
-    // A first rule is always a tightening against "unrestricted", so nothing is replaced.
     @Test("a first rule fits on its own spans alone")
     func firstRule() {
         let target = makeTarget("A", rule: nil)
@@ -137,7 +132,6 @@ struct ActivityLimitTests {
         #expect(ActivityLimit.reason(applying: rule(19), to: [a.id, b.id, c.id], in: state) == nil)
     }
 
-    // Overflows because each target's existing rule is loosened away, not replaced.
     @Test("applying over other targets' loosened rules can overflow")
     func applyOverExisting() {
         let a = makeTarget("A", rule: Rule(windows: windows(10), dailyBudgetMinutes: 30))
@@ -155,7 +149,6 @@ struct ActivityLimitTests {
 
     // MARK: A whole import against the ceiling
 
-    // Mirrors what the Mac's own matcher produces, so these tests read like the real review.
     func plan(_ targets: [ExportedTarget], _ state: SharedState) -> ImportPlan {
         let file = ConfigExport(
             platform: .mac,

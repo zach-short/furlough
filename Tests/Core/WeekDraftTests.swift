@@ -13,8 +13,6 @@ struct WeekDraftTests {
         #expect(draft.windows == windows.sorted())
     }
 
-    /// The pair a night is stored as lives on two days one apart. The editors fold it into one
-    /// row and split it again on the way back, so the draft must survive that cycle untouched.
     @Test("a window across midnight survives the fold and the split")
     func night() {
         let stored = [window(1200, 1440, .friday), window(0, 120, .saturday)]
@@ -104,14 +102,11 @@ struct WeekDraftTests {
         let day = [window(120, 180), window(540, 600), window(1380, 1440)]
 
         #expect(WeekDraft.moved(day, at: 1, startingAt: 600)[1] == window(600, 660))
-        // Snapped on the way, not after: 607 is a quarter hour from 600, not 601.
         #expect(WeekDraft.moved(day, at: 1, startingAt: 607)[1] == window(600, 660))
-        // Up against the one above, and down against the one below, length intact.
         #expect(WeekDraft.moved(day, at: 1, startingAt: 0)[1] == window(180, 240))
         #expect(WeekDraft.moved(day, at: 1, startingAt: 1400)[1] == window(1320, 1380))
         #expect(WeekDraft.moved(day, at: 0, startingAt: -300)[0] == window(0, 60))
         #expect(WeekDraft.moved(day, at: 2, startingAt: 2000)[2] == window(1380, 1440))
-        // The neighbours never move.
         #expect(WeekDraft.moved(day, at: 1, startingAt: 0)[0] == day[0])
         #expect(WeekDraft.moved(day, at: 1, startingAt: 0)[2] == day[2])
     }
@@ -122,10 +117,8 @@ struct WeekDraftTests {
 
         #expect(WeekDraft.resized(day, at: 1, startTo: 480)[1] == window(480, 600))
         #expect(WeekDraft.resized(day, at: 1, endTo: 720)[1] == window(540, 720))
-        // Never shorter than a window may be, from either edge.
         #expect(WeekDraft.resized(day, at: 1, startTo: 700)[1] == window(585, 600))
         #expect(WeekDraft.resized(day, at: 1, endTo: 300)[1] == window(540, 555))
-        // Never into the span above or below.
         #expect(WeekDraft.resized(day, at: 1, startTo: 60)[1] == window(180, 600))
         #expect(WeekDraft.resized(day, at: 1, endTo: 1400)[1] == window(540, 1380))
         #expect(WeekDraft.resized(day, at: 2, endTo: 2000)[2] == window(1380, 1440))
@@ -136,12 +129,9 @@ struct WeekDraftTests {
         let day = [window(120, 180), window(1380, 1440)]
 
         #expect(WeekDraft.added(to: day, at: 600) == [window(120, 180), window(540, 660), window(1380, 1440)])
-        // Inside one already: nothing, so a tap that misses does not stack a window on a window.
         #expect(WeekDraft.added(to: day, at: 150) == nil)
-        // A gap too small to hold one is left alone; one that can only hold part gets that part.
         #expect(WeekDraft.added(to: [window(0, 1430)], at: 1435) == nil)
         #expect(WeekDraft.added(to: [window(0, 1400)], at: 1420) == [window(0, 1400), window(1400, 1440)])
-        // Against the ends of the day, where half a window would fall off it.
         #expect(WeekDraft.added(to: [], at: 10) == [window(0, 120)])
         #expect(WeekDraft.added(to: [], at: 1435) == [window(1320, 1440)])
     }
@@ -155,9 +145,6 @@ struct WeekDraftTests {
         #expect(WeekDraft.removed(day, at: 4) == day)
     }
 
-    /// What the grid actually does with the answers above: hand them to `set(_:on:)` and let it
-    /// join, so a block dragged flush against its neighbour becomes one window rather than two
-    /// that touch.
     @Test("a drag written back through set joins what it meets")
     func draggedFlush() {
         var draft = WeekDraft(windows: [window(540, 600, .wednesday), window(720, 780, .wednesday)])

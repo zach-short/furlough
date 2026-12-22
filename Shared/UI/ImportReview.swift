@@ -1,14 +1,10 @@
 import SwiftUI
 
-/// One view for both platforms — vocabulary matches `PendingDeltaView`'s pending cards
-/// (Now/Becomes, Pending colour) since a queued import change is a pending change.
-/// Self-contained: compiled into widgets too, where each app's own components don't exist.
 struct ImportReviewList: View {
     let plan: ImportPlan
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Provenance disambiguates files that look identical in Downloads.
             if let provenance {
                 Text(provenance)
                     .emberBody(11.5)
@@ -55,7 +51,6 @@ struct ImportReviewList: View {
         }
     }
 
-    /// Drops the build name when the file predates `appVersion`, so old exports still open.
     private var provenance: String? {
         guard let exportedAt = plan.exportedAt else { return nil }
         let when = exportedAt.formatted(date: .abbreviated, time: .shortened)
@@ -107,7 +102,6 @@ struct ImportReviewList: View {
                 Text(item.name)
                     .emberDisplaySmall(13.5)
                     .foregroundStyle(Ember.cream)
-                // Row name is the app; label only shown when it adds info beyond that.
                 if item.subject.isWorthNaming {
                     Text(item.subject.label)
                         .emberBody(11)

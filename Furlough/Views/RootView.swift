@@ -25,7 +25,6 @@ struct RootView: View {
                 UsageView(role: .onboarding)
                     .transition(.opacity)
             } else {
-                // Read once: Home owns `half` from then on, so a swipe isn't undone by rebuild.
                 HomeView(start: model.startHalf)
                     .transition(.opacity)
             }
@@ -47,7 +46,6 @@ struct RootView: View {
         } message: {
             Text(model.lastError ?? "")
         }
-        // Separate from `lastError`: this covers App Intent outcomes, not failures.
         .alert(
             "Furlough",
             isPresented: Binding(

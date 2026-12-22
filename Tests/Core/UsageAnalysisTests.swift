@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// A week of use with the same hours every weekday and the same hours every weekend day.
-/// `weekdays` and `weekend` map an hour to minutes.
 private func histogram(weekdays: [Int: Double], weekend: [Int: Double], pickups: Int = 0) -> UsageHistogram {
     var histogram = UsageHistogram()
     for weekday in 1...7 {
@@ -69,7 +67,6 @@ struct UsageHistogramTests {
 struct UsageAnalysisTests {
     @Test("the peak is the shortest fullest run, and it may wrap past midnight")
     func peakWraps() {
-        // 130 minutes; 60 % is 78. No two hours reach it; 10 PM to 1 AM holds 100, 11 PM to 2 AM 90.
         let peak = UsageAnalysis.peak(in: hourly([22: 30, 23: 40, 0: 30, 1: 20, 12: 5, 18: 5]))
         #expect(peak == TimeWindow(startMinute: 22 * 60, endMinute: 60))
         #expect(peak?.isNight == true)
@@ -124,7 +121,6 @@ struct UsageAnalysisTests {
         let advice = try #require(UsageAnalysis.recommendation(key: "com.example.reels", name: "Reels", histogram: h))
 
         #expect(abs(advice.averageDailyMinutes - 580.0 / 7.0) < 1e-9)
-        // Two pickups per sampled hour: three hours on each of five weekdays, two on each weekend day.
         #expect(abs(advice.pickupsPerDay - 38.0 / 7.0) < 1e-9)
         #expect(abs(advice.lateNightShare - 400.0 / 580.0) < 1e-9)
         #expect(advice.peaks == [
@@ -172,7 +168,6 @@ struct UsageAnalysisTests {
 
     @Test("a peak too wide to close leaves only a budget")
     func peakTooWideToClose() throws {
-        // 20 min/hour, 7 AM–6 PM: 60% needs 8 hours, and "closed 7 AM to 3 PM" helps nobody.
         var spread: [Int: Double] = [:]
         for hour in 7...18 { spread[hour] = 20 }
         #expect((UsageAnalysis.peak(in: hourly(spread))?.spanMinutes ?? 0) > UsageAnalysis.longestPeakMinutes)
@@ -190,7 +185,6 @@ struct UsageAnalysisTests {
 
     @Test("a peak too wide to close becomes a bedtime when most of it is late")
     func bedtime() throws {
-        // The 60%-holding run is 7 hours (too wide to suggest), but 55% of it is after 10 PM.
         var owl: [Int: Double] = [:]
         for hour in UsageAnalysis.lateHours { owl[hour] = 11 }
         for hour in 16...21 { owl[hour] = 9 }
@@ -202,7 +196,6 @@ struct UsageAnalysisTests {
             name: "Owl",
             histogram: histogram(weekdays: owl, weekend: owl)
         ))
-        // Both groups came out the same, so the suggestion says it once.
         #expect(advice.peaks == [Recommendation.Peak(days: .all, window: UsageAnalysis.bedtime)])
         #expect(advice.rule.windows == [window(4 * 60, 22 * 60)])
         #expect(advice.rule.dailyBudgetMinutes == 60)
@@ -281,7 +274,6 @@ struct UsageWordsTests {
     }
 }
 
-/// The rows a card draws: one when the week is treated alike, two when it is not.
 @Suite("Usage card rows")
 struct UsageRowTests {
     @Test("identical hours draw one row; different hours draw two")

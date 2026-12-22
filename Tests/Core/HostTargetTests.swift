@@ -1,20 +1,11 @@
 import Foundation
 import Testing
 
-/// Websites by name (the phone gained this 2026-09-08; the Mac always had it). The phone blocks
-/// one via `WebContentSettings.blockedByFilter`'s `.specific` case, which takes a plain host and
-/// needs no token — so what it costs is a daily budget rather than a DeviceActivity count.
-///
-/// Builds for macOS, reading the Mac's `TargetKind`/`Decision`; the shared rule engine makes
-/// this hold for the phone too. Unreachable from here: iOS's `Decision.filteredHosts` and
-/// `ShieldReconciler.apply` — why `webFilterHosts` lives on `Decision` rather than the reconciler.
 @Suite("Websites by name")
 struct HostTargetTests {
 
     // MARK: A rule with hours and no budget
 
-    // A whole day of budget, since 0 would mean blocked all day and anything else an
-    // unenforceable limit.
     let noLimit = Furlough.minutesPerDay
 
     @Test("a whole day of budget is not a limit")
@@ -30,10 +21,8 @@ struct HostTargetTests {
         let rule = Rule(windows: [window(1200, 1320)], dailyBudgetMinutes: noLimit)
         let target = makeTarget("Youtube", rule: rule)
         let config = makeConfig([target])
-        // 8:30 PM, inside the window.
         let open = Policy.status(of: target, config: config, runtime: RuntimeState(), now: at(8, 20, 30), calendar: cal)
         #expect(open == .open(until: 1320))
-        // 10:30 PM, after it.
         let shut = Policy.status(of: target, config: config, runtime: RuntimeState(), now: at(8, 22, 30), calendar: cal)
         #expect(shut == .closed(nextOpen: NextOpen(minuteOfDay: 1200, daysAhead: 1)))
     }

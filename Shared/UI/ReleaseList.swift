@@ -5,12 +5,8 @@ import SwiftUI
 /// `LinkCards` for the same widget-extension reason; the version heading repeats
 /// `SectionLabel`'s padding so it still lines up with other section headings.
 struct ReleaseList: View {
-    /// Only what applies to this device, which `ReleaseNotes.all(on:)` has already filtered.
     var releases: [ReleaseNotes.Release] = ReleaseNotes.all()
-    /// Which one is the build in hand, so it can say so. Nil on a build the file does not cover.
     var current: Version? = ReleaseNotes.bundleVersion
-    /// Passed rather than read from the running platform, so the filter and the badges can't
-    /// disagree.
     var platform: ReleaseNotes.Platform = .current
 
     var body: some View {
@@ -34,13 +30,9 @@ private struct ReleaseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                // Labels above the headline, not beside it — a badge next to a two-line
-                // headline would squeeze it to three.
                 HStack(spacing: 8) {
                     Eyebrow(text: release.channel.label, color: Ember.faint, size: 9)
                     Spacer(minLength: 4)
-                    // Repeated here (not just the list) so a bug report's version number is
-                    // easy to confirm.
                     if isCurrent {
                         Eyebrow(text: "This build", color: Ember.amber, size: 9)
                     }
@@ -68,8 +60,6 @@ private struct ReleaseCard: View {
     }
 }
 
-/// Kind is a word, not colour alone — colour is the only difference between New/Fixed
-/// otherwise.
 private struct ChangeRow: View {
     let change: ReleaseNotes.Change
     let platform: ReleaseNotes.Platform
@@ -78,8 +68,6 @@ private struct ChangeRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 Eyebrow(text: change.kind.label, color: colour, size: 9)
-                // Omitted for changes on this device (nearly all) — a badge on every row says
-                // nothing.
                 if let badge = change.platform.badge(on: platform) {
                     Eyebrow(text: badge, color: Ember.faint, size: 9)
                 }

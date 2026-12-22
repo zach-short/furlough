@@ -1,7 +1,6 @@
 import Foundation
 import os
 
-/// App Group persistence shared by the app and its extensions.
 enum SharedStore {
     private static let stateKey = "furlough.state.v1"
     private static let namesKey = "furlough.names.v1"
@@ -20,9 +19,6 @@ enum SharedStore {
     #else
     static var isAppGroupAvailable: Bool { UserDefaults(suiteName: Furlough.macAppGroupID) != nil }
 
-    /// One-time migration: if the App Group is empty but the old (pre-widget) standalone
-    /// defaults has state, copies it across. `UserDefaults` is thread-safe but not Sendable,
-    /// hence the unsafe.
     nonisolated(unsafe) static let defaults: UserDefaults = {
         guard let group = UserDefaults(suiteName: Furlough.macAppGroupID) else { return .standard }
         let old = UserDefaults.standard
@@ -60,8 +56,6 @@ enum SharedStore {
         defaults.dictionary(forKey: namesKey) as? [String: String] ?? [:]
     }
 
-    /// Writes down what iOS called a target; returns true when it's news, so callers can reload
-    /// surfaces still showing "This app".
     @discardableResult
     static func learnName(_ name: String, for id: UUID) -> Bool {
         var names = learnedNames()
@@ -86,7 +80,6 @@ enum SharedStore {
         return names
     }
 
-    /// Writes down what `kind` on the anchor's list is called. Returns true when this is news.
     @discardableResult
     static func learnAnchorName(_ name: String, for kind: TargetKind) -> Bool {
         guard !name.isEmpty, let encoded = try? encoder.encode(kind) else { return false }
@@ -97,8 +90,6 @@ enum SharedStore {
         return true
     }
 
-    /// Forgets names for kinds no longer held, so the map stays the size of the list, not of
-    /// everything ever anchored.
     static func pruneAnchorNames(keeping kinds: [TargetKind]) {
         guard let stored = defaults.dictionary(forKey: anchorNamesKey) as? [String: Data] else { return }
         let held = Set(kinds)
@@ -110,9 +101,6 @@ enum SharedStore {
     }
     #endif
 
-    /// What Screen Time last said is installed, so the usage page has icons ready immediately.
-    /// Nil before the first answer or after a reset; unreadable bytes are treated as no cache
-    /// (costs one slow visit, then gets overwritten).
     static func tokenCache() -> TokenCache? {
         guard let data = defaults.data(forKey: tokensKey) else { return nil }
         do {
@@ -135,10 +123,6 @@ enum SharedStore {
         }
     }
 
-    /// Every save records both clocks, which is what lets Furlough keep its own time. The mark
-    /// only advances while the device's clock agrees with it; see `Clock`. The zone mark is
-    /// stamped beside it on the same terms: it moves to a new zone only once the old one has
-    /// been honoured for the hold.
     @discardableResult
     static func save(_ state: SharedState) -> SharedState {
         var state = state
@@ -155,8 +139,6 @@ enum SharedStore {
         return state
     }
 
-    /// Records a zone move the way a clock change is recorded: once per crossing, from whichever
-    /// process saved first, so Diagnostics shows it. A first mark and an unchanged one say nothing.
     private static func noteZone(from old: ZoneMark?, to new: ZoneMark, hold: TimeInterval) {
         guard let old, old != new else { return }
         let current = TimeZone.current.identifier
@@ -170,19 +152,13 @@ enum SharedStore {
         }
     }
 
-    /// Forgets every target, rule, pending change, the Anchor, the names iOS gave us and the
-    /// tokens it handed over. The activity log is kept.
     static func reset() {
         defaults.removeObject(forKey: stateKey)
         defaults.removeObject(forKey: namesKey)
         defaults.removeObject(forKey: tokensKey)
         defaults.removeObject(forKey: anchorNamesKey)
-        // Device-local preferences kept beside the state rather than in it; a reset that left
-        // them behind would be a fresh install still muting something.
         NotificationPreferences.forgetAll()
         #if os(macOS)
-        // What the Mac measured. Kept outside the state for the same reason the day's ledger
-        // is, and forgotten here for the same reason as everything above it.
         defaults.removeObject(forKey: UsageHistory.storeKey)
         #endif
     }

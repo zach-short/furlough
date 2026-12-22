@@ -1,8 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings, as a menu: each row opens a screen and shows the one fact worth knowing without
-/// opening it. Shares its chrome (`AnchorSettingScreen`) with the Anchor page's own settings.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -11,7 +9,6 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // The two halves' own settings, and the devices they cross to.
                     VStack(spacing: 0) {
                         sectionRow("Start", detail: startSummary) { StartSettingsScreen() }
                         CardDivider()
@@ -22,7 +19,6 @@ struct SettingsView: View {
                         }
                     }
                     .emberCard()
-                    // Refresh on open so the Devices row reflects now, not the last heartbeat.
                     .task { model.refreshLink() }
 
                     VStack(spacing: 0) {
@@ -87,8 +83,6 @@ struct SettingsView: View {
         "Opens on \(model.startHalf.title)"
     }
 
-    /// During the first-week trial, shows the capped delay rather than the configured one,
-    /// since that's the one a loosening would actually wait.
     private var rulesSummary: String {
         if Forgiveness.trialDaysLeft(model.state.config, at: model.clock.now) != nil {
             return "First week: a loosening waits \(TimeFormat.delay(hours: Furlough.trialDelayHours))"
@@ -115,15 +109,12 @@ struct SettingsView: View {
             : "Furlough on your other devices can share the Anchor with this iPhone, and be told what you add here. Nothing crosses until you link it."
     }
 
-    /// Nil until there is a record, so a fresh install isn't offered a row into an empty screen.
     private var recordSummary: String? {
         let card = Record.card(model.state, now: model.state.now)
         guard !card.isEmpty else { return nil }
         return "No budget spent: \(Record.streakLine(card))"
     }
 
-    /// The count, not a list: nine names would not fit, and the one fact worth knowing without
-    /// opening the screen is whether anything is switched off at all.
     private var notificationsSummary: String {
         let muted = model.mutedNotifications.count
         if muted == 0 { return "Every one arrives" }
@@ -166,7 +157,6 @@ private struct StartSettingsScreen: View {
         }
     }
 
-    /// Only meaningful over the Anchor page — over Rules, + has no second reading to choose.
     private var addRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("On the Anchor page, + adds")
@@ -247,7 +237,6 @@ private struct RulesSettingsScreen: View {
             .emberCard()
             if let left = Forgiveness.trialDaysLeft(model.state.config, at: model.clock.now),
                let ends = model.state.config.trialEndsAt {
-                // Without this, the capped trial delay above reads as if it's being ignored.
                 CautionBanner(
                     text: "First week: \(left == 1 ? "1 day" : "\(left) days") left. Until \(TimeFormat.day(ends)) a loosening waits \(TimeFormat.delay(hours: Furlough.trialDelayHours)), whatever this says. After that the full delay applies and cannot be put off.",
                     isSevere: false
@@ -275,7 +264,6 @@ private struct SetupScreen: View {
     @State private var chosenSetup: ChosenSetup?
     @State private var importError: String?
 
-    /// `ConfigExport` is a value type with no identity, so wrap it for `sheet(item:)`.
     private struct ChosenSetup: Identifiable {
         let id = UUID()
         let export: ConfigExport
@@ -333,7 +321,6 @@ private struct SetupScreen: View {
         }
     }
 
-    /// Read-only, so unlike the other buttons here it needs no delay or confirmation.
     private func exportSetup() {
         do {
             let export = ConfigExport.current()
@@ -349,7 +336,6 @@ private struct SetupScreen: View {
 // MARK: - About
 
 private struct AboutScreen: View {
-    /// Closes Settings after a testing reset so the app lands on onboarding, not an empty screen.
     let onReset: () -> Void
     #if DEBUG || TESTING_TOOLS
     @State private var showTesting = TestingTools.isShown
@@ -403,7 +389,6 @@ private struct AboutScreen: View {
         #endif
     }
 
-    /// Five taps on Version brings the Testing section back; see `TestingTools`.
     private func noteVersionTap() {
         #if DEBUG || TESTING_TOOLS
         if TestingTools.noteVersionClick() { showTesting = true }
@@ -420,7 +405,6 @@ private var appVersion: String {
 
 // MARK: - The rows these screens are built from
 
-/// Shared with the Anchor page's own settings card.
 @MainActor
 private func sectionRow<Screen: View>(
     _ title: String,
@@ -457,7 +441,6 @@ private func sectionRow<Screen: View>(
     .buttonStyle(.plain)
 }
 
-/// Read-only, unlike `actionRow`/`navRow`.
 @MainActor
 private func statusRow(_ title: String, _ value: String) -> some View {
     HStack {
@@ -474,7 +457,6 @@ private func statusRow(_ title: String, _ value: String) -> some View {
     .padding(.vertical, 11)
 }
 
-/// Acts in place rather than opening a screen.
 @MainActor
 private func actionRow(
     _ title: String,
@@ -504,7 +486,6 @@ private func actionRow(
     .disabled(!isEnabled)
 }
 
-/// For screens nested inside a section (Help pages, the log); the menu's own rows are `sectionRow`.
 @MainActor
 private func navRow<Screen: View>(
     _ title: String,
@@ -527,7 +508,6 @@ private func navRow<Screen: View>(
     .buttonStyle(.plain)
 }
 
-/// Not a `Picker`: both choices need to stay readable at once, unlike a wheel showing one at a time.
 @MainActor
 private func chip(
     _ title: String,
@@ -561,8 +541,6 @@ private func stamp(_ date: Date?) -> String {
 
 // MARK: - Diagnostics
 
-/// Nothing here is a setting; it's what Furlough can see about itself. Linked from Help's
-/// *If something gets stuck* by name.
 struct DiagnosticsView: View {
     @Environment(AppModel.self) private var model
 

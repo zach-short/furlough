@@ -7,7 +7,6 @@ interface Props {
   mode?: 'one' | 'pair';
 }
 const { large = true, mode = 'one' } = Astro.props;
-// In `pair` both are always visible; in `one` the platform classes hide the other.
 const iosOnly = mode === 'one' ? 'only-ios' : '';
 const macOnly = mode === 'one' ? 'only-mac' : '';
 ---
@@ -24,8 +23,6 @@ const macOnly = mode === 'one' ? 'only-mac' : '';
   </span>
 )}
 
-{/* Points at /mac rather than straight at the .dmg: the Mac build asks for a system extension
-    and per-browser Automation on first run, and that page is where it gets explained. */}
 <a class:list={['glass', 'store', macOnly, { large }]} data-plat="mac" href="/mac/">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
     <path fill-rule="evenodd" clip-rule="evenodd" d="M6 4a2 2 0 0 0-2 2v8.5h16V6a2 2 0 0 0-2-2H6zm-.5 2a.5.5 0 0 1 .5-.5h12a.5.5 0 0 1 .5.5v7H5.5V6z"/>

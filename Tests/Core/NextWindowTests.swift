@@ -1,11 +1,8 @@
 import Foundation
 import Testing
 
-/// `Summary.nextOpenUntil`: lets the app ask ActivityKit for a Live Activity before the window
-/// starts, which needs both ends of it while still in the future.
 @Suite("Policy.summary next window")
 struct NextWindowTests {
-    /// Tuesday 8 September 2026 at 12:30.
     let now = at(8, 12, 30)
 
     func summary(_ state: SharedState) -> Policy.Summary {
@@ -40,7 +37,6 @@ struct NextWindowTests {
 
     @Test("a rule with no windows has nothing to close")
     func allDayHasNoClose() {
-        // Spent for the day, so it opens again at midnight — with no window around it.
         let mail = makeTarget("Mail", rule: Rule(windows: [], dailyBudgetMinutes: 30))
         var runtime = RuntimeState()
         runtime.exhausted[mail.id.uuidString] = Policy.dayKey(now, calendar: cal)
@@ -51,7 +47,6 @@ struct NextWindowTests {
 
     @Test("a night is one window, so it closes on the next morning")
     func night() {
-        // Stored as the pair a night is stored as: Tuesday evening and Wednesday's small hours.
         let tuesday = Weekdays.tuesday
         let wednesday = Weekdays.wednesday
         let netflix = makeTarget("Netflix", rule: Rule(
@@ -69,7 +64,6 @@ struct NextWindowTests {
         var runtime = RuntimeState()
         runtime.exhausted[youTube.id.uuidString] = Policy.dayKey(now, calendar: cal)
         let result = summary(makeState([youTube], runtime: runtime))
-        // Spent today, so `nextOpen` looks past today to tomorrow's first window.
         #expect(result.nextOpenIsExhausted)
         #expect(result.nextOpenAt == at(9, 12, 0))
         #expect(result.nextOpenUntil == at(9, 13, 0))

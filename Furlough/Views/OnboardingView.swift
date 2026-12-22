@@ -1,16 +1,13 @@
 import FamilyControls
 import SwiftUI
 
-/// The first run: the promise, the question, the ask.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @State private var requesting = false
     @State private var pane: Pane = .promise
-    /// Defaults to `.anchor` so the row is preselected without a dead Continue button.
     @State private var chosen: Half = .anchor
     @State private var wantsBoth = false
 
-    /// The panes in order. `access` carries the button; the other two carry Continue.
     private enum Pane: Int, CaseIterable {
         case promise, start, access
 
@@ -22,13 +19,6 @@ struct OnboardingView: View {
         ZStack {
             EmberWall()
             VStack(alignment: .leading, spacing: 0) {
-                // A pager rather than a switch, so the panes can be swiped as well as stepped
-                // through. Selection is the same `pane` the dots and the buttons read, so the
-                // two ways of moving cannot disagree. The mark rides inside each page, which is
-                // what makes a swipe carry the whole screen rather than slide the words out
-                // from under a mark that stayed put.
-                // Mark lives inside each page (not outside) so a swipe carries it along instead
-                // of sliding text under a fixed mark.
                 TabView(selection: $pane) {
                     ForEach(Pane.allCases, id: \.self) { pane in
                         ScrollView {
@@ -45,18 +35,14 @@ struct OnboardingView: View {
                         .tag(pane)
                     }
                 }
-                // Built-in page dots would overlap the button; PaneDots draws them instead.
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 footer
                     .padding(.horizontal, 24)
                     .padding(.bottom, 12)
-                    // Footer only — animating the pager too causes a stutter.
                     .animation(.snappy(duration: 0.28), value: pane)
             }
         }
-        // Returning after a prior denial goes straight to the access pane, not page one.
         .onAppear { if model.authorization == .denied { pane = .access } }
-        // Committed only when moving forward off .start (Continue or swipe) — going Back doesn't commit.
         .onChange(of: pane) { old, new in
             guard old == .start, new.rawValue > Pane.start.rawValue else { return }
             model.chooseStart(half: chosen, both: wantsBoth)
@@ -111,7 +97,6 @@ struct OnboardingView: View {
                 .foregroundStyle(Ember.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 14)
-            // Anchor listed first here and on the next pane so read-order matches the default selection.
             VStack(spacing: 0) {
                 HalfRow(
                     title: "The Anchor",
@@ -134,7 +119,6 @@ struct OnboardingView: View {
         }
     }
 
-    /// Tapping a row only selects it — Continue is always enabled and is what actually commits.
     private var start: some View {
         VStack(alignment: .leading, spacing: 0) {
             Eyebrow(text: "Two halves", color: Ember.amber)
@@ -239,8 +223,6 @@ struct OnboardingView: View {
             PaneDots(count: Pane.allCases.count, index: pane.rawValue)
                 .overlay(alignment: .leading) {
                     if let previous = pane.previous {
-                        // withAnimation needed — TabView jumps on a plain assignment but slides
-                        // for a gesture; this matches the two.
                         Button("Back") { withAnimation(.snappy(duration: 0.28)) { pane = previous } }
                             .emberBody(13, .semibold)
                             .foregroundStyle(Ember.muted)
@@ -304,8 +286,6 @@ private struct HalfRow<Icon: View>: View {
     }
 }
 
-/// The icon keeps its own color even when unselected — dimming it would look like a different
-/// icon — so the border and checkmark carry the selected state instead.
 private struct StartRow<Icon: View>: View {
     let title: String
     let detail: String

@@ -16,18 +16,16 @@ import Testing
 /// The files are found from `#filePath` rather than added to the test bundle's resources, so
 /// `project.yml` stays untouched and a fixture can be edited without regenerating the project.
 enum ProtocolFixtures {
-    /// The repo's `protocol/` directory, from this file's own path: `Tests/Core`, up two, then in.
     static var root: URL {
         URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()  // Tests/Core
-            .deletingLastPathComponent()  // Tests
-            .deletingLastPathComponent()  // the repo
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
             .appendingPathComponent("protocol")
     }
 
     static var isWriting: Bool { ProcessInfo.processInfo.environment["FURLOUGH_WRITE_FIXTURES"] == "1" }
 
-    /// The store's own encoding: ISO-8601 dates, the way `AnchorCloud` writes and reads.
     static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -41,20 +39,15 @@ enum ProtocolFixtures {
         return encoder
     }
 
-    /// One vector: the whole file, with `input` and `expected` back as `Data` so each test can
-    /// decode them into whatever that function takes and answers.
     struct File {
         var url: URL
         var name: String
         var function: String
         var input: Data
-        /// Nil for a vector whose expectation has never been generated. Asserting one is an
-        /// error rather than a pass: a fixture nobody has run is not evidence of anything.
         var expected: Data?
 
         var label: String { "\(url.lastPathComponent): \(name)" }
 
-        /// Runs `body` on the decoded input and either asserts the answer or writes it down.
         func check<Input: Decodable, Expected: Codable & Equatable>(
             _ type: Input.Type,
             _ body: (Input) throws -> Expected
@@ -68,9 +61,6 @@ enum ProtocolFixtures {
             #expect(actual == (try ProtocolFixtures.decoder.decode(Expected.self, from: expected)), "\(label)")
         }
 
-        /// Rewrites the file with a freshly generated `expected`, leaving `name`, `function` and
-        /// `input` as they are. Serialised sorted and pretty so two runs of the same code produce
-        /// the same bytes and a real change is the only thing that shows in a diff.
         private func write(_ value: some Encodable) throws {
             var object = try ProtocolFixtures.object(at: url)
             object["expected"] = try JSONSerialization.jsonObject(with: ProtocolFixtures.encoder.encode(value))
@@ -92,7 +82,6 @@ enum ProtocolFixtures {
         try (String(decoding: data, as: UTF8.self) + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
-    /// Every vector in one folder of `fixtures/`, by filename.
     static func files(in folder: String) throws -> [File] {
         let directory = root.appendingPathComponent("fixtures").appendingPathComponent(folder)
         let urls = try FileManager.default
@@ -121,10 +110,6 @@ enum ProtocolFixtures {
     }
 
     // MARK: The enums, listed so the compiler stops here when a case is added
-
-    /// Each of these carries an exhaustive `switch` whose only job is to fail to compile when a
-    /// case appears that the schema's `enum` list and the vectors below do not know about. A
-    /// plain literal array would silently go on passing.
 
     static func name(of refusal: Policy.DropRefusal) -> String {
         switch refusal {
@@ -229,11 +214,9 @@ private struct MacDropInput: Decodable {
 }
 
 private struct MacDropExpected: Codable, Equatable {
-    /// The refusal's case name, or nil when the drop went through.
     var refusal: String?
     /// The sentence that refusal shows, so a port renders the same words.
     var message: String?
-    /// The anchor as `macDrop` left it. The whole of what it mutates.
     var anchor: AnchorProfile
 }
 
@@ -269,20 +252,17 @@ struct ProtocolMacDropTests {
 private struct RosterInput: Decodable {
     var devices: [LinkedDevice]
     var revoked: [String: Revocation]
-    /// Only for `hasKey`: the device asking.
     var besides: String?
 
     var roster: DeviceLink.Roster { DeviceLink.Roster(devices: devices, revoked: revoked) }
 }
 
 private struct LinkedExpected: Codable, Equatable {
-    /// The ids on the link, in the order `linked` returns them.
     var linked: [String]
 }
 
 private struct HasKeyExpected: Codable, Equatable {
     var hasKey: Bool
-    /// The sentence that names the others, since a port has to word it the same way.
     var others: String
 }
 
@@ -335,8 +315,6 @@ private struct AppendedInput: Decodable {
     var addition: SharedAddition
 }
 
-/// `appended` decides which entries survive and in what order; it never alters one. So the
-/// expectation is that decision rather than twenty copied-out records.
 private struct RingEntry: Codable, Equatable {
     var id: String
     var sequence: Int
@@ -368,13 +346,9 @@ private struct UnseenExpected: Codable, Equatable {
 private struct LandingInput: Decodable {
     var addition: SharedAddition
     var config: Config
-    /// This Mac's applications, normalised bundle identifier to name. Empty on a phone.
     var installed: [String: String]
     var companion: LinkChoice
-    /// What the sending device is called, for the offer's sentence.
     var from: String
-    /// The clock the anchor is read against — an addition to the anchor's half is not taken
-    /// into the list while the anchor is holding. Fixed in every fixture, never now.
     var now: Date
 }
 
@@ -385,7 +359,6 @@ private struct LandingExpected: Codable, Equatable {
     var hosts: [String]
     var appNeedsPicker: Bool
     var rule: Rule?
-    /// Whether landing this would also put the rows into this device's anchor list.
     var anchors: Bool
     var isNothing: Bool
     var summary: String
@@ -450,19 +423,11 @@ struct ProtocolAdditionsTests {
 // MARK: - The schemas
 
 /// Checks a schema against what the encoder actually writes: every key written is a property the
-/// schema names, and every property the schema requires is written. Recursive, so `Rule` and
-/// `TimeWindow` under a `SharedAddition` and `ExportedTarget` under a `ConfigExport` are checked
-/// too, whether the `$ref` points inside the file or at another one.
-///
-/// Deliberately not a JSON Schema library. The question here is narrow — do these two files
-/// describe the same object — and a walk over `properties` answers it without a dependency, which
-/// this project does not take.
 enum SchemaCheck {
     static func schema(_ file: String) throws -> [String: Any] {
         try ProtocolFixtures.object(at: ProtocolFixtures.root.appendingPathComponent("schema").appendingPathComponent(file))
     }
 
-    /// Resolves a `$ref`: `#/$defs/rule` inside `file`, or `other.json#/$defs/rule` in another.
     static func resolve(_ node: [String: Any], in file: String) throws -> ([String: Any], String) {
         guard let ref = node["$ref"] as? String else { return (node, file) }
         let parts = ref.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
@@ -505,7 +470,6 @@ enum SchemaCheck {
         )
     }
 
-    /// The `enum` list at a slash-separated path inside a schema.
     static func values(_ file: String, at path: String) throws -> [String] {
         var node = try schema(file)
         for key in path.split(separator: "/") {
@@ -523,8 +487,6 @@ enum SchemaCheck {
 
 @Suite("Protocol schemas")
 struct ProtocolSchemaTests {
-    /// Every optional filled in, so a schema cannot hide a property by being handed a sample that
-    /// never writes one.
     private var record: AnchorRecord {
         AnchorRecord(
             sequence: 4,
@@ -659,7 +621,6 @@ struct ProtocolTableTests {
         ProtocolFixtures.root.appendingPathComponent("tables").appendingPathComponent(file)
     }
 
-    /// Compares a dumped table with the Swift it came from, or rewrites it under the flag.
     private func check<Value: Codable & Equatable>(_ file: String, _ value: Value) throws {
         let url = table(file)
         guard !ProtocolFixtures.isWriting else {
@@ -743,8 +704,6 @@ struct ProtocolTableTests {
     func otherPlatforms() throws {
         let object = try ProtocolFixtures.object(at: table("other-platforms.json"))
         let titles = Set(Companions.pairs.map(\.title))
-        // A `$`-prefixed key is a note to whoever opens the file, not an entry. JSON has no
-        // comments and this one needs to say why it is empty.
         for key in object.keys.sorted() where !key.hasPrefix("$") && !titles.contains(key) {
             Issue.record("other-platforms.json names \(key), which is not a companion pair")
         }
@@ -768,11 +727,8 @@ private struct NextOpenJSON: Codable, Equatable {
 
 private struct StatusExpected: Codable, Equatable {
     var status = ""
-    /// `.open` only: the window's end minute, past 1440 for a night.
     var until: Int?
-    /// `.closed` and `.exhausted`.
     var nextOpen: NextOpenJSON?
-    /// Whether this status lets the thing through, which is the whole question a shield asks.
     var isAllowed = false
 
     init(_ status: TargetStatus) {
@@ -796,8 +752,6 @@ private struct StatusExpected: Codable, Equatable {
 
 private struct StatusInput: Decodable {
     var config: Config
-    /// Which of `config.targets` to ask about. It has to be in the config: whether the anchor
-    /// holds it is read from `config.anchor`.
     var targetID: UUID
     var runtime: RuntimeState
     var now: Date
@@ -813,16 +767,12 @@ private struct TransitionExpected: Codable, Equatable {
 }
 
 private struct ClassifyRuleInput: Decodable {
-    /// Absent means removing the rule, which is `Rule.unrestricted` — everything allowed.
     var newRule: Rule?
-    /// Absent means a target that does not exist yet, whose rule is also unrestricted.
     var target: Target?
 }
 
 private struct ClassifyUtilityInput: Decodable {
-    /// The tier by its word rather than the store's number, so a vector reads.
     var newUtility: ExportedTarget.Tier
-    /// The tier the target already carries; absent for one nobody has tiered, which is `useful`.
     var targetUtility: ExportedTarget.Tier?
 }
 
@@ -844,13 +794,8 @@ private struct PendingInput: Decodable {
 
 private struct PendingExpected: Codable, Equatable {
     var changed: Bool
-    /// The whole config afterwards: what a pending change lands *is* the config, so there is no
-    /// projection of it that would be less than the thing itself.
     var config: Config
-    /// The ids still waiting, in the order they are left in.
     var pendingLeft: [String]
-    /// `applyDuePending` is also the one place a landing is counted into the record. A port that
-    /// implemented only the config half would pass every other assertion and lose the count.
     var landedToday: Int
 }
 
@@ -866,8 +811,6 @@ private struct WeekInput: Decodable {
     var rule: Rule
 }
 
-/// A whole rule read a day at a time, Sunday first — the shape of the answer a per-weekday
-/// budget exists to give.
 private struct WeekExpected: Codable, Equatable {
     var budgets: [Int]
     var everAllowed: [Bool]
@@ -875,7 +818,6 @@ private struct WeekExpected: Codable, Equatable {
     var effectiveBudgets: [Int]
     var representativeBudget: Int
     var isSameBudgetEveryDay: Bool
-    /// What an editor saves: seven equal days collapse back to the one number.
     var normalized: Rule
 }
 

@@ -20,18 +20,13 @@ struct StatusProvider: TimelineProvider {
         completion(StatusEntry(date: .now, summary: Policy.summary(state: state, now: .now, zone: state.zone(now: .now))))
     }
 
-    /// One entry per status change over the next 36h, plus every 3 min while draining so the
-    /// hourglass animates. Entries are free; only reloads count against the widget budget.
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
         let state = SharedStore.load()
         let clock = state.clock()
         var entries: [StatusEntry] = []
-        // Cursor runs on Furlough's own time (what decides transitions); entries are dated on
-        // the device clock (what WidgetKit compares against), with the summary shifted to match.
         var cursor = clock.now
         let horizon = cursor.addingTimeInterval(36 * 3600)
         while entries.count < 200, cursor < horizon {
-            // The zone reading moves with the cursor, so the timeline settles when the hold does.
             let zone = state.zone(now: cursor)
             let summary = Policy.summary(state: state, now: cursor, zone: zone)
             entries.append(StatusEntry(date: clock.device(cursor), summary: summary.shifted(by: clock.drift)))
@@ -49,16 +44,10 @@ struct StatusProvider: TimelineProvider {
 
 struct StatusWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    /// False in StandBy, iPad Lock Screen, CarPlay — the only signal for those, since there's
-    /// no StandBy widget family or environment value; enlarged layout keys off this instead.
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
-    /// `.vibrant` on iPad Lock Screen / StandBy Night Mode, where the system desaturates and
-    /// re-colours the widget; meaning carried in hue elsewhere must carry in contrast instead.
     @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: StatusEntry
 
-    /// True in StandBy/CarPlay/iPad Lock Screen: read from across a room, so type grows and
-    /// secondary lines drop.
     private var enlarged: Bool { !showsBackground }
 
     var body: some View {
@@ -67,14 +56,10 @@ struct StatusWidgetView: View {
                 .containerBackground(.clear, for: .widget)
         } else {
             home
-                // In StandBy the system drops the wall and puts type on the dark screen beside
-                // the other widget.
                 .containerBackground(for: .widget) { EmberWall() }
         }
     }
 
-    /// The glass overlays the corner rather than taking its own column — a column left text
-    /// only 87pt wide, truncating names and times.
     private var home: some View {
         homeText
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -83,8 +68,6 @@ struct StatusWidgetView: View {
                     .frame(width: enlarged ? 42 : 30, height: enlarged ? 56 : 40)
             }
             .overlay(alignment: .topTrailing) {
-                // Medium widget has room for one action: dropping the anchor (same intent as
-                // Control Center) — release stays behind the tag in-app.
                 if family == .systemMedium, entry.summary.canDropAnchor {
                     Button(intent: DropAnchorIntent()) {
                         HStack(spacing: 5) {
@@ -144,8 +127,6 @@ struct StatusWidgetView: View {
                 detail("\(summary.blockedCount) blocked all day")
             }
             Spacer(minLength: 0)
-            // Enlarged (read from a distance): only the anchor line stays, since it's the one
-            // state the glass alone could be mistaken about.
             Group {
                 if !summary.allDayNames.isEmpty, !allDayOnly, !enlarged {
                     Text("\(headline(summary.allDayNames)) open all day")
@@ -170,18 +151,12 @@ struct StatusWidgetView: View {
     }
 
     // MARK: Sizes
-    //
-    // Same lines, just larger when enlarged — a widget saying something different in StandBy
-    // would be a second widget to keep true.
 
     private var eyebrowSize: CGFloat { enlarged ? 12 : 10 }
     private var numeralSize: CGFloat { enlarged ? 36 : 22 }
     private var nameSize: CGFloat { enlarged ? 24 : 15 }
     private var detailSize: CGFloat { enlarged ? 13.5 : 11 }
 
-    /// Under `.vibrant` the dim/grey glasses and the ember halo lose contrast against the
-    /// system's desaturating recolour, so this swaps to the brightest existing glass with no
-    /// halo rather than introduce a new colour.
     private var glass: HourglassState {
         var state = HourglassState.of(entry.summary, now: entry.date)
         guard renderingMode == .vibrant else { return state }
@@ -190,7 +165,6 @@ struct StatusWidgetView: View {
         return state
     }
 
-    /// Lock-screen rectangle: the system tints it, so only the type carries the look.
     private var accessory: some View {
         let summary = entry.summary
         return VStack(alignment: .leading, spacing: 1) {
@@ -235,8 +209,6 @@ struct StatusWidgetView: View {
             .padding(.top, 3)
     }
 
-    /// "TikTok +2" rather than a name cut off mid-word. Named targets are listed before
-    /// unnamed ones, so the names shown are ones the person recognizes.
     private func headline(_ names: [String]) -> String {
         let shown = family == .systemSmall ? 1 : 2
         let lead = names.prefix(shown).joined(separator: ", ")
@@ -244,8 +216,6 @@ struct StatusWidgetView: View {
         return rest > 0 ? "\(lead) +\(rest)" : lead
     }
 
-    /// The words themselves live in `AnchorText`, shared with the Anchor's Live Activity, so
-    /// the Lock Screen and the home screen cannot word the same fact differently.
     private func anchoredLine(_ summary: Policy.Summary) -> String {
         AnchorText.line(
             everything: summary.anchorsEverything,
@@ -263,15 +233,12 @@ struct StatusWidgetView: View {
             .padding(.top, 2)
     }
 
-    /// What the numerals alone can't carry at widget size: nil for later today, "tomorrow",
-    /// else the short weekday.
     private func nextDay(_ date: Date) -> String? {
         if Calendar.current.isDateInToday(date) { return nil }
         if Calendar.current.isDateInTomorrow(date) { return "tomorrow" }
         return date.formatted(.dateTime.weekday(.abbreviated))
     }
 
-    /// Day joins "Next" except for later today, because "1:00 AM" alone reads as tonight.
     private func nextEyebrow(_ date: Date) -> String {
         nextDay(date).map { "Next · \($0)" } ?? "Next"
     }
@@ -289,8 +256,6 @@ struct StatusWidget: Widget {
         }
         .configurationDisplayName("Furlough")
         .description("What is open now and when the next window starts.")
-        // No StandBy family exists; StandBy/CarPlay reuse systemSmall scaled up, so that's a
-        // layout question inside systemSmall, not a fourth family here.
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

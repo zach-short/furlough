@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// A timed drop (`until`), scheduled drops (`schedules`), and the decisions built on them.
-/// Fixed calendar: the 8th is a Tuesday, the 12th a Saturday.
 @Suite("Anchor schedule: a timed drop")
 struct AnchorUntilTests {
     let openAllDay = Rule(windows: [], dailyBudgetMinutes: 30)
@@ -23,7 +21,6 @@ struct AnchorUntilTests {
         #expect(!anchor.isHolding(at: at(8, 18, 0)))
         #expect(anchor.blocks(.host("tiktok.com"), at: at(8, 17, 59)))
         #expect(!anchor.blocks(.host("tiktok.com"), at: at(8, 18, 0)))
-        // No `until` is the tag alone, whenever it is asked.
         var forever = anchor
         forever.until = nil
         #expect(forever.isHolding(at: .distantFuture))
@@ -68,7 +65,6 @@ struct AnchorUntilTests {
         #expect(!config.anchor.isAnchored)
         #expect(config.anchor.anchoredAt == nil)
         #expect(config.anchor.until == nil)
-        // A tag-only anchor never expires.
         config.anchor.isAnchored = true
         #expect(!Policy.liftExpiredAnchor(&config, now: .distantFuture))
         #expect(config.anchor.isAnchored)
@@ -82,7 +78,6 @@ struct AnchorUntilTests {
         #expect(Policy.nextTransition(config: config, after: at(8, 12, 0), calendar: cal) == at(8, 18, 0))
         config.anchor.until = at(8, 21, 0)
         #expect(Policy.nextTransition(config: config, after: at(8, 12, 0), calendar: cal) == at(8, 20, 0))
-        // Past its time it is no longer a transition, and neither is a tag-only anchor.
         config.anchor.until = at(8, 11, 0)
         #expect(Policy.nextTransition(config: config, after: at(8, 12, 0), calendar: cal) == at(8, 20, 0))
     }
@@ -90,11 +85,9 @@ struct AnchorUntilTests {
     @Test("dropping the anchor: what it refuses, and what it writes")
     func drop() {
         var config = makeConfig([])
-        // No tag, nothing to hold.
         #expect(Policy.drop(&config, now: at(8, 12, 0)) == .nothingToAnchor)
         config.anchor.kinds = [.host("tiktok.com")]
         config.anchor.tags = [PairedTag(id: Data([1]), name: "Home")]
-        // Too short a hold for the monitor to be woken for.
         #expect(Policy.drop(&config, now: at(8, 12, 0), until: at(8, 12, 10)) == .tooSoon)
         #expect(!config.anchor.isAnchored)
         #expect(Policy.drop(&config, now: at(8, 12, 0), until: at(8, 12, 15)) == nil)
@@ -102,7 +95,6 @@ struct AnchorUntilTests {
         #expect(config.anchor.anchoredAt == at(8, 12, 0))
         #expect(config.anchor.until == at(8, 12, 15))
         #expect(Policy.drop(&config, now: at(8, 12, 1)) == .alreadyAnchored)
-        // Past its time, the expired anchor is folded and can drop again, now until the tag.
         #expect(Policy.drop(&config, now: at(8, 12, 15)) == nil)
         #expect(config.anchor.until == nil)
         #expect(config.anchor.anchoredAt == at(8, 12, 15))
@@ -122,13 +114,11 @@ struct AnchorScheduleTimeTests {
 
     @Test("the next drop is later today when today is a school night")
     func laterToday() {
-        // Tuesday noon.
         #expect(schoolNights.nextDrop(after: at(8, 12, 0), calendar: cal) == at(8, 22, 0))
     }
 
     @Test("the next drop skips the weekend")
     func skipsTheWeekend() {
-        // Friday 11 PM: past tonight's drop, and Saturday and Sunday are off, so Monday.
         #expect(schoolNights.nextDrop(after: at(11, 23, 0), calendar: cal) == at(14, 22, 0))
     }
 
@@ -185,7 +175,6 @@ struct AnchorScheduledDropTests {
         #expect(config.anchor.isAnchored)
         #expect(config.anchor.anchoredAt == at(8, 22, 1))
         #expect(config.anchor.until == nil)
-        // The activity at another minute is not this schedule's.
         var other = ready([AnchorSchedule(minuteOfDay: 22 * 60, days: .weekdays)])
         #expect(Policy.scheduledDrop(&other, minute: 21 * 60, now: at(8, 21, 0), calendar: cal) == nil)
     }
@@ -206,7 +195,6 @@ struct AnchorScheduledDropTests {
         var empty = ready([AnchorSchedule(minuteOfDay: 22 * 60)])
         empty.anchor.kinds = []
         #expect(Policy.scheduledDrop(&empty, minute: 22 * 60, now: at(8, 22, 0), calendar: cal) == nil)
-        // An empty allowlist is the whole phone, which is something to hold.
         empty.anchor.scope = .everythingExcept
         #expect(Policy.scheduledDrop(&empty, minute: 22 * 60, now: at(8, 22, 0), calendar: cal) != nil)
     }
@@ -218,18 +206,13 @@ struct AnchorScheduledDropTests {
             AnchorSchedule(minuteOfDay: 21 * 60, liftMinuteOfDay: 23 * 60),
             AnchorSchedule(minuteOfDay: 20 * 60, liftMinuteOfDay: 6 * 60),
         ])
-        // Dropped by hand until 10:30 PM.
         #expect(Policy.drop(&config, now: at(8, 19, 0), until: at(8, 22, 30)) == nil)
-        // 8 PM's lift is 6 AM tomorrow: later, so it replaces 10:30 PM.
         #expect(Policy.scheduledDrop(&config, minute: 20 * 60, now: at(8, 20, 0), calendar: cal) != nil)
         #expect(config.anchor.until == at(9, 6, 0))
-        // 9 PM's lift is 11 PM tonight: earlier, so nothing changes.
         #expect(Policy.scheduledDrop(&config, minute: 21 * 60, now: at(8, 21, 0), calendar: cal) == nil)
         #expect(config.anchor.until == at(9, 6, 0))
-        // 10 PM is tag-only: the tightest of all.
         #expect(Policy.scheduledDrop(&config, minute: 22 * 60, now: at(8, 22, 0), calendar: cal) != nil)
         #expect(config.anchor.until == nil)
-        // And nothing loosens a tag-only anchor.
         #expect(Policy.scheduledDrop(&config, minute: 21 * 60, now: at(9, 21, 0), calendar: cal) == nil)
         #expect(config.anchor.until == nil)
         #expect(config.anchor.anchoredAt == at(8, 19, 0))
@@ -279,7 +262,6 @@ struct AnchorScheduleClassifyTests {
         var moved = tenWeekdays
         moved.minuteOfDay = 21 * 60
         #expect(classify([moved], against: [tenWeekdays]) == .loosening)
-        // Same drop on the same days under a new identity is the same schedule.
         let same = AnchorSchedule(minuteOfDay: 22 * 60, days: .weekdays)
         #expect(classify([same], against: [tenWeekdays]) == .tightening)
     }
@@ -326,7 +308,6 @@ struct AnchorScheduleClassifyTests {
         #expect(config.anchorDelayHours == 6)
         config.anchor.kinds = [messages.kind, tiktok.kind]
         #expect(config.anchorDelayHours == 96)
-        // Everything except Messages holds TikTok.
         config.anchor.scope = .everythingExcept
         config.anchor.kinds = [messages.kind]
         #expect(config.anchorDelayHours == 96)
@@ -397,7 +378,6 @@ struct AnchorScheduleActivityTests {
         #expect(ActivityLimit.reason(schedules: [AnchorSchedule(minuteOfDay: 22 * 60)], in: state) == nil)
         let two = [AnchorSchedule(minuteOfDay: 22 * 60), AnchorSchedule(minuteOfDay: 21 * 60)]
         #expect(ActivityLimit.reason(schedules: two, in: state) != nil)
-        // And a rule edit sees the anchor's times.
         var withAnchor = state
         withAnchor.config.anchor.schedules = two
         let more = Rule(windows: windows(18), dailyBudgetMinutes: 30)
@@ -413,8 +393,6 @@ struct AnchorScheduleActivityTests {
         #expect(ActivityNaming.parseAnchorLift("anchor-lift:420") == 420)
         #expect(ActivityNaming.parseAnchorLift("anchor:420") == nil)
         #expect(ActivityNaming.parseWindow("anchor:1320") == nil)
-        // A drop at 10 PM is the end of a 9:45–10:00 activity; one at 12:05 AM has no
-        // quarter hour before it, so it is the start of a 12:05–12:20 activity.
         let ten = ActivityNaming.anchorInterval(minute: 1320)
         #expect(ten.start == 1305 && ten.end == 1320 && !ten.firesAtStart)
         let five = ActivityNaming.anchorInterval(minute: 5)
@@ -449,7 +427,6 @@ struct AnchorScheduleActivityTests {
         state.config.anchor.isAnchored = true
         state.config.anchor.until = at(8, 18)
         state.config.anchor.schedules = [AnchorSchedule(minuteOfDay: 22 * 60, days: .weekdays, liftMinuteOfDay: 7 * 60)]
-        // A whole-second creation date: ISO 8601 keeps no fraction, and this compares the whole change.
         state.pending = [PendingChange(kind: .setAnchorSchedules([]), createdAt: at(8), effectiveAt: at(9))]
         let data = try encoder.encode(state)
         let back = try decoder.decode(SharedState.self, from: data)

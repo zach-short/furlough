@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Direction C (design/HOURGLASS.md, 2026-09-07): top bulb = exact window countdown; mound
-/// colour = budget, which Screen Time only reports at the 5-min warning and exhaustion.
 struct HourglassState: Equatable {
     /// `ink`: glass on a light ground — the Mac menu bar follows the desktop picture, where
     /// cream caps would vanish.
@@ -20,12 +18,9 @@ struct HourglassState: Equatable {
         }
     }
 
-    /// How full the top bulb is, 0…1.
     var sandLevel: Double = 0
-    /// How tall the bottom mound is, 0…1.
     var moundLevel: Double = 0
     var isRunning = false
-    /// The stream stopped dead: the Anchor.
     var isFrozen = false
     var glass: Glass = .cream
     var sand: Tone = .sand
@@ -33,13 +28,11 @@ struct HourglassState: Equatable {
     var glow: Color?
     var glowStrength: Double = 1
     var pulse: Pulse = .none
-    /// A grain falls now and then: the window opens within ten minutes.
     var dropsGrain = false
     var showsAnchor = false
 
     var isAnimated: Bool { isRunning || pulse != .none || dropsGrain }
 
-    /// Top bulb holds what's left of the window; `warned` is the 5-minute budget warning.
     static func open(level: Double, warned: Bool) -> HourglassState {
         HourglassState(
             sandLevel: level, moundLevel: 1 - level, isRunning: true,
@@ -48,24 +41,18 @@ struct HourglassState: Equatable {
         )
     }
 
-    /// Opens later today: every grain waits in the top.
     static func comingSoon(inMinutes minutes: Double) -> HourglassState {
         HourglassState(sandLevel: 1, glow: Ember.amber, glowStrength: 0.55, pulse: .breathe, dropsGrain: minutes < 10)
     }
 
-    /// Nothing left today and the budget was not spent: the sand has settled, the glow is low.
     static let doneForToday = HourglassState(moundLevel: 1, glow: Ember.amber, glowStrength: 0.35)
-    /// The budget is spent: every grain at the bottom, ember, still.
     static let usedUp = HourglassState(moundLevel: 1, glass: .dim, mound: .ember, glow: Ember.ember, glowStrength: 0.45)
     static let alwaysBlocked = HourglassState(moundLevel: 0.55, glass: .grey, sand: .grey, mound: .grey)
-    /// An empty glass with a pending outline.
     static let unconfigured = HourglassState(glass: .pending)
-    /// Sand frozen mid-stream under an ember glow, with the anchor across the neck.
     static let anchored = HourglassState(
         sandLevel: 0.55, moundLevel: 0.4, isFrozen: true, glow: Ember.ember, glowStrength: 0.9, showsAnchor: true
     )
 
-    /// Direction C for one target right now.
     static func of(_ target: Target, status: TargetStatus, runtime: RuntimeState, now: Date) -> HourglassState {
         switch status {
         case .anchored:
@@ -99,8 +86,6 @@ extension HourglassState.Glass {
         }
     }
 
-    /// 1pt edge gradient; stops shared with the Core Graphics still (`HourglassStill`) so both
-    /// render the same edge.
     var strokeStops: [Gradient.Stop] {
         let (color, top, middle, bottom): (Color, Double, Double, Double) = switch self {
         case .cream: (.white, 0.6, 0.14, 0.45)
@@ -130,7 +115,6 @@ extension HourglassState.Glass {
         }
     }
 
-    /// The caps are cream against the dark room, and the room's own dark against a light one.
     var capColor: Color {
         switch self {
         case .ink: Ember.ground
@@ -140,7 +124,6 @@ extension HourglassState.Glass {
 }
 
 extension HourglassState.Tone {
-    /// Top-to-bottom stops shared with the CG still, same reason as `Glass.strokeStops`.
     var stops: [Gradient.Stop] {
         switch self {
         case .sand:
@@ -160,8 +143,6 @@ extension HourglassState.Tone {
 }
 
 extension HourglassState {
-    /// The widget's glass: the open target closing soonest, else whatever opens next, else an
-    /// all-day app draining towards midnight.
     static func of(_ summary: Policy.Summary, now: Date) -> HourglassState {
         if let until = summary.openUntil, until > now, !summary.openNames.isEmpty {
             let start = summary.openStart ?? now
@@ -189,15 +170,10 @@ extension HourglassState {
     }
 }
 
-/// Vector hourglass in a 120×160 space. `phase` drives the stream/pulse/grain; holding it
-/// constant (widgets, Live Activity) still renders a full stream since each grain is a pure
-/// function of phase. Under 40pt tall it switches to a bolder chip drawing.
 struct HourglassView: View {
     var state: HourglassState
     var phase: TimeInterval = 0
-    /// False under Reduce Motion: the stream is a solid column and nothing pulses.
     var motion = true
-    /// Seconds since the view appeared, for the one-time outline pulse of an empty glass.
     var appearSeconds: TimeInterval?
 
     var body: some View {
@@ -209,7 +185,6 @@ struct HourglassView: View {
             let landing = peak - 0.5
             let capHeight: Double = mini ? 10 : 8
             let streaming = state.isRunning || state.isFrozen
-            // Grains only when running/frozen, not mini, and motion is on.
             let grainy = streaming && !mini && motion
             let streamPhase = state.isFrozen ? HourglassView.frozenPhase : phase
             let unit = { (point: CGPoint) in
@@ -238,7 +213,6 @@ struct HourglassView: View {
                     let edge = HourglassGeometry.topEdge(level: state.sandLevel)
                     TopSandShape(level: state.sandLevel)
                         .fill(state.sand.gradient)
-                    // Funnel shadow where sand slides to the neck.
                     TopSandShape(level: state.sandLevel)
                         .fill(RadialGradient(
                             colors: [.black.opacity(mini ? 0.2 : 0.34), .clear],
@@ -257,7 +231,6 @@ struct HourglassView: View {
                             GrainsShape(grains: grains.filter { layer.holds($0) })
                                 .fill(Ember.sandLight.opacity(layer.opacity))
                         }
-                        // Dust where the stream lands.
                         Ellipse()
                             .fill(RadialGradient(
                                 colors: [Ember.sandLight.opacity(0.42 * dustFlicker(streamPhase)), .clear],
@@ -274,7 +247,6 @@ struct HourglassView: View {
                 if state.moundLevel > 0.002 {
                     MoundShape(level: state.moundLevel)
                         .fill(state.mound.gradient)
-                    // Fresh sand at the tip is lighter than settled slopes.
                     MoundShape(level: state.moundLevel)
                         .fill(RadialGradient(
                             colors: [Ember.sandLight.opacity(mini ? 0.18 : 0.28), .clear],
@@ -293,8 +265,6 @@ struct HourglassView: View {
                     HourglassPartShape(part: .highlight)
                         .stroke(Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 2 * scale, lineCap: .round))
                     if state.showsAnchor {
-                        // Ground-colour rim first so the ember reads against sand/glass; fill
-                        // covers the stroke's inner half, leaving a thin dark edge.
                         HourglassPartShape(part: .anchor)
                             .stroke(Ember.ground.opacity(0.9), style: StrokeStyle(lineWidth: 3 * scale, lineJoin: .round))
                         HourglassPartShape(part: .anchor)
@@ -307,35 +277,28 @@ struct HourglassView: View {
         .accessibilityHidden(true)
     }
 
-    /// The frame the Anchor stops the stream on: chosen so grains fill the fall and a few chips are mid-air.
     static let frozenPhase: TimeInterval = 2.75
 
-    /// 0…1 along the glow's breath; 0.5 when nothing pulses.
     private var pulseValue: Double {
         guard motion, state.pulse != .none else { return 0.5 }
         return (sin(phase / state.pulse.period * 2 * .pi) + 1) / 2
     }
 
-    /// The landing dust shimmers with the arrivals, 0.6…1.
     private func dustFlicker(_ phase: TimeInterval) -> Double {
         0.8 + 0.2 * sin(phase * 13.1) * sin(phase * 7.3)
     }
 
-    /// The grain that slips through when the window is minutes away, or nil between drops.
     private func loneGrain(landing: Double) -> SandGrain? {
         guard state.dropsGrain, motion, !state.isRunning else { return nil }
         return HourglassStream.loneGrain(phase: phase, top: HourglassGeometry.streamTop, landing: landing)
     }
 
-    /// The pending outline fades up once when it appears.
     private var outlineOpacity: Double {
         guard state.glass == .pending, motion, let seconds = appearSeconds, seconds < 0.72 else { return 1 }
         return 0.35 + 0.65 * (seconds / 0.72)
     }
 }
 
-/// Frame-clock-driven hourglass that pauses when nothing moves; Reduce Motion keeps level
-/// changes and drops the rest.
 struct LivingHourglass: View {
     var state: HourglassState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -362,7 +325,6 @@ struct LivingHourglass: View {
     }
 }
 
-/// The fixed pieces of the drawing. Coordinates are the mockup's 120 × 160 SVG space.
 enum HourglassPart {
     case body
     case cap(top: Bool, height: Double)
@@ -392,8 +354,6 @@ enum HourglassPart {
             p.move(to: CGPoint(x: 31, y: 20))
             p.addCurve(to: CGPoint(x: 45, y: 50), control1: CGPoint(x: 31, y: 34), control2: CGPoint(x: 37, y: 42))
         case .anchor:
-            // Across the neck, not the base (pre-2026-09-08) — ember on ember-lit sand there
-            // was invisible.
             p = AnchorMark.fit(in: CGRect(x: 48, y: 66, width: 24, height: 28))
         }
         return p
@@ -408,7 +368,6 @@ struct HourglassPartShape: Shape {
     }
 }
 
-/// Top-bulb sand, 0 (empty) to 1 (one charge); animatable.
 struct TopSandShape: Shape {
     var level: Double
 
@@ -422,7 +381,6 @@ struct TopSandShape: Shape {
     }
 }
 
-/// Bottom pile, 0 to 1 charge: a cone that spreads to the walls as it grows; animatable.
 struct MoundShape: Shape {
     var level: Double
 
@@ -436,8 +394,6 @@ struct MoundShape: Shape {
     }
 }
 
-/// Stream column, neck to pile top, narrower at bottom where grains spread. Solid under
-/// Reduce Motion/chips; a faint haze behind grains otherwise.
 struct StreamShape: Shape {
     var landing: Double
     var topWidth: Double
@@ -456,9 +412,7 @@ struct StreamShape: Shape {
     }
 }
 
-/// Grains as one path of small ellipses, so a frame of forty grains is one fill.
 struct GrainsShape: Shape {
-    /// Chips fade as they settle; a fill has one opacity, so they are drawn in a few bands.
     enum Layer: CaseIterable {
         case solid, dimming, faint, gone
 

@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// The name/colour/letter a tile shows before Screen Time or the real icon is known. See `Brand`.
 @Suite("Brand")
 struct BrandTests {
     @Test("a bundle identifier the tables know is named without asking Screen Time")
@@ -9,7 +8,6 @@ struct BrandTests {
         #expect(Brand.name(forKey: "com.burbn.instagram") == "Instagram")
         #expect(Brand.name(forKey: "com.zhiliaoapp.musically") == "TikTok")
         #expect(Brand.name(forKey: "com.google.ios.youtube") == "YouTube")
-        // AppUtility knows more apps than are also websites.
         #expect(Brand.name(forKey: "net.kortina.labs.venmo") == "Venmo")
     }
 
@@ -29,7 +27,6 @@ struct BrandTests {
         #expect(Brand.color(forKey: "com.example.nobody") == nil)
     }
 
-    // A colour with no name is dead weight, or a missing entry in `AppUtility.properNameByBundleID`.
     @Test("every colour in the table belongs to an identifier the tables can name")
     func everyColourHasAName() {
         for key in Brand.colors.keys.sorted() {

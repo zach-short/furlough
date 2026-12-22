@@ -1,8 +1,6 @@
 import AppKit
 import SwiftUI
 
-// Mirrors Furlough/Views/Components.swift on iOS; duplicated intentionally, not yet unified into Shared/UI.
-
 struct ProminentButton: View {
     let title: String
     var isBusy = false
@@ -61,7 +59,6 @@ struct Footnote: View {
             .emberBody(10.5)
             .foregroundStyle(Ember.faint)
             .multilineTextAlignment(alignment)
-            // Needed or a measuring stack collapses this to one line + ellipsis.
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
             .padding(.horizontal, 8)
@@ -228,8 +225,6 @@ struct SheetFrame<Content: View>: View {
     }
 }
 
-/// Network Extensions lives under System Settings' By Category, not By App — easy to miss, so
-/// each step is shown one at a time rather than as a list.
 struct FilterDirections: View {
     let guidance: WebFilter.Guidance
     var size: CGFloat = 12.5
@@ -322,7 +317,6 @@ struct FilterDirections: View {
     }
 }
 
-/// Hand-drawn, not screenshots — real System Settings screenshots go stale at every macOS redesign.
 struct StepFigure: View {
     let kind: WebFilter.Guidance.Figure
 

@@ -9,11 +9,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let model: MacModel
     private var item: NSStatusItem?
     private var timer: Timer?
-    // Cached so an unchanged tick skips redraw.
     private var lastGlass: HourglassState?
     private var lastDark = true
     private var lastImage: NSImage?
-    // Under 40pt draws the bolder chip form (same as the 12pt row chips).
     private static let glassSize = NSSize(width: 13.5, height: 18)
     private static let trendSize = NSSize(width: 210, height: 64)
     private static let placementAttempts = 20
@@ -24,7 +22,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         super.init()
     }
 
-    // Idempotent — guards against a second status item.
     func install() {
         guard item == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -34,7 +31,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         item.button?.imagePosition = .imageLeading
         self.item = item
         refresh()
-        // Deferred: a status item's button frame is (0,0,w,0) until macOS lays it out.
         DispatchQueue.main.async { MainActor.assumeIsolated { self.reportPlacement() } }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
@@ -51,12 +47,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let now = model.clock.now
         let summary = Policy.summary(state: model.state, now: now, zone: model.state.zone(now: now))
         var state = HourglassState.of(summary, now: now)
-        // Rounded to 1/40 — finer than a pixel at this size, avoids per-second redraws while
-        // still animating.
         state.sandLevel = (state.sandLevel * 40).rounded() / 40
         state.moundLevel = (state.moundLevel * 40).rounded() / 40
-        // Menu bar theme follows the desktop picture, not just system appearance — draw in
-        // ink on light so the glass isn't a smudge.
         let isDark = button.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         if state != lastGlass || isDark != lastDark || lastImage == nil {
             lastGlass = state
@@ -71,12 +63,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         button.image = lastImage
     }
 
-    // Never isTemplate: AppKit would flatten the colored sand/glow to one tint.
     private static func still(_ state: HourglassState, onDark: Bool = true, label: String = "Furlough") -> NSImage? {
         var state = state
         if !onDark {
             state.glass = .ink
-            // Glow reads as a smudge on a light background.
             state.glow = nil
         }
         let renderer = ImageRenderer(
@@ -91,9 +81,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         return image
     }
 
-    // A full menu bar pushes overflow items under the notch — isVisible true, frame real, but
-    // invisible. The frame also stays (0,0,w,0) for a few run-loop turns after creation, so
-    // this polls until it's actually laid out before judging visibility.
     private func reportPlacement(attempt: Int = 0) {
         let frame = item?.button?.window?.frame ?? .zero
         guard frame.height > 0, frame.origin.y > 0 else {
@@ -103,8 +90,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             }
             return
         }
-        // Use the screen the item landed on, not NSScreen.main — an external display's menu
-        // bar has no notch.
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(frame) }) ?? NSScreen.main
         else { return }
         let beside = [screen.auxiliaryTopLeftArea, screen.auxiliaryTopRightArea].compactMap { $0 }
@@ -126,7 +111,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let now = model.clock.now
         let zone = model.state.zone(now: now)
-        // Built once per opening — NSMenu content doesn't tick live once shown.
         if let until = Policy.summary(state: model.state, now: now, zone: zone).openUntil {
             menu.addItem(disabled("\(TimeFormat.countdown(from: now, to: until)) left"))
             menu.addItem(.separator())
@@ -140,7 +124,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                 of: target, config: model.state.config, runtime: model.state.runtime, now: now, zone: zone
             )
             let row = disabled("\(target.displayName): \(TimeFormat.status(status))")
-            // A menu draws in the system's appearance, not the bar's — ask NSApp, not the button.
             let onDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             row.image = Self.still(
                 HourglassState.of(target, status: status, runtime: model.state.runtime, now: now),
@@ -161,13 +144,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(open)
     }
 
-    // NSMenuItem can host a view directly (unlike NSStatusItem's button, which needs an image).
     private func trendItem(now: Date) -> NSMenuItem? {
         let bars = Record.week(model.state.runtime.days, upTo: now)
         guard bars.contains(where: { $0.shieldedMinutes > 0 }) else { return nil }
         let item = NSMenuItem()
-        // Used minutes over the *same* seven days, not the history's fortnight: two numbers on
-        // one line have to be counted over one span or neither means anything.
         let used = model.enforcer.measured.minutes(overLast: 7, upTo: now)
         let view = NSHostingView(rootView: MenuTrend(bars: bars, usedMinutes: used))
         view.frame = NSRect(x: 0, y: 0, width: Self.trendSize.width, height: Self.trendSize.height)
@@ -186,15 +166,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 }
 
-// Hand-rolled rather than Swift Charts — seven rects don't need a framework dependency.
-// Uses system label/secondary colors, not Furlough's cream: menus follow system appearance,
-// not the bar's.
 struct MenuTrend: View {
     var bars: [Record.DayBar]
-    /// Minutes actually used over the same seven days — the Mac is the only half that measures
-    /// them. No second set of bars: used and shielded do not share a scale (a day can hold
-    /// everything shut for twenty-four hours and be used for twenty minutes), so a bar drawn
-    /// against the other's ceiling would be a picture of nothing. One row of words instead.
     var usedMinutes: Int = 0
     private var letters: [String] { Calendar.current.veryShortWeekdaySymbols }
 

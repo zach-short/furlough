@@ -1,31 +1,19 @@
 import Foundation
 import UserNotifications
 
-/// One local notification Furlough wants outstanding, and when it should fire.
 struct PlannedNotification: Equatable, Identifiable, Sendable {
     var id: String
-    /// Which switch on the notifications screen decides whether this is planned at all.
     var kind: NotificationKind
     var title: String
     var body: String
-    /// On the device's clock — Furlough times must be moved onto it first; see `Clock.Reading.device`.
     var fireAt: Date
 }
 
-/// The notifications for a queued loosening: one an hour before it lands (time to cancel), one
-/// when it lands. Pure: `plan` computes what should be outstanding, `sync` applies it.
 enum PendingNotifications {
-    /// Prefix on every scheduled identifier, so `sync` can tell these apart from ad hoc notifications.
     static let prefix = "furlough.pending."
-    /// How long before a change lands the warning arrives.
     static let lead: TimeInterval = 3600
-    /// The weekly digest's own prefix, under the one above so `sync` still owns it.
     static let digestPrefix = prefix + "digest."
 
-    /// Everything that should be outstanding for `state` at `now`. `drift` (from
-    /// `Clock.Reading.drift`) moves fire dates onto the device's own clock, since that's what
-    /// the system schedules against. `muted` is this device's own answer
-    /// (`NotificationPreferences.muted`), passed in rather than read here so this stays pure.
     static func plan(
         state: SharedState,
         now: Date,
@@ -41,7 +29,6 @@ enum PendingNotifications {
                 let what = describe(change, in: state.config, calendar: calendar)
                 var planned: [PlannedNotification] = []
                 let warnAt = change.effectiveAt.addingTimeInterval(-lead)
-                // Skip the warning if under an hour remains — it would fire at the same moment as landing.
                 if warnAt > now {
                     planned.append(PlannedNotification(
                         id: id(change, .warning),
@@ -63,15 +50,10 @@ enum PendingNotifications {
         return planned.filter { !muted.contains($0.kind) }
     }
 
-    /// The digest for the coming Monday, if wanted and the week has something to report. A
-    /// one-shot notification, not repeating (its numbers would go stale); re-planned on every
-    /// enforce/reconcile. A missed digest is never caught up — the next one is just next Monday.
     private static func weeklyDigests(
         state: SharedState, now: Date, drift: TimeInterval, calendar: Calendar
     ) -> [PlannedNotification] {
         guard let next = nextDigestDate(after: now, calendar: calendar) else { return [] }
-        // Re-planning closes the gap between whole days counted now and Monday morning; the id
-        // carries a fingerprint of the copy so a changed re-plan replaces rather than duplicates.
         guard let digest = Record.weeklyDigest(state.runtime.days, upTo: next, calendar: calendar) else { return [] }
         return [PlannedNotification(
             id: digestPrefix + fingerprint(digest.title + digest.body),
@@ -82,8 +64,6 @@ enum PendingNotifications {
         )]
     }
 
-    /// The next Monday morning strictly after `now`, on Furlough's own clock (matches local
-    /// time, not a fixed offset).
     static func nextDigestDate(after now: Date, calendar: Calendar = .current) -> Date? {
         var parts = DateComponents()
         parts.weekday = Furlough.digestWeekday
@@ -109,7 +89,6 @@ enum PendingNotifications {
         "\(prefix)\(change.id.uuidString).\(moment.rawValue)"
     }
 
-    /// What the change will do, in the same words the pending list uses.
     static func describe(_ change: PendingChange, in config: Config, calendar: Calendar = .current) -> String {
         switch change.kind {
         case .setRule(let targetID, let rule):
@@ -137,8 +116,6 @@ enum PendingNotifications {
         }
     }
 
-    /// Makes the system's scheduled notifications match `plan`, diffing against what's already
-    /// scheduled so this can run on every enforce without re-scheduling everything.
     static func sync(
         state: SharedState,
         now: Date,
@@ -147,7 +124,6 @@ enum PendingNotifications {
         calendar: Calendar = .current
     ) {
         let planned = plan(state: state, now: now, drift: drift, muted: muted, calendar: calendar)
-        // Only identifiers cross into the callback — UNUserNotificationCenter/UNNotificationRequest aren't Sendable.
         UNUserNotificationCenter.current().getPendingNotificationRequests { existing in
             let scheduled = Set(existing.map(\.identifier).filter { $0.hasPrefix(prefix) })
             apply(planned, alreadyScheduled: scheduled, calendar: calendar)
@@ -165,8 +141,6 @@ enum PendingNotifications {
             content.body = note.body
             content.sound = .default
             if let category = AnchorOffer.category(for: note.kind) { content.categoryIdentifier = category }
-            // A calendar trigger (not a time interval) survives the app being closed. Seconds
-            // are included so it doesn't fire early, at the top of the minute.
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: note.fireAt)
             let request = UNNotificationRequest(
                 identifier: note.id,
@@ -180,19 +154,13 @@ enum PendingNotifications {
     }
 }
 
-/// Posts a local notification now; shared by the monitor extension and the Mac enforcer, which
-/// each used to have their own copy.
 enum Notifier {
-    /// Posts nothing when this device has that kind switched off. Silent on purpose: the thing
-    /// that would have been announced is already in the activity log, and a "muted" line per
-    /// window edge would be the noise the switch exists to stop.
     static func post(id: String, kind: NotificationKind, title: String, body: String) {
         guard NotificationPreferences.isOn(kind) else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        // The Drop anchor button, on the notifications about a moment; see `AnchorOffer`.
         if let category = AnchorOffer.category(for: kind) { content.categoryIdentifier = category }
         let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in

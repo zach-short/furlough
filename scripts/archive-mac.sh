@@ -56,18 +56,12 @@ ASC_KEY_ID="${ASC_KEY_ID:-L6A2R4SBXQ}"
 ASC_ISSUER_ID="${ASC_ISSUER_ID:-04f9fe5a-56e5-460f-80ac-c57e788fbdc6}"
 NOTARY_KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
-# ---------------------------------------------------------------------------------------------
-# The preflight. Failures are collected, not thrown, so `--check` prints the whole list at once.
-# ---------------------------------------------------------------------------------------------
-
 MISSING=()
 note()    { printf '    %s\n' "$*"; }
 missing() { MISSING+=("$*"); }
 
 echo "==> Checking what this Mac can sign with"
 
-# Matched by name, not hash, so a renewed certificate still matches; DEVELOPER_ID overrides
-# for a Mac with more than one.
 IDENTITIES="$(security find-identity -v -p codesigning 2>/dev/null || true)"
 SIGN_ID="${DEVELOPER_ID:-}"
 if [[ -z "$SIGN_ID" ]]; then
@@ -82,8 +76,6 @@ else
     else here waits on it."
 fi
 
-# Decoded and inspected rather than trusted by filename — catches a development profile saved
-# under the release name, or one made before Network Extension was added to the App ID.
 check_profile() {
     local path="$1" identifier="$2" label="$3" wants_icloud="$4"
     if [[ ! -f "$path" ]]; then
@@ -129,14 +121,12 @@ check_profile() {
 check_profile "$APP_PROFILE" "com.zachshort.furlough.mac" "app" "yes"
 check_profile "$FILTER_PROFILE" "com.zachshort.furlough.mac.filter" "filter" "no"
 
-# The entitlements this script signs with, which are not the ones the project builds with.
 for file in FurloughMac/FurloughMac-DeveloperID.entitlements \
             FurloughMacFilter/FurloughMacFilter-DeveloperID.entitlements \
             FurloughMacWidgets/FurloughMacWidgets.entitlements; do
     [[ -f "$ROOT/$file" ]] || missing "$file is gone. It is what codesign is handed below."
 done
 
-# Checked now rather than after a ten-minute build and a signature.
 if [[ "$MODE" != "--no-notarize" ]]; then
     if [[ -f "$NOTARY_KEY" ]]; then
         note "notary key: $NOTARY_KEY"
@@ -164,10 +154,6 @@ if [[ "$MODE" == "--check" ]]; then
     echo "Cut it with:  scripts/archive-mac.sh"
     exit 0
 fi
-
-# ---------------------------------------------------------------------------------------------
-# The build, and the same promise check the phone's archive does.
-# ---------------------------------------------------------------------------------------------
 
 echo "==> Checking the version against release-notes.json"
 if ! scripts/version.sh --check; then
@@ -197,8 +183,6 @@ APP_BINARY="$BUILT/Contents/MacOS/Furlough"
 NM_OUT="$(nm -a "$APP_BINARY" 2>/dev/null || true)"
 STRINGS_OUT="$(strings -a "$APP_BINARY" 2>/dev/null || true)"
 
-# Control check first: a Debug build splits into a stub + Furlough.debug.dylib, so probes below
-# would read an empty 60KB stub; also fatal on its own since a system extension must be one Mach-O.
 if ! grep -qF "no unblock button" <<<"$STRINGS_OUT"; then
     echo "REFUSING TO SHIP: the control string is missing from the built binary." >&2
     echo "This is either not a Release build, or it is the debug-dylib stub. The checks here are" >&2
@@ -228,10 +212,6 @@ if [[ ! -d "$BUILT/Contents/Library/SystemExtensions/$EXTENSION_ID.systemextensi
     exit 1
 fi
 
-# ---------------------------------------------------------------------------------------------
-# Signing, inside out — signing a container seals whatever is inside it at that moment.
-# ---------------------------------------------------------------------------------------------
-
 echo "==> Staging"
 rm -rf "$APP" "$DMG"
 mkdir -p "$STAGE"
@@ -241,8 +221,6 @@ echo "==> Putting the Developer ID profiles in"
 cp "$APP_PROFILE" "$APP/Contents/embedded.provisionprofile"
 cp "$FILTER_PROFILE" "$SYSEX/Contents/embedded.provisionprofile"
 
-# --options runtime = hardened runtime, required for notarization; --timestamp keeps the
-# signature verifying past the certificate's expiry.
 sign() {
     local path="$1" entitlements="$2"
     echo "    signing $(basename "$path")"
@@ -299,12 +277,6 @@ if [[ "$MODE" == "--no-notarize" ]]; then
     echo "    Gatekeeper will refuse it on any Mac but this one until it is."
     exit 0
 fi
-
-# ---------------------------------------------------------------------------------------------
-# Notarization, then the DMG, then notarization again. The app is stapled before it goes into the
-# image so a copy dragged out carries its own ticket and opens offline; the image is stapled too,
-# for the download itself.
-# ---------------------------------------------------------------------------------------------
 
 ZIP="$STAGE/Furlough-$VERSION-$BUILD.zip"
 echo "==> Notarizing the app"

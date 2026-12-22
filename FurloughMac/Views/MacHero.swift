@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// `now` is shared with the hourglass so both tick from the same clock.
 struct TargetHero: View {
     let target: Target
     let status: TargetStatus
@@ -116,7 +115,6 @@ struct TargetHero: View {
             }
             return Line(eyebrow: "Used up today", color: Ember.ember, big: .quiet("spent"), sub: "\(budget) a day")
         case .anchored:
-            // Can be set here or synced from the phone via iCloud; only the phone's tag releases it.
             return Line(eyebrow: "Anchored", color: Ember.ember, big: .quiet("locked"), sub: "Your iPhone's tag releases it · \(RowCopy.detail(target: target, status: status, now: now))")
         case .blockedAllDay:
             return Line(eyebrow: "Always blocked", color: Ember.muted, big: .quiet("all day"), sub: "No budget · set one below")
@@ -129,7 +127,6 @@ struct TargetHero: View {
     }
 }
 
-/// No Anchored section — Mac has no NFC reader, so nothing anchors here.
 struct HomeGroups {
     struct Section: Identifiable {
         let title: String
@@ -196,7 +193,6 @@ struct MacHeroPager: View {
     let now: Date
     let usedSeconds: (UUID) -> Int
     let onOpen: (UUID) -> Void
-    /// @State because the view rebuilds every second (the tick).
     @State private var featured: UUID?
 
     private var landing: UUID? {

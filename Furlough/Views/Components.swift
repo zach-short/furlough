@@ -1,8 +1,6 @@
 import FamilyControls
 import SwiftUI
 
-/// Renders the system icon and name for an opaque Screen Time token. A typed host has no
-/// token or artwork, so it draws its own text and a globe instead.
 struct TokenLabel: View {
     let kind: TargetKind
 
@@ -16,15 +14,12 @@ struct TokenLabel: View {
     }
 }
 
-/// Apple renders the token's text and ignores fonts/weights/colors, following only Dynamic
-/// Type — `size` maps to that: xSmall (rows), xLarge (editor header), xxxLarge (hero).
 struct TokenName: View {
     let kind: TargetKind
     var size: DynamicTypeSize = .xSmall
 
     var body: some View {
         if case .host(let host) = kind {
-            // Drawn at the size/font Apple's view would use, so a row mixing both kinds matches.
             Text(host)
                 .font(.system(size: Self.points(for: size), weight: .semibold))
                 .lineLimit(1)
@@ -38,7 +33,6 @@ struct TokenName: View {
         }
     }
 
-    /// What `Label(token)` measures at each size, from an on-device measurement.
     static func points(for size: DynamicTypeSize) -> CGFloat {
         switch size {
         case .xSmall: 14
@@ -49,13 +43,10 @@ struct TokenName: View {
     }
 }
 
-/// The real app icon, scaled to fill `size`. Apple's system view is always 32pt but the artwork
-/// inside it covers a varying fraction, so this measures the view and scales past that padding.
 struct TokenTile: View {
     let kind: TargetKind
     var size: CGFloat = 34
     @State private var natural = CGSize.zero
-    /// Matches the glyph the + button uses for Website.
     static let hostSymbol = "globe"
 
     var body: some View {
@@ -83,17 +74,12 @@ struct TokenTile: View {
         }
     }
 
-    /// How much of Apple's 32pt icon view the artwork of `kind` covers: an app icon is a
-    /// squircle filling 0.655 of the view (measured on-device); everything else runs edge to
-    /// edge already. Scaling an edge-to-edge glyph as if it had this padding overflowed its
-    /// frame in the Anchor grid — only scale past padding you've actually measured.
     private static func artworkFraction(of kind: TargetKind) -> CGFloat {
         if case .application = kind { return 0.655 }
         return 1
     }
 }
 
-/// Marks a rules row as also being on the anchor's list.
 struct HeldMark: View {
     var size: CGFloat = 9
 
@@ -105,8 +91,6 @@ struct HeldMark: View {
     }
 }
 
-/// The mirror of `HeldMark`, in the anchor grid: this app also has a rule. Sits on the corner
-/// since Apple's artwork fills the tile edge to edge.
 struct RuledBadge: View {
     var size: CGFloat = 15
 
@@ -121,7 +105,6 @@ struct RuledBadge: View {
     }
 }
 
-/// The 12 pt status hourglass and the next time on the right of a home row.
 struct StatusChip: View {
     let status: TargetStatus
     let glass: HourglassState
@@ -163,9 +146,7 @@ struct StatusChip: View {
     }
 }
 
-/// Short copy for rows and the hero.
 enum RowCopy {
-    /// The rule line under a row's name. A rule that varies by day shows today's windows.
     static func detail(target: Target, status: TargetStatus, now: Date = .now) -> String {
         if target.kind.isCategory { return "Everything in it" }
         guard let rule = target.rule else { return "Not enforced yet" }
@@ -176,7 +157,6 @@ enum RowCopy {
             return "\(TimeFormat.schedule(rule)) · \(budget)"
         }
         let today = rule.windows(on: Policy.weekday(now)).map { TimeFormat.window($0) }
-        // Avoid pairing "Not today" with a budget figure that isn't on offer.
         guard !today.isEmpty else { return "Not today" }
         return "Today \(today.joined(separator: ", ")) · \(budget)"
     }
@@ -186,7 +166,6 @@ enum RowCopy {
     }
 }
 
-/// The prominent ember glass button used for Save and Allow.
 struct ProminentButton: View {
     let title: String
     var isBusy = false
@@ -195,8 +174,6 @@ struct ProminentButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                // Boxed to the label's height: the default large-control spinner is 32pt and
-                // would grow the button when it starts working.
                 if isBusy {
                     ProgressView()
                         .controlSize(.small)
@@ -214,7 +191,6 @@ struct ProminentButton: View {
     }
 }
 
-/// A text-only button in Ember, for Remove and other quiet actions.
 struct GhostButton: View {
     let title: String
     var color: Color = Ember.ember
@@ -243,19 +219,13 @@ struct NamingSheet: View {
     @Binding var name: String
     let confirmTitle: String
     var cancelTitle = "Cancel"
-    /// Why the last confirm failed, shown in place above the actions. The sheet stays up so
-    /// it can be read; the caller clears it once the sheet has gone.
     var error: String?
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
-    /// Read once, when the sheet appears: confirming can change what the caller built them
-    /// from (a first pairing makes the anchor paired), and the sheet would otherwise rewrite
-    /// its own title while it slides away.
     @State private var title: String
     @State private var message: String
     @FocusState private var typing: Bool
-    /// Seeded near the real content height so the sheet doesn't resize on open.
     @State private var contentHeight: CGFloat = 330
 
     init(
@@ -305,7 +275,6 @@ struct NamingSheet: View {
                     .padding(.vertical, 13)
                     .background(Color.white.opacity(0.07), in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-                    // The padding around the field is part of the pill, so a tap there types too.
                     .contentShape(Capsule())
                     .onTapGesture { typing = true }
                     .padding(.top, 22)
@@ -332,7 +301,6 @@ struct NamingSheet: View {
     }
 }
 
-/// A section label with the spacing from the mockups.
 struct SectionLabel: View {
     let text: String
 
@@ -344,7 +312,6 @@ struct SectionLabel: View {
     }
 }
 
-/// A one-line footnote in Faint.
 struct Footnote: View {
     let text: String
     var alignment: TextAlignment = .leading
@@ -359,7 +326,6 @@ struct Footnote: View {
     }
 }
 
-/// Hairline between rows in a card.
 struct CardDivider: View {
     var body: some View {
         Rectangle().fill(Ember.cardBorder).frame(height: 1)

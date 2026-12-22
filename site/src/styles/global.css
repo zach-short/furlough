@@ -1,5 +1,3 @@
-/* Ember Glass, for the web. The spec is design/DESIGN.md; the app's tokens are Shared/UI/Theme.swift. */
-
 @font-face { font-family: 'Bricolage Display'; src: url('/fonts/BricolageGrotesque_72pt-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Bricolage Text'; src: url('/fonts/BricolageGrotesque_48pt-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Bricolage Small'; src: url('/fonts/BricolageGrotesque_24pt-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
@@ -56,7 +54,6 @@ img, canvas, svg { display: block; max-width: 100%; }
 p { margin: 0; }
 strong, b { color: var(--cream); font-weight: 600; }
 
-/* The wall: fixed behind everything. Its glows are moved by src/lib/wall.ts. */
 .wall { position: fixed; inset: 0; z-index: -1; background: var(--ground); overflow: hidden; pointer-events: none; }
 .wall-ember, .wall-amber { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; }
 .wall-ember {
@@ -77,7 +74,6 @@ strong, b { color: var(--cream); font-weight: 600; }
   mix-blend-mode: overlay;
 }
 
-/* Type */
 .eyebrow {
   font-family: var(--body); font-weight: 700; font-size: 11px; letter-spacing: 0.13em;
   text-transform: uppercase; color: var(--faint); line-height: 1.3;
@@ -99,7 +95,6 @@ h3.display { font-family: var(--display-small); font-weight: 600; font-size: 19p
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
 
-/* Glass: a 1 px gradient edge and a soft specular band on the top 45 %. */
 .glass {
   position: relative; isolation: isolate;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -142,10 +137,6 @@ h3.display { font-family: var(--display-small); font-weight: 600; font-size: 19p
 html:not(.is-mac) .only-mac { display: none; }
 html.is-mac .only-ios { display: none; }
 
-/* Where both platforms stay visible — the download card, /mac — the visitor's own leads with
-   the ember fill and the other stays plain glass. Shipped as plain glass and painted by these
-   rules rather than carrying `prominent` in the markup, because CSS can add a look but cannot
-   take a class away. */
 .glass[data-plat='ios'],
 html.is-mac .glass[data-plat='mac'] {
   background: linear-gradient(160deg, rgba(229, 86, 61, 0.96), rgba(214, 74, 50, 0.9));
@@ -159,7 +150,6 @@ html.is-mac .glass[data-plat='mac']::before {
 html.is-mac .glass[data-plat='mac']:hover {
   background: linear-gradient(160deg, rgba(236, 98, 72, 1), rgba(220, 80, 55, 0.94));
 }
-/* …and on a Mac the iPhone button hands the lead back. */
 html.is-mac .glass[data-plat='ios'] {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05));
   box-shadow: none;
@@ -175,30 +165,24 @@ html.is-mac .glass[data-plat='ios']:hover {
    it cannot reach children that carry a different component's scope id. */
 html.is-mac .glass[data-plat='ios'] { order: 1; }
 
-/* Cards: white 6 % fill, white 12 % 1 pt border, radius 20, blurred. */
 .card {
   background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
 }
 
-/* Layout */
 .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
 @media (max-width: 640px) { .wrap { width: min(1120px, 100% - 32px); } }
 
-/* Reveal */
 [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); transition-delay: var(--d, 0s); }
 [data-reveal].in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity: 1; transform: none; transition: none; } }
 
-/* Prose pages: privacy and support. */
 .prose { max-width: 66ch; }
 .prose h2 { font-family: var(--display-small); font-weight: 600; font-size: 19px; letter-spacing: -0.01em; color: var(--amber); margin: 36px 0 8px; }
 .prose h2:first-child { margin-top: 0; }
 .prose p, .prose li { color: var(--muted); font-size: 16px; line-height: 1.65; }
 .prose p + p { margin-top: 12px; }
 .prose ul, .prose ol { margin: 10px 0 0; padding-left: 22px; }
-/* A list has no bottom margin, so a paragraph after one would sit against the last bullet;
-   give it the same gap two paragraphs get. */
 .prose ul + p, .prose ol + p { margin-top: 12px; }
 .prose li + li { margin-top: 6px; }
 .prose li::marker { color: var(--faint); }

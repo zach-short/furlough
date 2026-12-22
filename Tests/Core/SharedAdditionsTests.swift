@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// Built for macOS, so the receiving side is the Mac's (`.macApp` exists, phone tokens don't);
-/// phone-only branches are pinned by their `isApp`/`appNeedsPicker` shape.
 @Suite("Shared additions: saying what was added")
 struct SharedAdditionsDescribeTests {
     let noon = at(8, 12, 0)
@@ -15,7 +13,6 @@ struct SharedAdditionsDescribeTests {
         #expect(addition.title == "YouTube")
         #expect(addition.isApp)
         #expect(addition.bundleIDs == ["com.google.ios.youtube"])
-        // The sender says what it blocks; the receiver decides what to add under its own setting.
         #expect(addition.hosts.isEmpty)
         #expect(addition.rule == nil)
         #expect(addition.half == .rules)
@@ -109,7 +106,6 @@ struct SharedAdditionsHearTests {
         #expect(SharedAdditions.unseen(rings: rings, watermarks: ["phone": 2], thisDevice: "mac", roster: roster).isEmpty)
     }
 
-    // On the Mac, every door is its own row: the app lands as one and the site as another.
     @Test("the Mac lands an installed app and the site as rows of their own")
     func macFindsTheApp() {
         var config = makeConfig([])
@@ -130,7 +126,6 @@ struct SharedAdditionsHearTests {
         #expect(app.addedAt == noon)
         #expect(config.target(id: ids[1])?.kind == .host("youtube.com"))
         #expect(!config.anchor.contains(.host("youtube.com")))
-        // Landed once: the same addition again is nothing to do.
         #expect(SharedAdditions.landing(for: youtube, in: config, installed: ["com.google.ios.youtube": "YouTube"], companion: .always, now: noon).isNothing)
     }
 
@@ -144,11 +139,9 @@ struct SharedAdditionsHearTests {
         let ids = SharedAdditions.land(always, in: &config, now: noon)
         #expect(ids.count == 1)
         #expect(config.target(id: ids[0])?.kind == .host("youtube.com"))
-        // Under Never only what the sender blocks is taken, which here is nothing at all.
         let never = SharedAdditions.landing(for: youtube, in: makeConfig([]), installed: [:], companion: .never, now: noon)
         #expect(never.isNothing)
         #expect(SharedAdditions.land(never, in: &config, now: noon).isEmpty)
-        // Under Ask the row's own nudge offers the site afterwards; the landing does not.
         let ask = SharedAdditions.landing(for: addition("YouTube", bundleIDs: ["com.google.ios.youtube"], hosts: ["youtube.com"]), in: makeConfig([]), installed: [:], companion: .ask, now: noon)
         #expect(ask.hosts == ["youtube.com"])
     }
@@ -178,8 +171,6 @@ struct SharedAdditionsHearTests {
         var config = makeConfig([row])
         let same = addition("YouTube", bundleIDs: ["com.google.ios.youtube"], hosts: ["youtube.com"])
         #expect(SharedAdditions.landing(for: same, in: config, installed: ["com.google.ios.youtube": "YouTube"], companion: .always, now: noon).isNothing)
-        // The row has no rule, so the sender's first rule is taken, with the same undo window a
-        // hand-saved rule gets.
         let rule = Rule(windows: [window(18 * 60, 20 * 60)], dailyBudgetMinutes: 45)
         let ruled = addition("YouTube", bundleIDs: ["com.google.ios.youtube"], hosts: ["youtube.com"], rule: rule)
         let landing = SharedAdditions.landing(for: ruled, in: config, installed: ["com.google.ios.youtube": "YouTube"], companion: .always, now: noon)
@@ -188,7 +179,6 @@ struct SharedAdditionsHearTests {
         #expect(SharedAdditions.land(landing, in: &config, now: noon) == [row.id])
         #expect(config.target(id: row.id)?.rule == rule)
         #expect(config.target(id: row.id)?.undo == RuleUndo(rule: nil, savedAt: noon))
-        // A rule of your own is never overwritten.
         let tighter = Rule(windows: [], dailyBudgetMinutes: 5)
         let again = addition("YouTube", bundleIDs: ["com.google.ios.youtube"], hosts: ["youtube.com"], rule: tighter)
         #expect(SharedAdditions.landing(for: again, in: config, installed: ["com.google.ios.youtube": "YouTube"], companion: .always, now: noon).isNothing)
@@ -214,7 +204,6 @@ struct SharedAdditionsHearTests {
         #expect(landing.hosts == ["tiktok.com"])
         SharedAdditions.land(landing, in: &config, now: noon)
         #expect(config.anchor.contains(.host("tiktok.com")))
-        // Down: the row lands, the list does not change under a lock.
         var locked = makeConfig([])
         locked.anchor.kinds = [.host("reddit.com")]
         locked.anchor.isAnchored = true
@@ -223,7 +212,6 @@ struct SharedAdditionsHearTests {
         SharedAdditions.land(SharedAdditions.landing(for: twitch, in: locked, installed: [:], companion: .always, now: noon), in: &locked, now: noon)
         #expect(locked.target(host: "twitch.tv") != nil)
         #expect(!locked.anchor.contains(.host("twitch.tv")))
-        // Everything-except: the list is what stays open, so nothing is taken in.
         var wide = makeConfig([])
         wide.anchor.scope = .everythingExcept
         SharedAdditions.land(SharedAdditions.landing(for: twitch, in: wide, installed: [:], companion: .always, now: noon), in: &wide, now: noon)
@@ -256,8 +244,6 @@ struct SharedAdditionsHearTests {
     }
 }
 
-/// The anchor's list is kinds rather than targets, so it describes itself differently; built for
-/// macOS, so what's described here is a bundle identifier or a host.
 @Suite("Shared additions: what the anchor holds")
 struct SharedAdditionsAnchorTests {
     let noon = at(8, 12, 0)
@@ -284,7 +270,6 @@ struct SharedAdditionsAnchorTests {
         #expect(chrome.half == .anchor)
         #expect(chrome.isApp)
         #expect(chrome.bundleIDs == ["com.google.chrome"])
-        // No rule to send: it is on the anchor's list and nowhere else.
         #expect(chrome.rule == nil)
         #expect(offers[1].hosts == ["tiktok.com"])
         #expect(!offers[1].isApp)
@@ -292,7 +277,6 @@ struct SharedAdditionsAnchorTests {
 
     @Test("a name it has not learned keeps it here until it has one")
     func namelessWaits() {
-        // Nothing names the kind, so the table is asked and answers with the bare identifier.
         let config = anchored([.macApp(bundleID: "com.example.unknown")])
         #expect(list(config).map(\.title) == ["com.example.unknown"])
         #expect(list(config, names: [.macApp(bundleID: "com.example.unknown"): "Unknown"]).map(\.title) == ["Unknown"])
@@ -321,14 +305,11 @@ struct SharedAdditionsAnchorTests {
 
     @Test("two kinds the table calls the same thing are one offer, and a site is its own name")
     func oneOfferPerName() {
-        // Apple silicon can run the iPhone app under its own identifier too, so the same app
-        // can appear twice; a name is what crosses, so it's asked once.
         let twice = anchored([
             .macApp(bundleID: "com.google.ios.youtube"),
             .macApp(bundleID: "maccatalyst.com.google.ios.youtube"),
         ])
         #expect(list(twice).map(\.title) == ["YouTube"])
-        // The site is its own thing to ask about, not folded into the app.
         let both = anchored([.macApp(bundleID: "com.google.ios.youtube"), .host("youtube.com")])
         #expect(list(both).map(\.title) == ["YouTube", "youtube.com"])
     }
@@ -345,7 +326,6 @@ struct SharedAdditionsAnchorTests {
         #expect(SharedAdditions.anchorID(forTitle: "YouTube") == SharedAdditions.anchorID(forTitle: "YouTube"))
         #expect(SharedAdditions.anchorID(forTitle: "YouTube") == SharedAdditions.anchorID(forTitle: " youtube "))
         #expect(SharedAdditions.anchorID(forTitle: "YouTube") != SharedAdditions.anchorID(forTitle: "TikTok"))
-        // Well-formed: version 4, RFC variant, so nothing downstream chokes on it.
         let text = SharedAdditions.anchorID(forTitle: "YouTube").uuidString
         #expect(text.dropFirst(14).first == "4")
         #expect("89AB".contains(text.dropFirst(19).first!))
@@ -361,7 +341,6 @@ struct SharedAdditionsAnchorTests {
     }
 }
 
-/// The receiving end of an anchored addition: what it does that a rules one does not.
 @Suite("Shared additions: taking in what another device anchored")
 struct SharedAdditionsAnchorLandingTests {
     let noon = at(8, 12, 0)
@@ -373,8 +352,6 @@ struct SharedAdditionsAnchorLandingTests {
         )
     }
 
-    // Both devices already block YouTube; the phone anchors it; the Mac has nothing to add or
-    // take, but must still put it on its own anchor's list — the only thing the message was about.
     @Test("something already blocked here and not anchored here is not nothing")
     func alreadyBlockedNotYetHeld() {
         var row = Target(kind: .macApp(bundleID: "com.google.ios.youtube"), systemName: "YouTube")
@@ -389,10 +366,8 @@ struct SharedAdditionsAnchorLandingTests {
         #expect(landing.anchors)
         #expect(!landing.isNothing)
         #expect(SharedAdditions.land(landing, in: &config, now: noon) == [row.id])
-        // Every door of it, because the anchor takes a row in as one thing.
         #expect(config.anchor.contains(.macApp(bundleID: "com.google.ios.youtube")))
         #expect(config.anchor.contains(.host("youtube.com")))
-        // And now it really is nothing: said twice changes nothing the second time.
         let again = SharedAdditions.landing(for: held, in: config, installed: ["com.google.ios.youtube": "YouTube"], companion: .always, now: noon)
         #expect(!again.anchors)
         #expect(again.isNothing)
@@ -419,7 +394,6 @@ struct SharedAdditionsAnchorLandingTests {
         var wide = makeConfig([Target(kind: .host("youtube.com"))])
         wide.anchor.scope = .everythingExcept
         #expect(!SharedAdditions.landing(for: held, in: wide, installed: [:], companion: .never, now: noon).anchors)
-        // An anchor that lifted between the offer and the answer still refuses at the last step.
         var config = makeConfig([Target(kind: .host("youtube.com"))])
         let landing = SharedAdditions.landing(for: held, in: config, installed: [:], companion: .never, now: noon)
         #expect(landing.anchors)
@@ -439,7 +413,6 @@ struct SharedAdditionsAnchorLandingTests {
         #expect(text == "Your iPhone anchored YouTube. Hold it here too?")
         let fresh = SharedAdditions.landing(for: held, in: makeConfig([]), installed: [:], companion: .never, now: noon)
         #expect(fresh.summary(from: "Your iPhone").contains("It goes on the Anchor's list here too."))
-        // The rules half says what it always said.
         let added = addition("YouTube", hosts: ["youtube.com"], half: .rules)
         let rules = SharedAdditions.landing(for: added, in: makeConfig([]), installed: [:], companion: .never, now: noon)
         #expect(rules.summary(from: "Your iPhone").hasPrefix("Your iPhone added YouTube."))
@@ -447,8 +420,6 @@ struct SharedAdditionsAnchorLandingTests {
     }
 }
 
-/// The one arrival the phone cannot act on by name; its branch is pinned via the
-/// `appNeedsPicker` shape rather than reached through `landing`, since this bundle is the Mac's.
 @Suite("Shared additions: an anchored app a phone cannot mint a token for")
 struct SharedAdditionsOwedAppTests {
     let noon = at(8, 12, 0)
@@ -465,8 +436,6 @@ struct SharedAdditionsOwedAppTests {
         )
     }
 
-    // Nothing here can be blocked under that name, yet it must survive long enough for the
-    // tables (or the person) to find the app — the exact case the anchor half exists for.
     @Test("an anchored app with no site to fall back on is not nothing")
     func owed() {
         let anchored = landing(half: .anchor)
@@ -474,7 +443,6 @@ struct SharedAdditionsOwedAppTests {
         #expect(!anchored.isNothing)
         #expect(anchored.summary(from: "Your Mac").hasPrefix("Your Mac anchored Slack."))
         #expect(anchored.summary(from: "Your Mac").contains("Change apps here"))
-        // The rules half is untouched: an app with no site and no rule still says nothing.
         let added = landing(half: .rules)
         #expect(!added.owesAnchoredApp)
         #expect(added.isNothing)

@@ -4,13 +4,9 @@ import ManagedSettings
 #endif
 
 enum TargetStatus: Equatable {
-    /// Locked by the Anchor profile. Only its paired tag lifts this.
     case anchored
     case unconfigured
     case blockedAllDay
-    /// Inside a window with budget remaining. `until` is the end minute — midnight for an
-    /// all-day rule, past 1440 for a night whose two stored windows are one logical window
-    /// to the user.
     case open(until: Int)
     case exhausted(nextOpen: NextOpen?)
     case closed(nextOpen: NextOpen)
@@ -25,12 +21,10 @@ enum TargetStatus: Equatable {
 
 struct NextOpen: Equatable {
     var minuteOfDay: Int
-    /// 0 is today, 1 tomorrow, up to 7 for the same weekday next week.
     var daysAhead: Int
 
     var isToday: Bool { daysAhead == 0 }
     var isTomorrow: Bool { daysAhead == 1 }
-    /// 12:00 AM tomorrow: the day rolls over, which is when an all-day rule's budget resets.
     var isMidnight: Bool { daysAhead == 1 && minuteOfDay == 0 }
 }
 
@@ -39,33 +33,21 @@ enum ChangeClass: Equatable {
     case loosening
 }
 
-/// What `Policy.plan(utility:for:queued:)` says to do with a tier edit.
 enum UtilityPlan: Equatable {
-    /// Nothing to do, and nothing queued to drop.
     case unchanged
-    /// Set it now: it lengthens the wait, or the target enforces nothing yet, or the only
-    /// thing happening is that a queued change is being cancelled.
     case now
-    /// Queue it behind the delay the target has today: it shortens the wait.
     case queue
 }
 
 #if os(iOS)
-/// What the shields should look like right now.
 struct Decision {
     var allowedApps: Set<ApplicationToken> = []
     var allowedWeb: Set<WebDomainToken> = []
     var shieldedApps: Set<ApplicationToken> = []
     var shieldedWeb: Set<WebDomainToken> = []
     var categories: Set<ActivityCategoryToken> = []
-    /// Typed hosts blocked via the web content filter rather than the shield (no token to
-    /// shield). No allowed counterpart — an open host is just absent from the list.
     var filteredHosts: Set<String> = []
-    /// Anchor is down over the whole phone: everything shielded except `allowedApps`/`allowedWeb`/
-    /// `allowedHosts`, which already exclude anything a rule shields right now.
     var shieldsEverything = false
-    /// Typed hosts let through while `shieldsEverything`; empty otherwise (a blocked list has
-    /// no allowed hosts, only absent ones).
     var allowedHosts: Set<String> = []
     var statuses: [UUID: TargetStatus] = [:]
 
@@ -75,14 +57,11 @@ struct Decision {
         shieldsEverything || !shieldedApps.isEmpty || !shieldedWeb.isEmpty || !categories.isEmpty || !filteredHosts.isEmpty
     }
 
-    /// What `shield.applicationCategories` should be: nil, blocked categories excepting open
-    /// apps, or (anchor-everything) all categories excepting the allowlist.
     var appCategoryPolicy: ShieldSettings.ActivityCategoryPolicy<Application>? {
         if shieldsEverything { return .all(except: allowedApps) }
         return categories.isEmpty ? nil : .specific(categories, except: allowedApps)
     }
 
-    /// The same for `shield.webDomainCategories`.
     var webCategoryPolicy: ShieldSettings.ActivityCategoryPolicy<WebDomain>? {
         if shieldsEverything { return .all(except: allowedWeb) }
         return categories.isEmpty ? nil : .specific(categories, except: allowedWeb)
@@ -101,31 +80,21 @@ struct Decision {
     }
 }
 #else
-/// What the Mac must enforce right now: apps by bundle identifier, websites by host.
 struct Decision {
     var blockedApps: Set<String> = []
     var blockedHosts: Set<String> = []
-    /// Anchor is down over the whole Mac: everything blocked except `allowedApps`/`allowedHosts`.
-    /// `Enforcer` reads this via `blocks(app:)`/`blocks(host:)`, keeping apps the Mac can't do
-    /// without (`AppCatalog.excluded`) and anything without a Dock presence out of it.
     var shieldsEverything = false
-    /// The allowlist, by bundle identifier and host, while `shieldsEverything`.
     var allowedApps: Set<String> = []
     var allowedHosts: Set<String> = []
     var statuses: [UUID: TargetStatus] = [:]
 
     var isAnythingShielded: Bool { shieldsEverything || !blockedApps.isEmpty || !blockedHosts.isEmpty }
 
-    /// Whether to block `bundleID`: on the blocked list, or (anchor-everything) off the
-    /// allowlist. The blocked list is checked first, since a rule still blocks an allowlisted
-    /// app outside its window.
     func blocks(app bundleID: String) -> Bool {
         if blockedApps.contains(bundleID) { return true }
         return shieldsEverything && !allowedApps.contains(bundleID)
     }
 
-    /// The same for a site: a blocked host (or subdomain), or, under anchor-everything,
-    /// anything not under an allowlisted host.
     func blocks(host: String) -> Bool {
         if blockedHosts.contains(where: { Hosts.matches(host, rule: $0) }) { return true }
         return shieldsEverything && !allowedHosts.contains { Hosts.matches(host, rule: $0) }
@@ -133,7 +102,6 @@ struct Decision {
 }
 #endif
 
-/// Pure rules engine. No I/O; every function takes the state it needs.
 enum Policy {
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
@@ -145,12 +113,10 @@ enum Policy {
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
-    /// Calendar's weekday number, 1 = Sunday … 7 = Saturday.
     static func weekday(_ date: Date, calendar: Calendar = .current) -> Int {
         calendar.component(.weekday, from: date)
     }
 
-    /// Whole days from the start of `from`'s day to the start of `to`'s day.
     static func daysAhead(of to: Date, from: Date, calendar: Calendar = .current) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day ?? 0
     }
@@ -165,7 +131,6 @@ enum Policy {
         return date(atMinute: next.minuteOfDay, of: day, calendar: calendar)
     }
 
-    /// How much of the window from `start` to `end` (minutes of `now`'s day) is still ahead, 0…1.
     static func windowFraction(start: Int, end: Int, now: Date, calendar: Calendar = .current) -> Double {
         let startDate = date(atMinute: start, of: now, calendar: calendar)
         let endDate = date(atMinute: end, of: now, calendar: calendar)
@@ -176,10 +141,6 @@ enum Policy {
 
     // MARK: Pending changes
 
-    /// Applies every pending change whose time has come; true if anything changed. `now`
-    /// defaults to `state.now` so a caller can't accidentally land a loosening early using a
-    /// device clock. Trial expiry and undo-window closing are folded in here too, as changes
-    /// due like any other.
     @discardableResult
     static func applyDuePending(
         _ state: inout SharedState, now: Date? = nil, calendar: Calendar = .current
@@ -194,8 +155,6 @@ enum Policy {
             apply(change, to: &state.config)
         }
         state.pending.removeAll { $0.effectiveAt <= now }
-        // The one place a loosening lands, so the one place the record counts it (a throwaway
-        // call via `effectiveConfig` counts into its discarded copy too).
         Record.noteLanded(due.count, in: &state, now: now, calendar: calendar)
         changed = true
         return changed
@@ -216,8 +175,6 @@ enum Policy {
                 config.targets[index].utilityLevel = level
             }
         case .unlink(let id, let kind):
-            // Refuses to drop the face (only a linked half), since a queued change can outlive
-            // an edit that changes which half is the face.
             if let index = config.targets.firstIndex(where: { $0.id == id }), config.targets[index].kind != kind {
                 var remaining = config.targets[index].also ?? []
                 remaining.removeAll { $0 == kind }
@@ -228,38 +185,25 @@ enum Policy {
         }
     }
 
-    /// The config as it stands at `now`, with due pending changes folded in but nothing
-    /// persisted; the widget passes future times to draw a timeline.
     static func effectiveConfig(_ state: SharedState, now: Date) -> Config {
         var copy = state
         applyDuePending(&copy, now: now)
         return copy.config
     }
 
-    /// Tightening applies immediately; loosening waits out the delay. Removing means "unrestricted".
     static func classify(newRule: Rule?, against target: Target?) -> ChangeClass {
         let old = target?.rule ?? .unrestricted
         let new = newRule ?? .unrestricted
         return new.isTighterOrEqual(to: old) ? .tightening : .loosening
     }
 
-    /// What setting `level` on `target` should do. Always drops a queued tier change — the
-    /// editor seeds its picker from the queued tier, so re-choosing the saved one is how a
-    /// person cancels it, and this must not silently leave the loosening in place. Compares
-    /// against `target.utility` (not `utilityLevel`), since an untiered target is already
-    /// effectively `.unset`.
     static func plan(utility level: Utility, for target: Target, queued: Bool) -> UtilityPlan {
         guard target.utility != level || queued else { return .unchanged }
-        // The tier is already what was asked for, so only the queued change is being dropped.
         if target.utility == level { return .now }
-        // Nothing is enforced yet, so the first tier is free, exactly as the first rule is.
         if target.rule == nil { return .now }
         return classify(newUtility: level, against: target) == .tightening ? .now : .queue
     }
 
-    /// Classified by the delay the tier buys, not `Rule.isTighterOrEqual`, since a tier changes
-    /// nothing about what's allowed. Moving toward hazard lands now; toward essential queues —
-    /// otherwise "mark everything essential" would be a way around the delay.
     static func classify(newUtility: Utility, against target: Target?) -> ChangeClass {
         let old = target?.utility ?? .unset
         return newUtility.delayMultiplier >= old.delayMultiplier ? .tightening : .loosening
@@ -291,29 +235,19 @@ enum Policy {
         return .closed(nextOpen: nextOpen(in: rule, afterWeekday: weekday) ?? NextOpen(minuteOfDay: 0, daysAhead: 1))
     }
 
-    /// When a window really ends, from the start of `weekday`: past 1440 for a night's evening
-    /// half, since nothing actually shuts at the midnight join.
     static func end(of window: TimeWindow, in rule: Rule, on weekday: Int) -> Int {
         guard window.endMinute == Furlough.minutesPerDay,
               let morning = rule.continuation(after: weekday) else { return window.endMinute }
         return Furlough.minutesPerDay + morning.endMinute
     }
 
-    /// Whether a picker trip should schedule `target`'s removal, given `selected`. A target with
-    /// no tokenised door (a typed-by-name site) is excluded — it never appears in any selection,
-    /// so it must not be treated as removed. A linked target survives while any of its tokenised
-    /// doors is still picked — unpicking one half is `unlink`'s job, not a removal.
     static func picker(removes target: Target, selected: Set<TargetKind>) -> Bool {
         let tokenised = target.kinds.filter { !$0.isHost }
         guard !tokenised.isEmpty else { return false }
         return !tokenised.contains { selected.contains($0) }
     }
 
-    /// When the window that opens at `next` closes again. Nil for an all-day rule, where
-    /// midnight only resets the budget and nothing actually closes.
     static func close(of next: NextOpen, in target: Target, from now: Date, calendar: Calendar = .current) -> Date? {
-        // `windows(on:)` returns the whole day for an all-day rule, which is wrong here —
-        // nothing actually closes at that midnight.
         guard let rule = target.rule, !rule.isAllDay else { return nil }
         let weekday = weekday(now, calendar: calendar)
         let day = (weekday - 1 + next.daysAhead) % 7 + 1
@@ -323,8 +257,6 @@ enum Policy {
         return date(atMinute: end(of: window, in: rule, on: day), of: openDay, calendar: calendar)
     }
 
-    /// The first window on the nearest day after `weekday` that has one, up to a week out.
-    /// Nil only when the rule never allows anything.
     static func nextOpen(in rule: Rule, afterWeekday weekday: Int) -> NextOpen? {
         guard rule.isEverAllowed else { return nil }
         for ahead in 1...7 {
@@ -354,14 +286,11 @@ enum Policy {
         decision(config: config, now: now, statuses: statuses(config: config, runtime: runtime, now: now, calendar: calendar))
     }
 
-    /// The shields from statuses already decided — the seam the two-zone `decide` folds through,
-    /// so the token arithmetic exists once. A target the statuses somehow miss is shut, not open.
     static func decision(config: Config, now: Date, statuses: [UUID: TargetStatus]) -> Decision {
         var decision = Decision()
         for target in config.targets {
             let status = statuses[target.id] ?? .blockedAllDay
             decision.statuses[target.id] = status
-            // Every door, not just the face — status is per target, so linking costs nothing here.
             for kind in target.kinds {
                 switch kind {
                 case .application(let token):
@@ -371,12 +300,10 @@ enum Policy {
                 case .category(let token):
                     decision.categories.insert(token)
                 case .host(let host):
-                    // No allowed set to put an open one in: the filter is the blocked list itself.
                     if !status.isAllowed { decision.filteredHosts.insert(host) }
                 }
             }
         }
-        // The anchor can hold things that are not targets at all; while anchored they are all shielded.
         if config.anchor.isHolding(at: now) {
             switch config.anchor.scope {
             case .chosen:
@@ -395,10 +322,6 @@ enum Policy {
                     }
                 }
             case .everythingExcept:
-                // Everything goes behind the shield; the allowed sets are replaced outright by
-                // the allowlist minus whatever a rule still shields (so an allowlisted app
-                // outside its window stays shielded). A category can't be excepted from `.all`,
-                // so one on the list here is simply ignored.
                 decision.shieldsEverything = true
                 var apps: Set<ApplicationToken> = []
                 var web: Set<WebDomainToken> = []
@@ -429,15 +352,12 @@ enum Policy {
         decision(config: config, now: now, statuses: statuses(config: config, runtime: runtime, now: now, calendar: calendar))
     }
 
-    /// The shields from statuses already decided — the seam the two-zone `decide` folds through.
-    /// A target the statuses somehow miss is shut, not open.
     static func decision(config: Config, now: Date, statuses: [UUID: TargetStatus]) -> Decision {
         var decision = Decision()
         for target in config.targets {
             let status = statuses[target.id] ?? .blockedAllDay
             decision.statuses[target.id] = status
             guard !status.isAllowed else { continue }
-            // Every door, as on the phone: an imported setup can link a host onto a Mac app.
             for kind in target.kinds {
                 switch kind {
                 case .macApp(let bundleID): decision.blockedApps.insert(bundleID)
@@ -455,8 +375,6 @@ enum Policy {
                     }
                 }
             case .everythingExcept:
-                // The list stays open; everything else is blocked via `blocks(app:)`/`blocks(host:)`,
-                // minus what a rule already blocks (as on the phone).
                 decision.shieldsEverything = true
                 for kind in config.anchor.kinds {
                     switch kind {
@@ -474,7 +392,6 @@ enum Policy {
     }
     #endif
 
-    /// Every target's status at `now`, on one calendar.
     static func statuses(config: Config, runtime: RuntimeState, now: Date, calendar: Calendar = .current) -> [UUID: TargetStatus] {
         Dictionary(uniqueKeysWithValues: config.targets.map { target in
             (target.id, status(of: target, config: config, runtime: runtime, now: now, calendar: calendar))
@@ -519,37 +436,16 @@ enum Policy {
         )
     }
 
-    /// The day a budget is spent on: the held zone's while a move is held. The one place every
-    /// reader of `exhausted`, `warned`, the record and the Mac's ledger gets its key from.
     static func dayKey(_ date: Date, zone: Clock.ZoneReading, calendar: Calendar = .current) -> String {
         dayKey(date, calendar: zone.dayCalendar(like: calendar))
     }
 
-    /// The sooner of the two zones' next edges, since either can change the folded answer.
     static func nextTransition(config: Config, after now: Date, zone: Clock.ZoneReading, calendar: Calendar = .current) -> Date {
         let edge = nextTransition(config: config, after: now, calendar: calendar)
         guard let held = zone.heldCalendar(like: calendar) else { return edge }
         return min(edge, nextTransition(config: config, after: now, calendar: held))
     }
 
-    /// The tighter of a target's two statuses, `a` read in `aCal` and `b` in `bCal`, answered in
-    /// `bCal`'s frame — the device's own, which is what every reader of a minute or a `NextOpen`
-    /// assumes. This function is the whole defence, so the table is written out:
-    ///
-    /// | a \ b            | anchored | blockedAllDay | exhausted(n)      | closed(n)          | open(u)          | unconfigured    |
-    /// |------------------|----------|---------------|-------------------|--------------------|------------------|-----------------|
-    /// | anchored         | anchored | anchored      | anchored          | anchored           | anchored         | anchored        |
-    /// | blockedAllDay    | anchored | blockedAllDay | blockedAllDay     | blockedAllDay      | blockedAllDay    | blockedAllDay   |
-    /// | exhausted(m)     | anchored | blockedAllDay | exhausted(later)  | exhausted(later)   | exhausted(m)     | exhausted(m)    |
-    /// | closed(m)        | anchored | blockedAllDay | exhausted(later)  | closed(later)      | closed(m)        | closed(m)       |
-    /// | open(t)          | anchored | blockedAllDay | exhausted(n)      | closed(n)          | open(earlier)    | open(t)         |
-    /// | unconfigured     | anchored | blockedAllDay | exhausted(n)      | closed(n)          | open(u)          | unconfigured    |
-    ///
-    /// Shielded beats open; between two shut answers the later reopening wins, and a spent budget
-    /// is named over a closed window because the day it was spent on is the held zone's; between
-    /// two open answers the earlier close wins. A nil `nextOpen` means never, which is later than
-    /// any date. Minutes and days from `a` are moved into `b`'s frame by way of the instant they
-    /// name, so a close at 10 PM in the held zone is 11 PM here, not 10.
     static func tighter(_ a: TargetStatus, in aCal: Calendar, _ b: TargetStatus, in bCal: Calendar, now: Date) -> TargetStatus {
         switch (a, b) {
         case (.anchored, _), (_, .anchored):
@@ -585,7 +481,6 @@ enum Policy {
         }
     }
 
-    /// The later reopening, in `bCal`'s frame; nil (never) beats any date.
     private static func later(_ m: NextOpen?, in aCal: Calendar, _ n: NextOpen?, in bCal: Calendar, now: Date) -> NextOpen? {
         guard let m, let n else { return nil }
         let opensA = date(at: m, from: now, calendar: aCal)
@@ -593,8 +488,6 @@ enum Policy {
         return opensA > opensB ? rebase(m, from: aCal, into: bCal, now: now) : n
     }
 
-    /// A minute of `now`'s day (past 1440 for a night) read in `aCal`, as the same instant's
-    /// minute of `now`'s day in `bCal`.
     private static func rebase(minute: Int, from aCal: Calendar, into bCal: Calendar, now: Date) -> Int {
         let instant = date(atMinute: minute, of: now, calendar: aCal)
         return bCal.dateComponents([.minute], from: bCal.startOfDay(for: now), to: instant).minute ?? minute
@@ -608,8 +501,6 @@ enum Policy {
         )
     }
 
-    /// The next instant at which some status can change: a window edge later today, else
-    /// midnight — or a timed anchor's lift, when that comes first.
     static func nextTransition(config: Config, after now: Date, calendar: Calendar = .current) -> Date {
         let minute = minuteOfDay(now, calendar: calendar)
         let weekday = weekday(now, calendar: calendar)
@@ -637,41 +528,27 @@ enum Policy {
     struct Summary: Equatable {
         var openNames: [String] = []
         var openUntil: Date?
-        /// Start of the open window that closes soonest, so the widget's sand can be at the right level.
         var openStart: Date?
-        /// That target has had its 5-minute budget warning.
         var openWarned = false
-        /// Today's budget for that target, in minutes, or nil where there is no real limit.
         var openBudgetMinutes: Int?
         /// When its warning fired, for a countdown to the budget running out — the only budget
         /// deadline iOS ever exposes.
         var openWarnedAt: Date?
-        /// Open with no windows of their own: usable all day, up to the budget. Kept apart from
-        /// `openNames` so they get no closing countdown and no Live Activity.
         var allDayNames: [String] = []
-        /// One of those has had its 5-minute budget warning.
         var allDayWarned = false
         var nextOpenAt: Date?
-        /// When that window closes again, to schedule a Live Activity ahead of it; nil for an
-        /// all-day rule (nothing to close).
         var nextOpenUntil: Date?
         var nextOpenNames: [String] = []
-        /// Budget of the target opening next, for the widget's detail line.
         var nextOpenBudgetMinutes: Int?
-        /// The target opening next is waiting because its budget is spent, not its window.
         var nextOpenIsExhausted = false
         var blockedCount = 0
         var exhaustedCount = 0
         var unconfiguredCount = 0
         var pendingCount = 0
         var isAnchored = false
-        /// What the anchor holds (or, if `anchorsEverything`, how many it lets through).
         var anchoredCount = 0
-        /// Anchor is down over the whole phone (everything but `anchoredCount`); shown instead of a count.
         var anchorsEverything = false
-        /// When a timed anchor lifts by itself; nil for the tag alone, and while it is up.
         var anchorUntil: Date?
-        /// The anchor is up and could be dropped: the widget's button shows only then.
         var canDropAnchor = false
 
         var isEmpty: Bool {
@@ -679,8 +556,6 @@ enum Policy {
                 && unconfiguredCount == 0 && anchoredCount == 0 && !anchorsEverything
         }
 
-        /// The same summary with dates moved onto the device's clock, since the system draws
-        /// widget/Live Activity timers against its own clock.
         func shifted(by drift: TimeInterval) -> Summary {
             guard drift != 0 else { return self }
             var copy = self
@@ -702,7 +577,6 @@ enum Policy {
         )
     }
 
-    /// The summary while a zone move is held, from the folded statuses; see `decide(…zone:)`.
     static func summary(state: SharedState, now: Date, zone: Clock.ZoneReading, calendar: Calendar = .current) -> Summary {
         let config = effectiveConfig(state, now: now)
         return summary(
@@ -725,8 +599,6 @@ enum Policy {
         let weekday = weekday(now, calendar: calendar)
         var soonestOpen: (until: Int, start: Int, warned: Bool, budget: Int?, warnedAt: Date?)?
         var soonest: (date: Date, until: Date?, names: [String], budget: Int?, exhausted: Bool)?
-        // Unnamed targets go to the end of every list, so a widget with limited space shows a
-        // recognisable name.
         var unnamedAllDay: [String] = []
         var unnamedOpen: [String] = []
         var unnamedNext: [String] = []
@@ -772,8 +644,6 @@ enum Policy {
         func consider(_ next: NextOpen, _ target: Target, exhausted: Bool) {
             let date = date(at: next, from: now, calendar: calendar)
             let name = target.displayName
-            // Read on the day it next opens (not today), so a Sunday-closed/Monday-open rule
-            // offers Monday's budget, not today's nothing.
             let budget = target.rule?.limit(on: Policy.weekday(date, calendar: calendar))
             let until = close(of: next, in: target, from: now, calendar: calendar)
             if let current = soonest {
@@ -783,7 +653,6 @@ enum Policy {
                 } else if date != current.date {
                     return
                 } else if let until, current.until.map({ until < $0 }) ?? true {
-                    // Several open together and close apart: the soonest close, as `openUntil` is.
                     soonest?.until = until
                 }
             } else {

@@ -92,7 +92,6 @@ struct AddAppSheet: View {
 }
 
 struct AddSiteSheet: View {
-    /// Returns an error message on failure, or nil on success (dismisses the sheet).
     let onAdd: (String) -> String?
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -159,7 +158,6 @@ struct CompanionSheet: View {
         _chosen = State(initialValue: Set(items.map(\.kind)))
     }
 
-    /// Must match the row's actual rendered height — sheet height is computed from this.
     private let rowHeight: CGFloat = 50
 
     private var addedIsApp: Bool { if case .macApp = added.kind { return true }; return false }
@@ -482,7 +480,6 @@ struct SettingsSheet: View {
     @State private var showImporter = false
     @State private var review: ImportPlan?
     @State private var importError: String?
-    /// Set after the review is dismissed, so the alert shows over Settings, not the review screen.
     @State private var imported: String?
     #if DEBUG || TESTING_TOOLS
     @State private var showTesting = TestingTools.isShown
@@ -516,7 +513,6 @@ struct SettingsSheet: View {
             delayHours = model.state.config.loosenDelayHours
             model.refreshBrowserAccess()
             #if DEBUG || TESTING_TOOLS
-            // Re-synced here since Help (a separate sheet) can toggle this.
             showTesting = TestingTools.isShown
             #endif
             Task { await model.enforcer.webFilter.refresh() }
@@ -898,8 +894,6 @@ struct SettingsSheet: View {
 
     // MARK: Notifications
 
-    /// One switch each. The footnote is the point: muting blocks nothing and unblocks nothing,
-    /// so unlike almost everything else in this app it applies the moment it is clicked.
     @ViewBuilder
     private var notificationsCard: some View {
         SectionLabel(text: "Notifications")
@@ -1008,7 +1002,6 @@ struct SettingsSheet: View {
             case .notInstalled, .failed:
                 CardDivider()
                 CardAction(title: "Install the web filter") { filter.install() }
-            // Handled by the walkthrough below, not here.
             case .awaitingApproval, .disabledInSettings, .filterOff, .filterDenied:
                 EmptyView()
             case .on:
@@ -1061,7 +1054,6 @@ struct SettingsSheet: View {
         .padding(.vertical, 10)
     }
 
-    /// Read-only — no delay, confirmation, or enforcement pass needed.
     private func exportSetup() {
         do {
             let export = ConfigExport.current()
@@ -1075,7 +1067,6 @@ struct SettingsSheet: View {
 }
 
 struct LogView: View {
-    /// Names whichever screen this actually returns to (Diagnostics or Settings).
     var backTitle = "Settings"
     let onBack: () -> Void
     @State private var entries = SharedStore.logEntries()
@@ -1149,7 +1140,6 @@ struct MacDiagnosticsView: View {
                     VStack(spacing: 0) {
                         row("Notifications", model.notificationsGranted == true ? "Allowed" : "Off")
                         CardDivider()
-                        // Widget reads rules through this App Group; if missing, it's silently blank.
                         row(
                             "App Group",
                             SharedStore.isAppGroupAvailable ? "OK" : "Missing",

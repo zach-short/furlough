@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// Which targets the Anchor offers first (already-blocked ones, before Apple's picker) and what
-/// taking one in adds — the engine's job, pinned here.
 @Suite("Anchor candidates")
 struct AnchorCandidatesTests {
     func youtube() -> Target {
@@ -84,7 +82,6 @@ struct AnchorCandidatesTests {
         #expect(anchor.kinds == [tiktok.kind])
     }
 
-    // A target held by only one of its doors reads as off; turning it on closes the other.
     @Test("A target is listed only once every door is on the list")
     func listedMeansEveryDoor() {
         let pair = youtube()
@@ -95,7 +92,6 @@ struct AnchorCandidatesTests {
         #expect(anchor.lists(pair))
     }
 
-    // The list means "held" under .chosen and "spared" under .everythingExcept.
     @Test("What a drop would hold is read the right way round under either scope")
     func willHoldFollowsTheScope() {
         let tiktok = makeTarget("TikTok", rule: .alwaysBlocked)
@@ -109,7 +105,6 @@ struct AnchorCandidatesTests {
         #expect(anchor.willHold(messages))
     }
 
-    // A linked target's halves are one thing: either door shut is the whole of it shut.
     @Test("One held door holds the whole target")
     func oneDoorHoldsTheTarget() {
         let pair = youtube()

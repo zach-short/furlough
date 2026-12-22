@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Duplicated from the phone's GuideCard rather than shared: Shared/UI also compiles into the
-/// iOS widget extension, which lacks these view helpers.
 struct GuideCard<Action: View>: View {
     let guide: HalfGuide
     @ViewBuilder var action: Action

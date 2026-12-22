@@ -1,6 +1,5 @@
 import Foundation
 
-/// String conventions for DeviceActivity activity and event names.
 enum ActivityNaming {
     static let day = "day"
 
@@ -31,8 +30,6 @@ enum ActivityNaming {
 
     static let anchorUntil = "anchor-until"
 
-    /// One repeating activity per distinct minute of day; the monitor checks the weekday
-    /// itself when it fires.
     static func anchorDrop(minute: Int) -> String { "anchor:\(minute)" }
 
     static func anchorLift(minute: Int) -> String { "anchor-lift:\(minute)" }

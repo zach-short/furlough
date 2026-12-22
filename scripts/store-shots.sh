@@ -17,7 +17,7 @@ W=1320; H=2868
 [ -x "$CHROME" ] || { echo "Google Chrome not found at $CHROME" >&2; exit 1; }
 mkdir -p "$OUT"
 
-shoot() { # <name> <width> <height> <query>
+shoot() {
   "$CHROME" --headless --disable-gpu --hide-scrollbars \
     --allow-file-access-from-files --force-device-scale-factor=1 \
     --virtual-time-budget=4000 --window-size="$2,$3" \

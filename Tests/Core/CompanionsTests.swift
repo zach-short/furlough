@@ -66,7 +66,6 @@ struct CompanionsTests {
         #expect(Companions.missingHosts(forAppNamed: "YouTube", knownHosts: ["youtube.com"]).isEmpty)
         #expect(Companions.missingHosts(forAppNamed: "YouTube", knownHosts: ["m.youtube.com"]).isEmpty)
         #expect(Companions.missingHosts(forAppNamed: "ChatGPT", knownHosts: ["chatgpt.com"]) == ["chat.openai.com"])
-        // The other way round is not a match: youtube.com does not cover music.youtube.com.
         #expect(Companions.missingHosts(forAppNamed: "YouTube Music", knownHosts: ["youtube.com"]) == ["music.youtube.com"])
     }
 
@@ -109,8 +108,6 @@ struct CompanionsTests {
         }
     }
 
-    // A shared host is a bug (the second pair becomes unreachable); a *subdomain* of another
-    // pair's host is the one legal overlap, resolved by longest-match above.
     @Test("No host or identifier is claimed by two pairs")
     func nothingIsClaimedTwice() {
         var hosts: [String: String] = [:]
@@ -127,7 +124,6 @@ struct CompanionsTests {
         }
     }
 
-    // An empty-after-normalizing name would match every unlearned app name.
     @Test("Every name survives normalizing, and no pair is listed twice")
     func namesAreRealAndPairsAreDistinct() {
         var seen: [String: String] = [:]

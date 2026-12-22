@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The map from a usage key to the target behind it, kept between visits so the usage page opens
-/// on Apple's icons instead of on letters. See `TokenCache`.
 @Suite("The token cache")
 struct TokenCacheTests {
     let encoder: JSONEncoder = {
@@ -17,7 +15,6 @@ struct TokenCacheTests {
         return decoder
     }()
 
-    // Bytes stand in for the encoded `TargetKind`s the real answer carries.
     let answer: [String: Data] = [
         "com.burbn.instagram": Data("instagram-token".utf8),
         "web:youtube.com": Data("youtube-token".utf8),
@@ -39,14 +36,12 @@ struct TokenCacheTests {
 
     @Test("a fresh answer replaces the cache rather than merging into it")
     func replacesRatherThanMerges() throws {
-        // Instagram deleted since the last visit, and a new app in its place.
         let later: [String: Data] = [
             "com.zhiliaoapp.musically": Data("tiktok-token".utf8),
             "web:youtube.com": Data("youtube-token-2".utf8),
         ]
         let refreshed = try #require(TokenCache.refreshed(with: later, now: when.addingTimeInterval(86_400)))
         #expect(refreshed.entries.keys.sorted() == ["com.zhiliaoapp.musically", "web:youtube.com"])
-        // A deleted app's token must not outlive the answer that stopped listing it.
         #expect(refreshed.entries["com.burbn.instagram"] == nil)
         #expect(refreshed.entries["web:youtube.com"] == Data("youtube-token-2".utf8))
         #expect(refreshed.savedAt == when.addingTimeInterval(86_400))
@@ -55,7 +50,6 @@ struct TokenCacheTests {
     @Test("an empty answer is a failed query, and keeps the cache that is there")
     func emptyAnswerKeepsTheOldCache() throws {
         #expect(TokenCache.refreshed(with: [:], now: when) == nil)
-        // Lets a caller write `if let fresh = ... { save(fresh) }` and keep a good cache otherwise.
         let good = try #require(TokenCache.refreshed(with: answer, now: when))
         let kept = TokenCache.refreshed(with: [:], now: when.addingTimeInterval(60)) ?? good
         #expect(kept == good)
@@ -72,9 +66,7 @@ struct TokenCacheTests {
         #expect(cache.age(at: when.addingTimeInterval(5 * 3600)) == "5 hours")
         #expect(cache.age(at: when.addingTimeInterval(86_400)) == "1 day")
         #expect(cache.age(at: when.addingTimeInterval(9 * 86_400)) == "9 days")
-        // A clock moved backwards is not a cache from the future.
         #expect(cache.age(at: when.addingTimeInterval(-500)) == "under a minute")
-        // Nothing to go on, and it says so rather than answering in millennia.
         #expect(TokenCache(entries: answer).age(at: when) == "an unknown time")
     }
 

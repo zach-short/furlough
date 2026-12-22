@@ -3,8 +3,6 @@ import CoreGraphics
 import Foundation
 import UserNotifications
 
-/// Enforces rules on the Mac, where there is no Screen Time API; re-derives everything from
-/// persisted state once a second.
 @MainActor
 final class Enforcer {
     static let shared = Enforcer()
@@ -13,31 +11,21 @@ final class Enforcer {
     let browsers = Browsers()
     let webFilter = WebFilter()
     var onChange: (() -> Void)?
-    /// No midnight DeviceActivity callback on Mac; the ledger's day-boundary check stands in
-    /// for it. See `MacModel.start()`.
     var onDayRollover: ((SharedState) -> Void)?
 
     private var timer: Timer?
     private var observers: [any NSObjectProtocol] = []
     private var ledger = UsageLedger.load()
-    /// The days before today, kept so the Mac stops throwing away the only measurement of used
-    /// time either half of Furlough has. Filed and pruned at the day boundary below.
     private var history = UsageHistory.load()
     private var lastTick = Date.now
-    /// No DeviceActivity callback on Mac to fire exactly at a drop minute; each tick instead
     /// checks whether a scheduled drop fell between this mark and now, which also catches one
-    /// missed while the Mac was asleep.
     private var lastScheduleCheck = Date.now
     private var grace = QuitGrace()
-    /// Debounces repeated shield flashes from a relaunch loop.
     private var lastShield: [UUID: Date] = [:]
     private var windowWarned: [UUID: Int] = [:]
-    /// Logs once per clock-trust crossing, not every tick.
     private var clockOff = false
     /// The web filter runs on the device's clock; dates handed to it are shifted by this.
     private var drift: TimeInterval = 0
-    /// Settled, or a time zone move still being held; every decision and every day key here
-    /// reads through it. See `Clock.ZoneReading`.
     private var zone: Clock.ZoneReading = .settled
     private(set) var now = Date.now
     private let shield = ShieldPanel()
@@ -53,7 +41,6 @@ final class Enforcer {
                 MainActor.assumeIsolated { self?.tick(reason: "app event") }
             })
         }
-        // React to clock changes immediately (a way to try to buy time); Policy still gates loosening.
         observers.append(NotificationCenter.default.addObserver(
             forName: NSNotification.Name.NSSystemClockDidChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -92,7 +79,6 @@ final class Enforcer {
         return decision
     }
 
-    /// Logs only at each clock-trust transition, not every tick.
     @discardableResult
     private func readClock(_ state: SharedState) -> Date {
         let clock = state.clock()
@@ -116,8 +102,6 @@ final class Enforcer {
         ledger.dayKey == Policy.dayKey(now, zone: zone) ? Int(ledger.seconds[id] ?? 0) : 0
     }
 
-    /// What has been measured, today included — today's seconds are still in the live ledger,
-    /// which is only filed into the history when the day turns over.
     var measured: UsageHistory {
         var combined = history
         combined.record(ledger.seconds, on: ledger.dayKey)
@@ -158,8 +142,6 @@ final class Enforcer {
         }
     }
 
-    /// Applies a schedule's drop, if one fell in the window since the last tick.
-    /// `Policy.scheduledDrop` is idempotent, matching the phone's monitor extension behavior.
     private func checkScheduledDrop(_ state: inout SharedState, now: Date) {
         defer { lastScheduleCheck = now }
         guard let due = state.config.anchor.schedules.nextDrop(after: lastScheduleCheck), due <= now,
@@ -174,12 +156,9 @@ final class Enforcer {
 
     @discardableResult
     private func apply(_ state: inout SharedState, now: Date, elapsed: TimeInterval) -> Decision {
-        // The held zone's day while a zone move is held, so the ledger is not replaced by a
-        // midnight that only the zone setting brought.
         let zone = state.zone(now: now)
         self.zone = zone
         let dayKey = Policy.dayKey(now, zone: zone)
-        // Mac counts a second at a time; the phone batches at its reconciles. See `Record.accumulate`.
         Record.accumulate(&state, now: now, calendar: zone.dayCalendar())
         if ledger.dayKey != dayKey {
             // The day that just ended is the only complete measurement the Mac ever has, so it
@@ -219,7 +198,6 @@ final class Enforcer {
                       seconds >= Double((budget - Furlough.warningMinutes) * 60),
                       !state.runtime.wasWarned(used.id, dayKey: dayKey) {
                 state.runtime.warned[used.id.uuidString] = dayKey
-                // Keep in sync with `warned`; a half-set pair goes unnoticed until much later.
                 state.runtime.warnedAt[used.id.uuidString] = now
                 Record.markWarned(used.id, in: &state, now: now, calendar: zone.dayCalendar())
                 SharedStore.log("5 minutes of budget left: \(used.displayName)")
@@ -232,8 +210,6 @@ final class Enforcer {
             }
         }
 
-        // Overnight rules: `until` falls on the next morning, so this warning only fires
-        // for the morning half.
         let minute = Policy.minuteOfDay(now)
         for target in state.config.targets where target.rule?.isAllDay == false {
             guard case .open(let until) = decision.statuses[target.id], until - minute == Furlough.warningMinutes,
@@ -259,8 +235,6 @@ final class Enforcer {
         return decision
     }
 
-    /// Browsers the tab reader covers already redirect to the shield page; only other apps
-    /// (Firefox, a Dock-saved site, etc.) get this floating card.
     private func noteFiltered(host: String, app: String) {
         let state = SharedStore.load()
         let appName = AppInfo.name(for: app) ?? (app.isEmpty ? "an app" : app)
@@ -287,7 +261,6 @@ final class Enforcer {
         for app in running {
             guard let bundleID = app.bundleIdentifier, bundleID != Bundle.main.bundleIdentifier,
                   decision.blocks(app: bundleID) else { continue }
-            // Skip background/non-Dock apps unless explicitly listed.
             if !decision.blockedApps.contains(bundleID),
                app.activationPolicy != .regular || AppCatalog.excluded.contains(bundleID) {
                 continue
@@ -311,7 +284,6 @@ final class Enforcer {
                     )
                 }
             case .wait:
-                // Inside its grace: the save dialog is the user's to answer.
                 continue
             case .force(let first):
                 app.forceTerminate()
@@ -320,9 +292,7 @@ final class Enforcer {
         }
     }
 
-    /// Sweeps every window of every running browser, not just the front one.
     private func enforceBrowser(decision: Decision, config: Config, runtime: RuntimeState, now: Date) {
-        // `hasHost`, not `kind.isHost`: a website linked to an app's row still needs sweeping.
         guard config.targets.contains(where: \.hasHost) || decision.shieldsEverything else { return }
         for browser in browsers.snapshots() {
             for tab in browser.tabs {
@@ -336,7 +306,6 @@ final class Enforcer {
                     text = ShieldText.text(name: target.displayName, status: status, rule: target.rule)
                     glass = HourglassState.of(target, status: status ?? .blockedAllDay, runtime: runtime, now: now)
                 } else {
-                    // Unknown site: only an all-blocking anchor covers it.
                     guard decision.blocks(host: host) else { continue }
                     text = ShieldText.text(name: host, status: .anchored, rule: nil)
                     glass = .anchored
@@ -362,8 +331,6 @@ enum Front {
     case browser(bundleID: String, kind: Browsers.Kind, url: URL?)
     case nothing
 
-    /// Reads the address bar only when a host rule exists, so app-only setups never trigger
-    /// the Automation permission prompt.
     @MainActor
     static func current(browsers: Browsers, readsAddress: Bool) -> Front {
         guard let app = NSWorkspace.shared.frontmostApplication, let bundleID = app.bundleIdentifier else { return .nothing }
@@ -383,7 +350,6 @@ enum Front {
     }
 }
 
-/// Kept out of `RuntimeState` so the shared model matches iOS, where iOS does the counting.
 struct UsageLedger: Codable {
     var dayKey: String
     var seconds: [UUID: Double] = [:]
@@ -405,9 +371,6 @@ struct UsageLedger: Codable {
     }
 }
 
-/// The store side of `UsageHistory`, beside `UsageLedger`'s and for the same reason: the pure
-/// type in `Shared/Core` knows nothing about defaults. Fourteen days of `[UUID: Double]` for a
-/// couple of dozen targets is a few kilobytes — measured at 2.8 KB for 25 targets × 14 days.
 extension UsageHistory {
     static func load() -> UsageHistory {
         guard let data = SharedStore.defaults.data(forKey: storeKey),
@@ -463,7 +426,6 @@ enum ShieldPage {
         return components.url ?? file
     }
 
-    /// No draining state here: a blocked site is never inside its window.
     static func key(for glass: HourglassState) -> String {
         if glass == .usedUp { return "spent" }
         if glass == .alwaysBlocked { return "blocked" }

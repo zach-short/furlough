@@ -1,14 +1,12 @@
 import FamilyControls
 import SwiftUI
 
-/// Which half a usage suggestion card offers to act on.
 enum UsageOffer {
     case rules
     case anchor
     case both
 }
 
-/// Where one card's answer would land, under `UsageOffer.both`.
 enum UsageDestination: String, CaseIterable, Identifiable {
     case rules, anchor, both
 
@@ -26,43 +24,24 @@ enum UsageDestination: String, CaseIterable, Identifiable {
     var holds: Bool { self != .rules }
 }
 
-/// Where one card stands in this run of the flow. Skips are never persisted — every time the
-/// flow reopens, every app is offered again (Zach's call, 2026-09-08).
 enum UsageCardState: Equatable {
     case offered
     case applied(Applied)
     case skipped
     case failed(String)
 
-    /// What a card did when Apply was pressed: a rule, a place on the anchor's list, or both.
     struct Applied: Equatable {
-        /// The rules row the rule was written on, or nil when nothing but the anchor happened.
         var targetID: UUID?
-        /// The doors the anchor took in, and what Undo takes back off it.
         var heldKinds: [TargetKind] = []
-        /// True only when this flow created the rule fresh — the only case Undo may remove it
-        /// again; see `AppModel.undoFreshTarget`. The anchor's list has no delay and is always
-        /// undoable regardless.
         var fresh = false
-        /// What `AppModel.ApplyOutcome` said, plus the anchor's half where there was one.
         var message: String
-        /// True when the rule loosened and must sit out the delay; the collapsed line names the
-        /// time directly instead of hiding it behind a tap.
         var waiting = false
-        /// Where the answer will land once Screen Time hands over the token, or nil once it has
-        /// been written. The card says Applied either way (Zach's call, 2026-09-14: the press has
-        /// to answer at once, and the Done button is where the double-check waits); `rules` and
-        /// `holds` read the intent, so the folded line and the closing count describe the same
-        /// thing before and after the write. `UsageView.land` finishes it.
         var owed: UsageDestination?
 
         var pending: Bool { owed != nil }
         var rules: Bool { targetID != nil || owed?.writesRule == true }
         var holds: Bool { !heldKinds.isEmpty || owed?.holds == true }
 
-        /// Only a freshly-created rule or an anchor-only change can be undone here; a loosened
-        /// pre-existing rule belongs in the editor instead. A card still owed has written
-        /// nothing, so it is always undoable — `UsageView.undo` just lets the write go.
         var canUndo: Bool { fresh || targetID == nil }
 
         func line(for item: Recommendation) -> String {
@@ -75,7 +54,6 @@ enum UsageCardState: Equatable {
 }
 
 extension UsageCardState.Applied {
-    /// What the model wrote (`AppModel.applyUsage`), as the card keeps it.
     init(_ written: AppModel.UsageApply) {
         self.init(
             targetID: written.targetID,
@@ -148,8 +126,6 @@ struct UsageSuggestionCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Eyebrow(text: "What Furlough would do", color: Ember.amber)
                 RuleDrawing(item: item)
-                    // Dimmed, not hidden — keeps the schedule visible for comparison even when
-                    // leaning toward the Anchor instead.
                     .opacity(landing.writesRule ? 1 : 0.35)
                     .animation(.easeInOut(duration: 0.2), value: landing.writesRule)
             }
@@ -208,8 +184,6 @@ struct UsageSuggestionCard: View {
 
     // MARK: What happens next
 
-    /// Not "Hold it" — nothing goes out of reach until the anchor is actually dropped, so that
-    /// wording would be misleading.
     private var applyTitle: String {
         landing == .anchor ? "Add to the Anchor's list" : "Apply"
     }
@@ -235,7 +209,6 @@ struct UsageSuggestionCard: View {
                     Spacer()
                     if done.canUndo { UsageUndoButton(action: undo) }
                 }
-                // No outcome to quote until the write lands; until then the line says what was asked.
                 Text(done.pending ? done.line(for: item) : done.message)
                     .emberBody(12)
                     .foregroundStyle(Ember.muted)
@@ -255,13 +228,11 @@ struct UsageSuggestionCard: View {
                 ProminentButton(title: "Try again", action: apply)
             }
         case .skipped:
-            // The flow collapses a skipped card to `UsageSkippedLine` instead of drawing this.
             EmptyView()
         }
     }
 }
 
-/// No schedule to draw — the Anchor has no hours or budget, just hold-or-not.
 struct AnchorHolding: View {
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
@@ -281,11 +252,9 @@ struct AnchorHolding: View {
     }
 }
 
-/// Lets a `.both` card choose where its answer lands, with the effect spelled out below it.
 struct UsageDestinationPicker: View {
     @Binding var destination: UsageDestination
 
-    /// Kept short — repeating the schedule here would pad three answers into a wall of text.
     private var effect: String {
         switch destination {
         case .rules: "The hours above, and nothing on the Anchor's list."
@@ -332,8 +301,6 @@ struct UsageDestinationPicker: View {
     }
 }
 
-/// Applying folds the card immediately so cards still waiting to be read aren't pushed down the
-/// page by it.
 struct UsageAppliedLine: View {
     let item: Recommendation
     let entry: UsageEntry
@@ -355,7 +322,6 @@ struct UsageAppliedLine: View {
                     Text(entry.plainName).emberBody(13).foregroundStyle(Ember.cream).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                // Shows which half this landed on without reopening the card.
                 if done.holds { AnchorGlyph(isAnchored: false, size: 20) }
                 UsageAppliedMark(size: 12)
             }
@@ -373,22 +339,17 @@ struct UsageAppliedLine: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .contentShape(Rectangle())
-        // Anywhere the three buttons are not. They are inside this, and a button takes its own
-        // tap first, so Undo and Edit rule still do their own thing; the rest of the line opens
-        // the card, the way the skipped line reopens from anywhere on it.
         .onTapGesture(perform: expand)
         .emberCard()
     }
 }
 
-/// Reopening returns the card to `.offered` — skip state is never stored.
 struct UsageSkippedLine: View {
     let item: Recommendation
     let entry: UsageEntry
     var offer: UsageOffer = .rules
     let reopen: () -> Void
 
-    /// Under `.both`, shows the schedule since the destination was never chosen.
     private var passedOn: String {
         offer == .anchor ? "Not on the Anchor's list." : item.consequence()
     }
@@ -421,15 +382,11 @@ struct UsageSkippedLine: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .contentShape(Rectangle())
-        // Anywhere at all: there is no other button on this line to take a tap first.
         .onTapGesture(perform: reopen)
         .emberCard()
     }
 }
 
-/// Shared by folded and open cards so "Applied" can't drift between the two. Says Applied
-/// even while the write is still owed to Screen Time (`UsageCardState.Applied.owed`): the
-/// press answers at once, and a write that never lands is taken back with the toast instead.
 struct UsageAppliedMark: View {
     var size: CGFloat = 13
 
@@ -443,16 +400,11 @@ struct UsageAppliedMark: View {
     }
 }
 
-/// The onboarding step's Done button. While the last applies are still being confirmed with
-/// Screen Time it becomes the wait itself — a running hourglass and a line that changes every
-/// couple of seconds — so a slow answer reads as work going on rather than a hang. The lines
-/// are deliberately silly (Zach's call, 2026-09-14); the hourglass is the honest part.
 struct UsageFinishButton: View {
     let title: String
     let finishing: Bool
     let action: () -> Void
 
-    /// Read in order from the first, so the wait always opens on the same line.
     static let quips = [
         "Accessing the mainframe…",
         "Asking Screen Time nicely…",
@@ -480,16 +432,10 @@ struct UsageFinishButton: View {
         }
         .emberGlassButton(prominent: true, tint: Ember.ember)
         .controlSize(.large)
-        // Not `.disabled` while working: that dims the glass, and a dimmed "Accessing the
-        // mainframe…" reads as stuck rather than busy. `UsageView.finish` ignores a second press.
         .animation(.easeInOut(duration: 0.2), value: finishing)
     }
 }
 
-/// Under the working Done button once Screen Time has kept it waiting a couple of seconds:
-/// the two ways out. Cancel is a real cancel — every press still owed is dropped and its card
-/// goes back on offer, nothing written (Zach, 2026-09-14: a cancel that still goes through is
-/// worse than none). Finishing in the background leaves now and lets the model land the rest.
 struct UsageFinishEscape: View {
     let cancel: () -> Void
     let background: () -> Void
@@ -502,7 +448,6 @@ struct UsageFinishEscape: View {
     }
 }
 
-/// Its own view so `started` is set the moment the wait begins, not when the button first drew.
 private struct UsageFinishingLabel: View {
     @State private var started = Date.now
 
@@ -524,8 +469,6 @@ private struct UsageFinishingLabel: View {
     }
 }
 
-/// Screen Time confirms writes asynchronously; this names the apps whose write didn't land
-/// (rather than a bare count) and lets them be retried.
 struct UsageTroubleToast: View {
     let names: [String]
     let retry: () -> Void
@@ -614,8 +557,6 @@ struct UsageFoldButton: View {
     }
 }
 
-/// Sized like `TokenTile` so a real icon can later replace it without shifting the row. The
-/// dashed-square fallback should never actually render — see `UsageEntry.isNamed`.
 struct MonogramTile: View {
     let entry: UsageEntry
     var size: CGFloat = 34

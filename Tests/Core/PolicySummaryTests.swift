@@ -3,7 +3,6 @@ import Testing
 
 @Suite("Policy.summary")
 struct SummaryTests {
-    /// Tuesday 8 September 2026 at 12:30.
     let now = at(8, 12, 30)
 
     func summary(_ state: SharedState) -> Policy.Summary {

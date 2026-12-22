@@ -23,9 +23,6 @@ settings:
     # Editing this line alone changes nothing; edit the repeats. They are what App Store
     # Connect reads, and "1,2" is what makes it demand a 13-inch iPad screenshot set.
     TARGETED_DEVICE_FAMILY: "1"
-    # MAJOR.MINOR.PATCH, always three components, and never bumped without an entry for the
-    # new number in release-notes.json — scripts/archive.sh refuses to cut a build otherwise.
-    # What forces a major, a minor or a patch is README's Versioning section.
     MARKETING_VERSION: "1.3.1"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -46,8 +43,6 @@ targets:
       - path: Shared/Usage
       - path: Shared/PrivacyInfo.xcprivacy
         buildPhase: resources
-      # What changed in each version. One copy at the root of the repo, bundled here and
-      # imported by the site, so the app and furloughapp.com cannot disagree about a release.
       - path: release-notes.json
         buildPhase: resources
     entitlements:
@@ -151,9 +146,6 @@ targets:
     sources:
       - path: FurloughShield
       - path: Shared/Core
-      # The shield draws the real hourglass (see ShieldExtension.still), so it needs the
-      # drawing, the anchor it lays across the neck when the glass is stopped, and the colours
-      # it fills with — not the rest of Shared/UI.
       - path: Shared/UI/AnchorMark.swift
       - path: Shared/UI/Hourglass.swift
       - path: Shared/UI/HourglassGeometry.swift
@@ -202,8 +194,6 @@ targets:
       - path: Shared/Core
       - path: Shared/LiveActivity
       - path: Shared/UI
-      # The Drop Anchor intent runs here for the Control Center control and the widget
-      # button, and in the app for Spotlight and Shortcuts: one file, both targets.
       - path: Shared/Intents/DropAnchorIntent.swift
       - path: Furlough/Fonts
         buildPhase: resources
@@ -282,8 +272,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         EXAppExtensionAttributes:
           EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
-        # The folder above is copied as a folder, so the fonts sit under Fonts/ in the bundle,
-        # unlike the phone app, which takes the Furlough folder file by file.
         UIAppFonts:
           - Fonts/BricolageGrotesque_72pt-Bold.ttf
           - Fonts/BricolageGrotesque_48pt-SemiBold.ttf
@@ -309,14 +297,8 @@ targets:
       - path: Shared/Core
         excludes:
           - ShieldReconciler.swift
-      # The Mac's force-quit grace is pure and decides whether an app is killed under a save
-      # dialog, so it is tested here rather than left to the device pass. The name migration
-      # is here for the same reason: it edits state Zach already has.
       - path: FurloughMac/Model/QuitGrace.swift
       - path: FurloughMac/Model/MacNames.swift
-      # The sentence the App Intents answer with. Pure, and listed on its own: the intents
-      # beside it need an app to run in, and AppIntents metadata has no business in a test
-      # bundle.
       - path: Shared/Intents/StatusSpeech.swift
     settings:
       base:
@@ -326,9 +308,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         SWIFT_EMIT_LOC_STRINGS: NO
 
-  # The Mac. No Screen Time API here (FamilyControls, ManagedSettings and DeviceActivity are
-  # unavailable on macOS and Mac Catalyst), so this target shares the rules engine and the look
-  # and enforces on its own: see FurloughMac/Model/Enforcer.swift.
   FurloughMac:
     type: application
     platform: macOS
@@ -343,8 +322,6 @@ targets:
       - path: Furlough/Fonts
         type: folder
         buildPhase: resources
-      # What changed in each version. One copy at the root of the repo, bundled here and
-      # imported by the site, so the app and furloughapp.com cannot disagree about a release.
       - path: release-notes.json
         buildPhase: resources
       # The watchdog agent. SMAppService.agent looks for it at this exact path inside the
@@ -354,7 +331,6 @@ targets:
           copyFiles:
             destination: wrapper
             subpath: Contents/Library/LaunchAgents
-      # What the app and the web filter say to each other over XPC: one file, compiled into both.
       - path: FurloughMacFilter/FilterXPC.swift
     entitlements:
       path: FurloughMac/FurloughMac.entitlements
@@ -441,8 +417,6 @@ targets:
         # Settings > Login Items & Extensions to approve. The string itself is never shown for
         # a network extension — Apple's own engineers say so — but its absence is fatal.
         NSSystemExtensionUsageDescription: Furlough's web filter refuses connections to a website outside its windows from every app on this Mac, including browsers it cannot read.
-        # What NEProvider.startSystemExtensionMode reads: the Mach service the extension
-        # listens on for the app, and the provider class for the content-filter extension point.
         NetworkExtension:
           NEMachServiceName: X9V4L6HR2R.com.zachshort.furlough.filter
           NEProviderClasses:

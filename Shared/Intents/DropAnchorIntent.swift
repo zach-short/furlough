@@ -19,12 +19,6 @@ struct DropAnchorIntent: AppIntent {
     )
     static let openAppWhenRun = false
 
-    /// The one thing the screen could say that an automation could not: when the anchor lifts.
-    /// A time of day rather than a date, because "until 7 AM" in a nightly automation has to
-    /// mean tomorrow's 7 AM, and a date is the sharp edge that gets that wrong at 11 PM. Left
-    /// empty — as the control, the widget button and the bare phrase leave it — only the tag
-    /// lifts it. It can never shorten a hold that exists: `Policy.drop` refuses outright while
-    /// the anchor is already down.
     @Parameter(
         title: "Lifts at",
         description: "A time of day. The anchor lifts at the next one — a time already gone today means tomorrow. Leave it empty and only your tag lifts it.",
@@ -34,7 +28,6 @@ struct DropAnchorIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let answer: String
-        // Resolved the way the Anchor screen resolves its own "Lifts at", on Furlough's clock.
         let until = liftsAt.map { Policy.liftDate(atMinute: Policy.minuteOfDay($0), from: SharedStore.load().now) }
         let outcome = AnchorDrop.drop(until: until, reason: "intent")
         switch outcome {
@@ -52,7 +45,6 @@ struct DropAnchorIntent: AppIntent {
         // costs nothing — the next time Furlough is opened, `enforce` starts it.
         if case .anchored = outcome { LiveActivityManager.sync(state: SharedStore.load()) }
         WidgetCenter.shared.reloadAllTimelines()
-        // Without this the control keeps showing "Drop Anchor" after it's already dropped.
         ControlCenter.shared.reloadControls(ofKind: Furlough.anchorControlKind)
         return .result(dialog: "\(answer)")
     }

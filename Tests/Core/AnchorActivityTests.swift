@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// What the Anchor's Live Activity should be showing, and the words it shares with the widget.
-/// Fixed calendar: the 8th is a Tuesday, the 12th a Saturday.
 @Suite("Anchor activity: what the Lock Screen should say")
 struct AnchorActivityTests {
     func paired(_ kinds: [TargetKind], scope: AnchorProfile.Scope = .chosen) -> AnchorProfile {
@@ -69,7 +67,6 @@ struct AnchorActivityTests {
     func promisesTheNextDrop() {
         var config = makeConfig([])
         config.anchor = paired([.host("tiktok.com")])
-        // 10 PM every day, lifting at 6 AM the next morning.
         config.anchor.schedules = [AnchorSchedule(minuteOfDay: 22 * 60, liftMinuteOfDay: 6 * 60)]
         let plan = Policy.anchorActivity(config: config, now: at(8, 12, 0), calendar: cal)
         #expect(plan?.startsAt == at(8, 22, 0))
@@ -109,7 +106,6 @@ struct AnchorActivityTests {
         var anchor = AnchorProfile(kinds: [.host("tiktok.com")])
         anchor.schedules = [AnchorSchedule(minuteOfDay: 22 * 60)]
         config.anchor = anchor
-        // The same two conditions `scheduledDrop` checks.
         #expect(Policy.anchorActivity(config: config, now: at(8, 12, 0), calendar: cal) == nil)
         config.anchor.tags = [PairedTag(id: Data([1]), name: "Home")]
         #expect(Policy.anchorActivity(config: config, now: at(8, 12, 0), calendar: cal) != nil)

@@ -1,19 +1,13 @@
 import CoreNFC
 import Foundation
 
-/// Reads one NFC tag's hardware identifier as a single async call, on top of CoreNFC's
-/// delegate API. Nothing is written to the tag; any NTAG sticker or existing Brick device works.
 final class TagScanner: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     enum ScanError: LocalizedError, Equatable {
         case unavailable
         case cancelled
-        /// Core NFC holds a session open for about a minute before ending it on its own. Kept
-        /// distinct from `cancelled` only so neither is treated as a real failure.
         case timedOut
         case failed(String)
 
-        /// Neither an answer nor a fault — a scan armed unprompted often ends this way and has
-        /// nothing to report.
         var isQuiet: Bool { self == .cancelled || self == .timedOut }
 
         var errorDescription: String? {
@@ -53,20 +47,16 @@ final class TagScanner: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendab
         }
     }
 
-    /// Ends a scan in flight, as a cancellation. Does nothing when idle.
     func cancel() {
         let running = lock.withLock { () -> NFCTagReaderSession? in
             let current = session
             session = nil
             return current
         }
-        // Invalidating calls back into the delegate, but `finish` (below) only resumes once,
-        // and this is that once.
         running?.invalidate()
         finish(.failure(ScanError.cancelled))
     }
 
-    /// Resumes the waiting call exactly once; later delegate callbacks are ignored.
     private func finish(_ result: Result<Data, any Error>) {
         let pending = lock.withLock { () -> CheckedContinuation<Data, any Error>? in
             let current = continuation
@@ -85,8 +75,6 @@ final class TagScanner: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendab
         switch (error as? NFCReaderError)?.code {
         case .readerSessionInvalidationErrorUserCanceled:
             finish(.failure(ScanError.cancelled))
-        // Timeout, or the app backgrounding (which iOS also ends the session for). Neither
-        // needs an alert — the screen that armed the reader is still there to arm it again.
         case .readerSessionInvalidationErrorSessionTimeout,
              .readerSessionInvalidationErrorSessionTerminatedUnexpectedly:
             finish(.failure(ScanError.timedOut))

@@ -36,13 +36,8 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "design" / "store" / "raw"
 
-# The status bar and the Dynamic Island both sit inside the top 8% of an iPhone 17 Pro
-# capture (1206x2622): the island ends near y=140, the first app chrome — Home's gear
-# pill — starts near y=198. Search between them for a row of pure background.
 SEARCH_TOP = 0.055
 SEARCH_BOTTOM = 0.072
-# A glyph is much brighter than any wall Furlough draws; the lit end of the ember glow
-# tops out around 40.
 GLYPH = 70
 
 
@@ -52,11 +47,8 @@ def source_row(im: Image.Image) -> int:
     lo, hi = int(h * SEARCH_TOP), int(h * SEARCH_BOTTOM)
     px = im.load()
     for y in range(lo, hi):
-        # The clock sits left, the battery right; the island spans the middle. Sample
-        # the whole row rather than guessing where each lives.
         if max(max(px[x, y][:3]) for x in range(0, w, 4)) < GLYPH:
             return y
-    # Nothing clean in the band: fall back to its bottom rather than guess wrong.
     return hi
 
 

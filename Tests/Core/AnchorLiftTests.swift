@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The lift a Shortcut names as a time of day, resolved the way the Anchor screen resolves its
-/// own "Lifts at": the next such time that the monitor can still wake for.
 @Suite("Anchor lift from a time of day")
 struct AnchorLiftTests {
     let sevenAM = 7 * 60
@@ -30,8 +28,6 @@ struct AnchorLiftTests {
         #expect(Policy.liftDate(atMinute: 0, from: at(8, 0, 10), calendar: cal) == at(9, 0, 0))
     }
 
-    // The resolved date always clears the minimum, so the refusal is reachable only by a caller
-    // that hands `Policy.drop` a raw date — which is what the screen and the intent never do.
     @Test("a resolved lift is never refused as too soon, and a raw one under the minimum is")
     func refusal() {
         let tiktok = makeTarget("TikTok", rule: nil)

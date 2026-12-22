@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The first week and the undo window let a beginner make a mistake without paying a day for
-/// it — and neither is a way out.
 @Suite struct ForgivenessTests {
 
     // MARK: The first week
@@ -15,7 +13,6 @@ import Testing
         #expect(config.trialEndsAt == at(15))
     }
 
-    // Toggling Screen Time access is the documented way out; it must not also grant a fresh week.
     @Test func trialIsNeverGrantedTwice() {
         var config = makeConfig([])
         Forgiveness.startTrial(&config, now: at(8))
@@ -48,14 +45,12 @@ import Testing
         Forgiveness.startTrial(&config, now: at(8))
         #expect(config.delayHours(for: config.targets[0]) == 1)
         #expect(config.delayHours(for: config.targets[1]) == 1)
-        // What it costs after the week ends is answerable while the week still runs.
         #expect(config.fullDelayHours(for: config.targets[1]) == 96)
 
         Forgiveness.expire(&config, now: at(15))
         #expect(config.delayHours(for: config.targets[1]) == 96)
     }
 
-    /// A cap, never a floor. Someone whose base delay is already an hour gets the same hour.
     @Test func theCapNeverLengthensADelay() {
         var config = makeConfig([makeTarget("Messages", rule: Rule())], delayHours: 1)
         config.targets[0].utilityLevel = .essential
@@ -68,7 +63,6 @@ import Testing
         var config = makeConfig([])
         Forgiveness.startTrial(&config, now: at(8))
         #expect(Forgiveness.trialDaysLeft(config, at: at(8)) == 7)
-        // Most of the last day gone is still "1 day left", never "0".
         #expect(Forgiveness.trialDaysLeft(config, at: at(14, 18)) == 1)
         #expect(Forgiveness.trialDaysLeft(config, at: at(15)) == nil)
         #expect(Forgiveness.trialDaysLeft(makeConfig([]), at: at(8)) == nil)
@@ -96,7 +90,6 @@ import Testing
         #expect(state.config.targets[0].undo == nil)
     }
 
-    // A first rule replaces nothing, so undoing it means having none again.
     @Test func revertingAFirstRuleLeavesTheTargetUnconfigured() {
         let id = UUID()
         var target = makeTarget("Messenger", rule: nil, id: id)
@@ -119,7 +112,6 @@ import Testing
         #expect(state.config.targets[0].rule?.dailyBudgetMinutes == 5)
     }
 
-    // Reverting drops this target's now-meaningless queued change but leaves others alone.
     @Test func revertingDropsThisTargetsQueuedRuleOnly() {
         let mine = UUID(), other = UUID()
         var target = makeTarget("YouTube", rule: Rule(), id: mine)
@@ -140,7 +132,6 @@ import Testing
         #expect(state.pending.contains { $0.kind == .removeTarget(targetID: mine) })
     }
 
-    // Undo restores what was previously in force: one step back, never all the way to unrestricted.
     @Test func undoIsOneStepBackAndNeverReachesUnrestricted() {
         let id = UUID()
         let first = Rule(windows: [window(540, 1020)], dailyBudgetMinutes: 60)
@@ -148,7 +139,6 @@ import Testing
 
         Forgiveness.record(previous: nil, on: &target, at: at(8, 9))
         target.rule = first
-        // Twenty minutes later, tighter again: the note is replaced, not stacked on.
         Forgiveness.record(previous: target.rule, on: &target, at: at(8, 9, 20))
         target.rule = Rule(windows: [window(540, 600)], dailyBudgetMinutes: 10)
         var state = makeState([target])
@@ -188,13 +178,11 @@ import Testing
         Forgiveness.startTrial(&state.config, now: at(8))
         #expect(Policy.effectiveConfig(state, now: at(10)).delayHours(for: state.config.targets[0]) == 1)
         #expect(Policy.effectiveConfig(state, now: at(20)).delayHours(for: state.config.targets[0]) == 96)
-        // On a copy: the stored state is not quietly aged by drawing a timeline.
         #expect(state.config.isInTrial)
     }
 
     // MARK: What is already on the phone
 
-    // A week is granted at the moment access is given; an upgrade from old state is not that.
     @Test func stateWrittenBeforeTheTrialGetsNone() throws {
         let json = """
         {"targets":[],"loosenDelayHours":24,"schemaVersion":1}
@@ -206,7 +194,6 @@ import Testing
         #expect(config.delayHours(for: nil) == 24)
     }
 
-    // No key written means state from before this feature existed is the same bytes.
     @Test func aTargetWithNothingToUndoWritesNoKeyForIt() throws {
         let target = makeTarget("YouTube", rule: Rule())
         let json = String(data: try JSONEncoder().encode(target), encoding: .utf8) ?? ""

@@ -1,35 +1,19 @@
 import Foundation
 
-/// One thing a linked device added, as others receive it: its name and every identifier/host it
-/// goes by. Never a token — those mean nothing off the phone that minted them — so a receiver
-/// blocks whatever it can find under the name instead.
 struct SharedAddition: Codable, Equatable, Identifiable, Sendable {
-    /// The sender's target id, so a later write about the same thing replaces rather than
-    /// duplicates in the ring.
     var id: UUID
-    /// One higher on every write from the sending device. What the receiver's watermark counts.
     var sequence: Int
-    /// What to call it: "YouTube", or the host when nothing better is known.
     var title: String
-    /// Whether the sender's face was an app. A phone can't add the app itself and says so; a Mac looks for it.
     var isApp: Bool
-    /// Lowercased bundle identifiers it is known by, on either platform.
     var bundleIDs: [String]
-    /// The hosts the sender actually blocks for it.
     var hosts: [String]
-    /// The sender's rule, if any — applied only where the receiver has none; never overwrites your own.
     var rule: Rule?
-    /// Where it was added: the rules, or the anchor's list.
     var half: Half
     var origin: String
     var platform: AnchorRecord.Platform
     var addedAt: Date
 }
 
-/// What crosses when a linked device adds something. Each device publishes to its own ring
-/// under `furlough.adds.<id>`; every other device keeps a per-source watermark, so there's
-/// nothing shared to fight over and a device off for a week just reads and catches up.
-/// Everything that decides is pure; only the iCloud read/write at the bottom touches state.
 enum SharedAdditions {
     /// How many of a device's additions the ring keeps. Enough to cover a week away; small
     /// enough that the whole store stays far under iCloud's megabyte.
@@ -37,10 +21,6 @@ enum SharedAdditions {
 
     // MARK: Saying what was added
 
-    /// What `target` can say about itself off this device, or nil when it cannot be named yet.
-    /// A typed host or Mac app names itself immediately; a picked app/site on the phone waits
-    /// for the shield or Screen Time to teach its name (`Target.systemName`), so the addition
-    /// may lag the add by hours. A category can't travel at all.
     static func describe(
         _ target: Target,
         half: Half,
@@ -87,7 +67,6 @@ enum SharedAdditions {
             title = isApp ? pair.title : title
             bundleIDs = unique(bundleIDs + pair.bundleIDs)
         }
-        // A site whose app the sender also holds is still one thing; the halves are one row.
         hosts = unique(hosts)
         return SharedAddition(
             id: target.id,
@@ -104,12 +83,6 @@ enum SharedAdditions {
         )
     }
 
-    /// The anchor's half of `describe`: a kind covered by a rules row is described as that row
-    /// (bringing its other doors and rule); a kind held by the anchor alone is described as
-    /// itself, with an id derived from its name (`anchorID`) since it has no target id — so
-    /// adding a rule to something already anchored changes the ring entry's id, which the
-    /// receiver correctly treats as news. `name` is whatever this device has learned the kind
-    /// is called; nil for a picked app/site with no name yet, which simply waits.
     static func describe(
         anchorKind kind: TargetKind,
         name: String?,
@@ -129,9 +102,6 @@ enum SharedAdditions {
         return addition
     }
 
-    /// Everything on the anchor's list this device can describe and hasn't settled, in list
-    /// order. `settled` is normalized names already sent or declined — keyed by name, since two
-    /// listed things sharing a name are one question asked once.
     static func anchorList(
         in config: Config,
         names: () -> [TargetKind: String],
@@ -140,11 +110,7 @@ enum SharedAdditions {
         platform: AnchorRecord.Platform,
         now: Date
     ) -> [SharedAddition] {
-        // Under everything-except the list is what stays *open*, so sending it would tell the
-        // other devices to block exactly what this one keeps reachable.
         guard !config.anchor.anchorsEverything, !config.anchor.kinds.isEmpty else { return [] }
-        // Computed once, only if needed — on the Mac this walks the Applications folder, and
-        // this runs on every settle.
         var learned: [TargetKind: String]?
         var offers: [SharedAddition] = []
         var seen = settled
@@ -189,14 +155,11 @@ enum SharedAdditions {
         (0..<8).map { UInt8(truncatingIfNeeded: value >> (56 - $0 * 8)) }
     }
 
-    /// In first-seen order, each once.
     static func unique(_ items: [String]) -> [String] {
         var seen = Set<String>()
         return items.filter { seen.insert($0).inserted }
     }
 
-    /// The ring with `addition` in it: replacing an entry about the same thing, or appended,
-    /// and the oldest dropped past `ringSize`.
     static func appended(_ ring: [SharedAddition], _ addition: SharedAddition) -> [SharedAddition] {
         var ring = ring.filter { $0.id != addition.id }
         ring.append(addition)
@@ -206,8 +169,6 @@ enum SharedAdditions {
 
     // MARK: Hearing what was added
 
-    /// Additions this device hasn't dealt with, from linked devices, oldest first — each
-    /// source's ring read past its watermark.
     static func unseen(
         rings: [String: [SharedAddition]],
         watermarks: [String: Int],
@@ -223,31 +184,16 @@ enum SharedAdditions {
             .sorted { $0.addedAt < $1.addedAt }
     }
 
-    /// What landing an addition here would do. Nothing is written; the caller looks, and under
-    /// Ask a person does.
     struct Landing: Equatable, Sendable {
         var addition: SharedAddition
-        /// A row already covering one of its doors, to link the rest into.
         var existing: UUID?
-        /// The app this device can add — a bundle identifier installed on this Mac; never set on a phone.
         var appBundleID: String?
         var appName: String?
-        /// The hosts to add, the sender's and the companion table's, minus what is already here.
         var hosts: [String]
-        /// A phone receiving an app: the site half lands and the app half is a nudge to the
-        /// picker, since nothing here can add it.
         var appNeedsPicker: Bool
-        /// The rule to give the row, where it has none.
         var rule: Rule?
-        /// Whether landing this would add to *this* device's anchor list — addition was made to
-        /// the anchor's half, and this anchor can take one (not down, not everything-except).
-        /// Its own field because it's the only thing to do when nothing new needs blocking: a
-        /// Mac that already has a YouTube rule still needs to hear "anchor it here too."
         var anchors: Bool
 
-        /// A phone hearing an app was anchored elsewhere: nothing to block by name, but still
-        /// owed — Screen Time's tables may match it to a token, and otherwise the offer is how
-        /// a person learns the picker is the way in. Dropping it would let the arrival go missing.
         var owesAnchoredApp: Bool { appNeedsPicker && addition.half == .anchor }
 
         /// True when everything it names is already here, there is no rule to give, the
@@ -256,7 +202,6 @@ enum SharedAdditions {
             appBundleID == nil && hosts.isEmpty && rule == nil && !anchors && !owesAnchoredApp
         }
 
-        /// What would happen, in a sentence, for the offer under Ask.
         func summary(from device: String) -> String {
             let act = addition.half == .anchor ? "anchored" : "added"
             var parts: [String] = []
@@ -270,8 +215,6 @@ enum SharedAdditions {
             }
             let ruled = rule == nil ? "" : " It brings \(LinkedDevice.defaultName(for: addition.platform) == "Mac" ? "your Mac's" : "your \(LinkedDevice.defaultName(for: addition.platform))'s") rule for it."
             guard !parts.isEmpty else {
-                // Nothing new to block — the anchor is the whole offer, the only case reaching
-                // here with anything to do.
                 let held = anchors ? " Hold it here too?" : ""
                 return "\(device) \(act) \(addition.title).\(held)\(ruled)\(picker)"
             }
@@ -281,9 +224,6 @@ enum SharedAdditions {
         }
     }
 
-    /// What `addition` would do in `config`. `installed` is this Mac's bundle-id-to-name map
-    /// (empty on a phone). `companion` governs the app's own site: Always adds the table's
-    /// hosts alongside the sender's, Ask nudges afterward, Never takes only what the sender blocks.
     static func landing(
         for addition: SharedAddition,
         in config: Config,
@@ -291,8 +231,6 @@ enum SharedAdditions {
         companion: LinkChoice,
         now: Date
     ) -> Landing {
-        // Match by host first (exact on both platforms), then bundle identifier on the Mac,
-        // then learned name on the phone.
         var existing: Target? = addition.hosts.lazy.compactMap { config.target(host: $0) }.first
         #if os(macOS)
         if existing == nil {
@@ -321,7 +259,6 @@ enum SharedAdditions {
         var appNeedsPicker = false
         if addition.isApp, !(existing?.coversApp ?? false) {
             #if os(macOS)
-            // Installed here and not yet a row: the Mac keeps an app as a row of its own.
             if let found = addition.bundleIDs.first(where: { id in
                 installed[id] != nil && !config.targets.contains { target in
                     target.kinds.contains { kind in
@@ -346,9 +283,6 @@ enum SharedAdditions {
 
         let rule = (existing?.rule == nil) ? addition.rule : nil
 
-        // Anchors it if it was added to the anchor's half and this anchor can take one —
-        // new-to-block is always worth holding; an existing row is worth it only if the anchor
-        // doesn't already hold every door of it.
         var anchors = false
         if addition.half == .anchor, !config.anchor.isHolding(at: now), !config.anchor.anchorsEverything {
             let arriving = appBundleID != nil || !hosts.isEmpty
@@ -366,12 +300,6 @@ enum SharedAdditions {
         )
     }
 
-    /// Lands it: the rows touched, in order; empty if nothing to do. Always a tightening, so it
-    /// lands at once, and any rule it brings gets the undo window like a hand-saved rule would.
-    ///
-    /// Platform shapes differ deliberately: the phone joins hosts into one row with the app
-    /// (as it's held app+site since 2026-09-08); the Mac has never shown a linked half, so each
-    /// host and the app are separate rows there, as its companion sheet already adds them.
     @discardableResult
     static func land(_ landing: Landing, in config: inout Config, now: Date) -> [UUID] {
         guard !landing.isNothing else { return [] }
@@ -421,8 +349,6 @@ enum SharedAdditions {
         }
         #endif
 
-        // Re-checked rather than trusted from `landing.anchors`: under Ask, time may pass
-        // between the offer and the answer, and the anchor may have dropped meanwhile.
         if landing.anchors, !config.anchor.isHolding(at: now), !config.anchor.anchorsEverything {
             config.anchor.add(touched.compactMap { config.target(id: $0) })
         }
@@ -433,8 +359,6 @@ enum SharedAdditions {
 // MARK: - iCloud
 
 extension SharedAdditions {
-    /// Writes `addition` into this device's ring, replacing an earlier write about the same
-    /// thing. Refreshes the device's entry too, so `lastSeen` is honest.
     static func publish(_ addition: SharedAddition, now: Date) {
         let key = DeviceLink.addsKey(AnchorSync.deviceID)
         let ring: [SharedAddition] = AnchorCloud.read(key: key) ?? []
@@ -443,7 +367,6 @@ extension SharedAdditions {
         SharedStore.log("link: published \(addition.title) (\(addition.half.rawValue), sequence \(addition.sequence))")
     }
 
-    /// Every ring in the store but this device's, by source.
     static func rings() -> [String: [SharedAddition]] {
         var rings: [String: [SharedAddition]] = [:]
         for key in AnchorCloud.keys(withPrefix: DeviceLink.addsPrefix) {
@@ -454,7 +377,6 @@ extension SharedAdditions {
         return rings
     }
 
-    /// What is waiting for this device, oldest first. Nothing when this device is off the link.
     static func pending() -> [SharedAddition] {
         guard DeviceLink.isEnrolled else { return [] }
         return unseen(
@@ -466,14 +388,12 @@ extension SharedAdditions {
         )
     }
 
-    /// Done with `addition`, landed or not: the watermark moves past it.
     static func markSeen(_ addition: SharedAddition) {
         var marks = DeviceLink.watermarks
         marks[addition.origin] = max(marks[addition.origin] ?? 0, addition.sequence)
         DeviceLink.watermarks = marks
     }
 
-    /// Declined under Ask: not asked again, and the watermark moves past it.
     static func decline(_ addition: SharedAddition) {
         DeviceLink.declined = DeviceLink.declined.union([addition.id.uuidString])
         markSeen(addition)

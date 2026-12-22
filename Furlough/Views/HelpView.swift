@@ -1,6 +1,5 @@
 import SwiftUI
 
-// Topic pages themselves live in HelpTopics.swift.
 struct HelpView: View {
     var body: some View {
         NavigationStack {
@@ -128,8 +127,6 @@ struct HelpView: View {
         .emberCard()
     }
 
-    // Falls back to a plain sentence when release-notes.json has no entry for this build
-    // (e.g. a Debug build mid-version) rather than claiming it's a release.
     private var whatsNewDetail: String {
         guard let current = ReleaseNotes.current() else { return "What changed, version by version" }
         return "\(current.version) · \(current.headline)"
@@ -138,7 +135,6 @@ struct HelpView: View {
 
 // MARK: - The pieces the pages are built from
 
-// Proportions must match `TokenTile` so a help row reads as the same list as an app row.
 struct HelpTile: View {
     let symbol: String
     var size: CGFloat = 34
@@ -278,7 +274,6 @@ struct HelpPoints: View {
     }
 }
 
-// Numeral style must match `AddWebsiteGuideView`'s so numbered steps look the same everywhere.
 struct HelpSteps: View {
     struct Step: Identifiable {
         let title: String

@@ -1,12 +1,8 @@
 import SwiftUI
 
-// Copy here reads numbers out of config rather than hardcoding them, so text can't drift
-// from a phone's actual settings (delay hours, tag limit, etc).
-
 // MARK: - Windows and budgets
 
 struct WindowsHelp: View {
-    // Read from the enforced constants so this text can't drift from what a save will accept.
     private var shortestWindow: Int { Furlough.minimumWindowMinutes }
     private var windowBudget: Int { Furlough.maxActivities - 1 }
 
@@ -257,10 +253,6 @@ struct AnchorHelp: View {
 
 // MARK: - Automations
 
-// What the picker's own automation section (in `PickerHelp`) does for Settings and the App
-// Store, this does for the Anchor: nothing here is new, `DropAnchorIntent` has been a Shortcuts
-// action, a Control Center control, a widget button and a Focus Filter since it shipped. Only
-// the documentation was missing, which is why this page has no logic of its own.
 struct AutomationsHelp: View {
     var body: some View {
         HelpPage(
@@ -318,8 +310,6 @@ struct AutomationsHelp: View {
 
 // MARK: - Across your devices
 
-// Mirrors `HelpTopic.devices` on the Mac, written separately per device: here the tag is the
-// only key either device has; on the Mac side it holds a lock it cannot open.
 struct DevicesHelp: View {
     @Environment(AppModel.self) private var model
 
@@ -372,7 +362,6 @@ struct DevicesHelp: View {
         }
     }
 
-    // Computed live: iCloud availability can change while this page is open.
     private var cloudLine: String {
         model.cloudAvailable
             ? "The Anchor stops at the device it was dropped on: a drop here would not lock your Mac, and your tag could not release one. Both apps say so on the Anchor screen if it happens, rather than letting you find out at the tag."

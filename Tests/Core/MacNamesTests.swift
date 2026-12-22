@@ -1,11 +1,8 @@
 import Foundation
 import Testing
 
-/// The one-time move of a Mac target's own name from `nickname` into `systemName`, run over
-/// existing state: a typed name must survive, and an uninstalled app is never guessed at.
 @MainActor
 struct MacNamesTests {
-    /// The names the Mac would look up, and the ones it cannot find.
     private let installed = ["com.apple.Safari": "Safari", "com.apple.Chess": "Chess"]
 
     private func lookup(_ bundleID: String) -> String? { installed[bundleID] }
@@ -73,7 +70,6 @@ struct MacNamesTests {
         #expect(config.targets[0].nickname == "Time sink")
     }
 
-    // Clearing the field is what this all exists for: falls back to the app's own name, not the bundle ID.
     @Test func clearingANicknameFallsBackToTheAppsOwnName() {
         var target = Target(kind: .macApp(bundleID: "com.apple.Safari"), nickname: "Safari")
         var config = config([target])

@@ -6,15 +6,12 @@ import Foundation
 /// once the token lands. Never the icon itself: `Label(token)` is the only place allowed to
 /// draw that trademark.
 enum Brand {
-    /// `Companions` first (names written to be shown), then `AppUtility`. Nil when neither
-    /// knows, rather than guess wrong — same order `AppModel.nameFromTables` asks in.
     static func name(forKey key: String) -> String? {
         if let domain = UsageAnalysis.domain(inKey: key) { return domain }
         if let pair = Companions.pair(forBundleID: key, name: "") { return pair.title }
         return AppUtility.name(forBundleID: key)
     }
 
-    /// A web key answers through `Companions`, so youtube.com is YouTube's red.
     static func color(forKey key: String) -> UInt32? {
         if let domain = UsageAnalysis.domain(inKey: key) {
             guard let pair = Companions.pair(forHost: domain) else { return nil }
@@ -28,8 +25,6 @@ enum Brand {
         return String(first).uppercased()
     }
 
-    /// Relative luminance in sRGB, split at 0.5 (e.g. Snapchat yellow is light, Instagram
-    /// magenta isn't).
     static func isLight(_ rgb: UInt32) -> Bool {
         func linear(_ channel: UInt32) -> Double {
             let value = Double(channel & 0xFF) / 255
@@ -39,12 +34,9 @@ enum Brand {
         return luminance > 0.5
     }
 
-    /// A near-black icon is lifted to this instead of true black, which reads as a hole on
-    /// Furlough's ground; also used for dark lettering on light tiles.
     static let ink: UInt32 = 0x2A2724
 
     static let colors: [String: UInt32] = [
-        // Video
         "com.google.ios.youtube": 0xFF0000,
         "com.google.ios.youtubemusic": 0xFF0000,
         "com.netflix.netflix": 0xE50914,
@@ -61,7 +53,6 @@ enum Brand {
         "com.apple.tv": ink,
         "com.vimeo": 0x1AB7EA,
 
-        // Social
         "com.zhiliaoapp.musically": 0xEE1D52,
         "com.ss.iphone.ugc.ame": 0xEE1D52,
         "com.burbn.instagram": 0xE1306C,
@@ -82,7 +73,6 @@ enum Brand {
         "com.bereal.bereal": ink,
         "com.9gag.ios.mobile": ink,
 
-        // Messaging
         "com.hammerandchisel.discord": 0x5865F2,
         "com.hnc.discord": 0x5865F2,
         "com.tinyspeck.chatlyio": 0x4A154B,
@@ -92,7 +82,6 @@ enum Brand {
         "us.zoom.videomeetings": 0x2D8CFF,
         "com.apple.mobilesms": 0x34C759,
 
-        // Games
         "com.roblox.robloxmobile": ink,
         "com.nianticlabs.pokemongo": 0x3D7DCA,
         "com.mojang.minecraftpe": 0x5B8731,
@@ -100,7 +89,6 @@ enum Brand {
         "com.midasplayer.apps.candycrushsaga": 0xF7941D,
         "com.zynga.wordswithfriends3": 0xE8862E,
 
-        // Assistants, reading, listening
         "com.openai.chat": ink,
         "com.anthropic.claude": 0xD97757,
         "com.google.gemini": 0x4E8DF5,
@@ -116,7 +104,6 @@ enum Brand {
         "com.apple.news": 0xFD415E,
         "com.duolingo.duolingomobile": 0x58CC02,
 
-        // Shopping, dating, money, browsing
         "com.amazon.amazon": 0xFF9900,
         "com.einnovation.temu": 0xFB7701,
         "zzkko.com.zzkko": ink,

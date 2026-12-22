@@ -1,8 +1,5 @@
 import SwiftUI
 
-// Some pieces below are duplicated from the phone's HelpView.swift on purpose — the two sides
-// move at different times. Unify into Shared/UI once both are quiet.
-
 enum HelpTopic: String, Identifiable, CaseIterable {
     case windows, delay, targets, blocking, devices, elsewhere, stuck, about, whatsNew
 
@@ -51,8 +48,6 @@ enum HelpTopic: String, Identifiable, CaseIterable {
     }
 }
 
-// Window (not sheet), so the page can't be passed as an argument — callers must set topic
-// before opening it.
 @MainActor
 @Observable
 final class HelpRoute {
@@ -60,8 +55,6 @@ final class HelpRoute {
     var topic: HelpTopic?
 }
 
-// A View, not a plain closure: openWindow is only readable via @Environment in a View, and
-// menu commands don't inherit a window's environment.
 struct HelpMenuItem: View {
     let route: HelpRoute
     @Environment(\.openWindow) private var openWindow
@@ -75,8 +68,6 @@ struct HelpMenuItem: View {
     }
 }
 
-// A window, not a sheet: sheets can't stack, and this needs to open from within one (the
-// Anchor's phone link).
 struct HelpWindow: View {
     @Environment(HelpRoute.self) private var route
 
@@ -84,7 +75,6 @@ struct HelpWindow: View {
         ZStack {
             EmberWall()
             VStack(spacing: 0) {
-                // No title bar — this strip sits under the traffic lights and drags the window.
                 Color.clear.frame(height: 32)
                 if let topic = route.topic {
                     HelpPage(topic: topic) { route.topic = nil }
@@ -113,8 +103,6 @@ struct HelpWindow: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        // AppKit scroll views measure from the bottom; long wrapped text opens partway down
-        // without this.
         .defaultScrollAnchor(.top)
     }
 
@@ -277,7 +265,6 @@ struct HelpPage: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
-            // Same bottom-anchored scroll issue as the hub.
             .defaultScrollAnchor(.top)
         }
     }
@@ -446,8 +433,6 @@ struct HelpPage: View {
 
     // MARK: Across your devices
 
-    // Live lines read from the model rather than hardcoded — both can change while this page
-    // is open.
     @ViewBuilder
     private var devices: some View {
         HelpProse("No account of Furlough's and no server of Furlough's: the link rides on your own iCloud, under your Apple Account. Each device joins from its own Devices screen — Settings > Devices here — and nothing crosses to or from one that has not. What there is to manage is the roster: every device that has joined, by the name you gave it, and any can be taken off from any other, except while the anchor is down.")
@@ -490,8 +475,6 @@ struct HelpPage: View {
             .padding(.top, 2)
     }
 
-    // Order must match AnchorSync.macDrop's decision order, or the text and button could
-    // disagree.
     private var cloudAndPhoneLine: String {
         if !model.cloudAvailable {
             return "Right now Furlough cannot reach iCloud, so this Mac will not drop the anchor at all. Turn on iCloud Drive in System Settings > your name > iCloud."
@@ -550,7 +533,6 @@ struct HelpPage: View {
 
     // MARK: What's new
 
-    // Backed by release-notes.json, shared with the phone and the site.
     @ViewBuilder
     private var whatsNew: some View {
         let releases = ReleaseNotes.all()
@@ -602,8 +584,6 @@ struct HelpPage: View {
         #endif
     }
 
-    // Five clicks on Version reveals Settings > Testing; see TestingTools for why it can still
-    // stay hidden.
     private func noteVersionClick() {
         #if DEBUG || TESTING_TOOLS
         if TestingTools.noteVersionClick() { askedForTesting = true }

@@ -1,12 +1,4 @@
 ---
-// The app's Home screen as a phone you can use: `HeroPager`'s strip of status hourglasses
-// pages between the apps that have rules, and `HalfTabBar` — the same floating capsule the
-// app carries at the bottom of the screen — switches between Rules and the Anchor.
-//
-// `TARGETS` below is the only place a rule is written down. The rows are rendered from it
-// here, and the same rules go to the client as JSON, where each page's beat is derived the
-// way `HomeView.line(now:)` derives its own: eyebrow, big countdown and sub from the status.
-// A row and the page it turns to therefore cannot disagree about what a rule says.
 
 const anchorGlyph =
   '<circle cx="40" cy="15" r="10.5"/><path d="M40 26v56M17 38h46M12 58c0 16 12 26 28 26s28-10 28-26"/><path d="M7 41L2 59l16 9zM73 41l5 18-16 9z" fill="currentColor" stroke-width="2"/>';
@@ -20,7 +12,6 @@ const RD =
 const TT =
   '<svg viewBox="-2 -2 28 28" aria-hidden="true"><g><path fill="#25f4ee" transform="translate(-1.3 -1)" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-1.84-2.48V9.66a5.66 5.66 0 1 0 4.93 5.61V8.99a7.3 7.3 0 0 0 4.27 1.37V7.27a4.29 4.29 0 0 1-3.21-1.45"/><path fill="#fe2c55" transform="translate(1.3 1)" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-1.84-2.48V9.66a5.66 5.66 0 1 0 4.93 5.61V8.99a7.3 7.3 0 0 0 4.27 1.37V7.27a4.29 4.29 0 0 1-3.21-1.45"/><path fill="#fff" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-1.84-2.48V9.66a5.66 5.66 0 1 0 4.93 5.61V8.99a7.3 7.3 0 0 0 4.27 1.37V7.27a4.29 4.29 0 0 1-3.21-1.45"/></g></svg>';
 
-// `Half.icon`: the two SF Symbols the app's bottom navbar uses, drawn rather than fetched.
 const HALVES = [
   { key: 'rules', title: 'Rules',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 3h11.2M6.4 21h11.2M8.4 3v3.1c0 2 1.2 3.5 3.6 5.9 2.4-2.4 3.6-3.9 3.6-5.9V3M8.4 21v-3.1c0-2 1.2-3.5 3.6-5.9 2.4 2.4 3.6 3.9 3.6 5.9V21"/></svg>' },
@@ -29,10 +20,8 @@ const HALVES = [
 ];
 
 interface Rule {
-  /** Minutes of the day, the way `Rule.Window` stores them. */
   open: number;
   close: number;
-  /** Minutes a day. */
   budget: number;
 }
 
@@ -42,26 +31,18 @@ interface Target {
   cls: string;
   style?: string;
   icon: string;
-  /** `null` is the always-blocked rule: no window and no budget. */
   rule: Rule | null;
-  /** Written out only where a window cannot say it; otherwise the rule writes this line. */
   detail?: string;
-  /** Tonight's half hour goes into this one, so its budget drains with its window and its
-      five-minute warning fires. The others are open or closed but untouched. */
   spends?: boolean;
-  /** Also in the Anchor's list, so every line about the Anchor counts these rather than
-      claiming a number nothing on screen backs up. */
   anchored?: boolean;
   section: string;
 }
 
-/** "8:00 PM", the way `TimeFormat.until` prints it. */
 const ampm = (minute: number) => {
   const h = Math.floor(minute / 60) % 24;
   const m = minute % 60;
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
-/** "8:00–8:30 PM": one meridiem when the window does not cross noon or midnight. */
 const span = (a: number, b: number) =>
   (Math.floor(a / 60) < 12) === (Math.floor(b / 60) < 12)
     ? `${ampm(a).replace(/ [AP]M$/, '')}–${ampm(b)}`
@@ -81,7 +62,6 @@ const TARGETS: Target[] = [
 const rows = TARGETS.map((t) => ({
   ...t,
   detail: t.detail ?? `${span(t.rule!.open, t.rule!.close)} · ${t.rule!.budget} min`,
-  // The first frame, before the script has a clock: the evening opens a minute shy of 8.
   chip: t.rule ? ampm(t.rule.open) : 'all day',
   tone: t.rule ? 'amber' : 'grey',
 }));
@@ -91,7 +71,6 @@ const SECTIONS = ['Tonight', 'Always blocked'].map((title) => ({
 }));
 const HELD = rows.filter((r) => r.anchored);
 
-/** What the script needs of the table: rules, and the copy only `ampm` knows how to write. */
 const DATA = rows.map((r) => ({
   key: r.key,
   name: r.name,
@@ -115,8 +94,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       <span class="glass icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
     </div>
 
-    <!-- The page the strip turns. A tabpanel now that the strip and the tab bar select it, so
-         it is no longer an image of a screen; `pan-y` keeps a finger scrolling the site past it. -->
     <div
       class="hero-page"
       id="hero-panel"
@@ -134,7 +111,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       </div>
     </div>
 
-    <!-- `HeroPager`'s indicator: one status hourglass per app with a rule, and it wraps. -->
     <div class="indicator" role="tablist" aria-label="Apps with rules" data-strip>
       {rows.map((r, i) => (
         <button
@@ -153,7 +129,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       ))}
     </div>
 
-    <!-- The other end of the same pager: every row is a page, and the one showing is marked. -->
     <div class="list" data-today-list>
       {SECTIONS.map((section) => (
         <Fragment>
@@ -174,7 +149,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       ))}
     </div>
 
-    <!-- The Anchor's half: the same apps, held together rather than each on its own rule. -->
     <div class="list anchor-list" data-anchor-list aria-hidden="true" hidden>
       <div class="eyebrow seclabel">In the Anchor · {ANCHOR.count} apps</div>
       <div class="card rows">
@@ -193,7 +167,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     </div>
     <div class="fade"></div>
 
-    <!-- `HalfTabBar`: the app's own floating capsule, an icon over a label per side. -->
     <div class="tabbar glass" role="tablist" aria-label="Rules or the Anchor" data-tabbar>
       {HALVES.map((h, i) => (
         <button
@@ -213,7 +186,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     </div>
   </div>
 
-  <!-- The evening on a thread: the band is the window, the sliver its last five minutes. -->
   <div class="controls">
     <div
       class="scrub"
@@ -240,7 +212,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
 </div>
 
 <style>
-  /* Nothing inside the phone is text to select: a swipe across it turns a page. */
   .phone {
     position: relative; width: min(350px, 100%); height: 672px; margin-inline: auto; overflow: hidden;
     border-radius: 44px; border: 1px solid rgba(255, 255, 255, 0.16); background: var(--ground);
@@ -261,7 +232,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .toolbar .glass { min-height: 36px; cursor: default; }
   .toolbar .glass:hover { transform: none; }
 
-  /* pan-y so a finger dragging up the site still scrolls it; sideways turns the page. */
   .hero-page { display: flex; align-items: center; gap: 16px; padding: 24px 6px 6px; touch-action: pan-y; cursor: grab; }
   .hero-page:active { cursor: grabbing; }
   .hero-page:focus-visible { outline-offset: -2px; border-radius: 18px; }
@@ -269,7 +239,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .text { min-width: 0; }
   .name { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -0.025em; line-height: 1.05; margin-top: 5px; color: var(--cream); }
   .count { font-size: 42px; line-height: 1; margin-top: 8px; color: var(--cream); }
-  /* `Line.Big.quiet`: a word where a countdown would be, smaller and stepped back. */
   .count.quiet { font-size: 30px; color: var(--muted); }
   .sub { font-size: 12px; color: var(--muted); margin-top: 8px; }
 
@@ -288,7 +257,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .row + .row { border-top: 1px solid var(--edge); }
   button.row { cursor: pointer; position: relative; transition: background 0.2s var(--ease); }
   button.row:hover { background: rgba(255, 255, 255, 0.05); }
-  /* The quiet marker: the row whose page is showing keeps a bar on the rule's own edge. */
   button.row[aria-current='true'] { background: rgba(255, 255, 255, 0.045); }
   button.row[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 0 2px 2px 0; background: var(--ember); }
   .tile { width: 34px; height: 34px; border-radius: 9px; background: var(--c); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 15px; color: #fff; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
@@ -305,7 +273,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .chip canvas { width: 12px; height: 16px; }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: linear-gradient(180deg, transparent, rgba(15, 13, 11, 0.96) 62%); pointer-events: none; }
 
-  /* The Anchor half. One class on the list says whether it is held; the rows follow. */
   .achip { color: var(--faint); }
   .achip .a-held, .anchor-list.held .achip .a-ready { display: none; }
   .anchor-list.held .achip .a-held { display: inline; }
@@ -318,7 +285,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .anchor-list.tapping .abtn { transform: scale(0.955); box-shadow: 0 0 0 7px rgba(229, 86, 61, 0.2), 0 10px 34px rgba(229, 86, 61, 0.32); }
   .wave { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ember); border-left-color: transparent; border-bottom-color: transparent; transform: rotate(-45deg); }
 
-  /* `HalfTabBar`: floating over the bottom rather than spanning it, 68 pt a side. */
   .tabbar {
     position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
     display: flex; gap: 4px; padding: 5px; min-height: 0; z-index: 2;
@@ -334,8 +300,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .hicon :global(svg) { width: 19px; height: 19px; }
   .htitle { font-family: var(--body); font-weight: 700; font-size: 10.5px; line-height: 13px; letter-spacing: 0.01em; }
 
-  /* Until it has been used, the two controls say so: the strip breathes and the tab bar rings,
-     the second offset from the first. Both stop for good on the first real interaction. */
   @media (prefers-reduced-motion: no-preference) {
     .stack:not(.used) .dot:not([aria-selected='true']) canvas { animation: breathe 2.8s var(--ease) infinite; }
     .stack:not(.used) .dot:nth-child(2) canvas { animation-delay: 0.1s; }
@@ -350,8 +314,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     @keyframes tag { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 86, 61, 0.5); } 55% { box-shadow: 0 0 0 9px rgba(229, 86, 61, 0); } }
   }
 
-  /* The controls under the phone, outside its tilt. The hero's perspective only reaches its
-     own children, so it is repeated here for the phone now that .stack sits between. */
   .stack { perspective: 1800px; }
   .caption {
     max-width: 350px; margin: 14px auto 0; text-align: center;
@@ -360,7 +322,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
   .caption.cue { color: var(--faint); font-size: 12.5px; }
   .controls { display: flex; justify-content: center; align-items: center; margin-top: 16px; }
 
-  /* pan-y again: the scrubber is the small draggable thing, so the rule goes on it alone. */
   .scrub { position: relative; width: min(300px, 100%); height: 28px; cursor: grab; touch-action: pan-y; }
   .scrub.dragging { cursor: grabbing; }
   .scrub span { position: absolute; top: 12px; height: 4px; pointer-events: none; }
@@ -414,21 +375,14 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     const PAGES = tabs.map((t) => t.dataset.tab!);
     const HOME = PAGES[0];
 
-    // One evening, played ten times faster than life, from 7:59 PM. Instagram's window is
-    // 8:00–8:30 with a 30-minute budget spent all the way through it, so the last five minutes
-    // carry the budget warning and its glass runs empty as the window closes. The other three
-    // are what they are at that hour: YouTube open on an untouched budget, Reddit still an hour
-    // off, TikTok blocked with nothing to count.
     const SPEED = 10;
     const LEAD_IN = 60;
     const PRE = LEAD_IN / SPEED, WINDOW = 1800 / SPEED, DONE = 8;
     const CYCLE = PRE + WINDOW + DONE;
     const WARN = 300;
     const DAY = 86400;
-    /** The second of the day the loop starts on: a minute of app time before 8:00 PM. */
     const EVENING = 20 * 3600 - LEAD_IN;
     const secondsAt = (t: number) => EVENING + t * SPEED;
-    /** One page giving way to the next, and how long the phone waits before taking itself back. */
     const TURN = 380, IDLE = 20000;
     const CUE = 'Turn the page: an hourglass, a row, or a drag across the phone. The bar at the bottom is the other half.';
 
@@ -441,7 +395,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
       return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
     };
-    /** The status bar's clock: "8:07", from a second of the day. */
     const hhmm = (sec: number) => {
       const h = Math.floor(sec / 3600) % 24;
       return `${h % 12 || 12}:${pad(Math.floor(sec / 60) % 60)}`;
@@ -457,9 +410,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       caption: string; anchorClass: string; chip: string; chipTone: string;
     };
 
-    // MARK: One evening, read off the table
-
-    /** `HomeView.line(now:)`, in TypeScript: the status decides all four lines and the chip. */
     const beatOf = (d: TargetData, t: number): Beat => {
       const base = { name: d.name, caption: '', anchorClass: '', quiet: false };
       if (d.blocked) {
@@ -475,7 +425,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       }
       if (s < close) {
         const left = close - s;
-        // Only the app tonight's half hour goes into can run its budget down to the warning.
         const warned = !!d.spends && left <= WARN;
         return { ...base, key: `${d.key}:${warned ? 'warn' : 'open'}`,
           state: States.open(left / (close - open), warned),
@@ -490,8 +439,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
         chip: 'tomorrow', chipTone: 'muted' };
     };
 
-    // MARK: The Anchor, walked through
-
     const STEPS = [
       { key: 'ready', secs: 3.4 }, { key: 'tap', secs: 1.2 }, { key: 'held', secs: 5.4 },
       { key: 'tag', secs: 2.8 }, { key: 'freed', secs: 2.2 },
@@ -499,12 +446,9 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     const ENDS: number[] = [];
     STEPS.reduce((n, s) => { ENDS.push(n + s.secs); return n + s.secs; }, 0);
     const ANCHOR_CYCLE = ENDS[ENDS.length - 1];
-    /** How long the phone has been held: the tap landed when that step ended. */
     const heldSince = (t: number) => (t - ENDS[0]) * SPEED;
     const APPS = `${HOLDS.count} apps`;
 
-    /** `evening` is the clock the status bar is showing, so "since" is a time the phone has
-        actually been on rather than a number typed into the copy. */
     const anchorBeat = (t: number, evening: number): Beat => {
       let i = 0;
       while (i < ENDS.length - 1 && t >= ENDS[i]) i++;
@@ -544,13 +488,9 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       }
     };
 
-    // MARK: The two clocks
-
     type Clock = 'today' | 'anchor';
     const cycleOf = (c: Clock) => (c === 'today' ? CYCLE : ANCHOR_CYCLE);
-    /** Where each clock's loop began, so leaving the evening does not restart it. */
     const origin: Record<Clock, number> = { today: performance.now(), anchor: performance.now() };
-    /** The demo-second a clock is being held at, while the scrubber has hold of it. */
     const held: Partial<Record<Clock, number>> = {};
     const wrapT = (t: number, c: Clock) => ((t % cycleOf(c)) + cycleOf(c)) % cycleOf(c);
     const clock = (now: number, c: Clock) => held[c] ?? wrapT((now - origin[c]) / 1000, c);
@@ -562,13 +502,9 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       putClock(c, at);
     };
 
-    // MARK: The two halves, and the pager inside Rules
-
     type Half = 'rules' | 'anchor';
     let half: Half = 'rules';
-    /** Which app the strip and the rows call current. */
     let selected = HOME;
-    /** Mid-turn only: `page` is on its way out and `peek` on its way in, `p` of the way there. */
     let page = HOME;
     let peek: string | null = null;
     let p = 0, dir = 1;
@@ -577,14 +513,11 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     let touchedAt = 0;
     let lastSecond = -1;
     const touched = () => { touchedAt = performance.now(); };
-    /** A real interaction, as opposed to a pointer crossing the page: it ends the invitation. */
     const used = () => { touched(); stack.classList.add('used'); };
-    /** A keyboard is still on it. A mouse click leaves focus behind; that is not watching. */
     const watching = () => { try { return !!stack.querySelector(':focus-visible'); } catch { return false; } };
     const indexOf = (key: string) => PAGES.indexOf(key);
     const clockNow = (): Clock => (half === 'anchor' ? 'anchor' : 'today');
 
-    /** The scrubber's window band, with the last five minutes picked out. */
     const setMarks = (c: Clock) => {
       const pct = (t: number) => clamp((t / cycleOf(c)) * 100, 0, 100);
       if (c === 'anchor') {
@@ -615,7 +548,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       setAttr(scrub, 'aria-label', anchoring ? 'Scrub the Anchor walkthrough' : 'Scrub the evening');
       scrub.classList.toggle('anchor', anchoring);
       setMarks(clockNow());
-      // The once-a-second lines are a second stale the moment the page changes under them.
       lastSecond = -1;
     };
 
@@ -624,7 +556,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       peek = null; p = 0; anim = null;
     };
 
-    /** Turns to `key`. The strip and rows follow at once; the page takes `TURN` to arrive. */
     const goTo = (key: string, toward = 0) => {
       settle();
       if (half === 'anchor') { half = 'rules'; page = key; selected = key; sync(); return; }
@@ -646,7 +577,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       sync();
     };
 
-    /** What the scrubber says out loud: the evening's clock, or the step being walked through. */
     const SAID: Record<string, string> = {
       ready: 'not anchored', tap: 'anchoring', held: 'anchored', tag: 'at the tag', freed: 'unanchored',
     };
@@ -658,8 +588,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       }
       return clockText(secondsAt(t));
     };
-
-    // MARK: The glasses under the page
 
     const dotGlass: Record<string, LivingHourglass> = {};
     for (const tab of tabs) {
@@ -678,8 +606,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     const sigOf = (b: Beat) => `${b.key}:${b.state.sandLevel.toFixed(2)}:${b.state.moundLevel.toFixed(2)}`;
     const lastSig: Record<string, string> = {};
 
-    // MARK: Everything the clock drives
-
     let lastKey = '';
     let from: HourglassState | null = null;
     let changedAt = 0;
@@ -695,13 +621,10 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
         p = anim.from + (anim.to - anim.from) * (1 - (1 - k) ** 3);
         if (k >= 1) { settle(); from = null; }
       }
-      // The page on screen swaps at the halfway point, where the words are invisible anyway.
       const turning = !!peek && half === 'rules';
       const shownKey = half === 'anchor' ? 'anchor' : turning && p >= 0.5 ? peek! : page;
       const b = beatFor(shownKey, now);
 
-      // The glass does not swap: it blends the page that is leaving into the one arriving,
-      // and, when neither is moving, the state it is settling into.
       let target = b.state;
       if (turning) target = blendStates(beatFor(page, now).state, beatFor(peek!, now).state, p);
       if (b.key !== lastKey) {
@@ -731,7 +654,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       if (anchoring) { setText(captionEl, b.caption); setClass(captionEl, 'caption'); }
       else { setText(captionEl, CUE); setClass(captionEl, 'caption cue'); }
 
-      // The scrubber, the status bar and the eight small glasses only move once a second.
       const c = clockNow();
       const at = clock(now, c);
       scrub.style.setProperty('--p', String((at / cycleOf(c)) * 100));
@@ -755,7 +677,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
         }
       }
 
-      // Left alone for long enough, the phone goes back to playing the evening by itself.
       if (touchedAt && now - touchedAt > IDLE && !anim && !drag && !reduceMotion()
           && (half !== 'rules' || selected !== HOME) && !watching()) {
         touchedAt = 0;
@@ -763,8 +684,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
         else goTo(HOME);
       }
     };
-
-    // MARK: Turning the page
 
     for (const tab of tabs) {
       tab.addEventListener('click', () => { used(); goTo(tab.dataset.tab!); tab.focus(); });
@@ -797,9 +716,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       halfBtns.find((b) => b.dataset.half === next)!.focus();
     });
 
-    // A drag across the page, the way `HeroPager` swipes — and, like it, the ends wrap rather
-    // than stop dead. `touch-action: pan-y` leaves the vertical to the browser, so a finger
-    // scrolling the site past the phone still scrolls it and arrives here as a cancel.
     panel.addEventListener('pointerdown', (e) => {
       if (anim || half === 'anchor') return;
       touched();
@@ -826,15 +742,12 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       const moved = drag.on;
       drag = null;
       if (!moved || !peek) { peek = null; p = 0; return; }
-      // Past a third of the way it lands on the next page; short of that it falls back.
       const land = commit && p > 0.34;
       if (land) { selected = peek; sync(); }
       anim = { from: p, to: land ? 1 : 0, at: performance.now(), ms: TURN * (land ? 1 - p : p) + 90 };
     };
     panel.addEventListener('pointerup', () => dropped(true));
     panel.addEventListener('pointercancel', () => dropped(false));
-
-    // MARK: The evening's thread
 
     const scrubAt = (clientX: number, c: Clock) => {
       const box = scrub.getBoundingClientRect();
@@ -875,8 +788,6 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
       putClock(c, to);
     });
 
-    // A pointer moving over it counts as watching, so a page is never pulled out from under
-    // someone using it; a cursor merely parked on a control is not mistaken for one.
     stack.addEventListener('pointermove', touched);
 
     sync();

@@ -75,8 +75,6 @@ struct AnchorLiveActivity: Widget {
             } compactLeading: {
                 mark(size: 14)
             } compactTrailing: {
-                // Nothing to count down for a tag-only hold, so the frozen glass stands in
-                // rather than a clock that could be read as a way out.
                 if context.state.until != nil {
                     clock(context)
                         .font(EmberFont.numerals(13))
@@ -94,16 +92,12 @@ struct AnchorLiveActivity: Widget {
         }
     }
 
-    /// SF Symbols has no anchor, so this is Furlough's own — the same mark as the tile, the
-    /// widget button and the Spotlight shortcut.
     private func mark(size: CGFloat) -> some View {
         AnchorShape()
             .fill(Ember.ember)
             .frame(width: size, height: size)
     }
 
-    /// Counting down to a lift where there is one, otherwise counting up from the drop: the
-    /// system's own timer is the only thing that moves in a Live Activity.
     @ViewBuilder
     private func clock(_ context: ActivityViewContext<AnchorActivityAttributes>) -> some View {
         if let until = context.state.until, until > context.state.droppedAt {
@@ -118,14 +112,10 @@ struct AnchorLiveActivity: Widget {
         }
     }
 
-    /// Disambiguates the numerals, the way the window activity's does.
     private func caption(_ context: ActivityViewContext<AnchorActivityAttributes>) -> String {
         context.state.until == nil ? "Held" : "Until it lifts"
     }
 
-    /// The line under the headline: what it holds plus the way back. For a tag-only hold the
-    /// count is already in the headline ("6 anchored"), so the way back is the whole of what
-    /// there is to say.
     private func detail(_ context: ActivityViewContext<AnchorActivityAttributes>) -> String {
         guard let until = context.state.until else {
             return AnchorText.tagOnly

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// One day as a 24-hour bar, above the list of pickers that edits it. Hoisted out of the two
-/// week views with the grid, for the same reason: it was duplicated verbatim.
 struct DayBar: View {
     let spans: [TimeWindow]
 

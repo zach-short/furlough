@@ -21,16 +21,12 @@ enum LinkFlow {
 
     // MARK: Sending
 
-    /// What to do about a target this device added.
     enum Outgoing: Equatable {
         case nothing
-        /// Told Always, or already sent once — a rule landing on something already agreed to
-        /// isn't a second question.
         case send(SharedAddition)
         case ask(SharedAddition)
     }
 
-    /// Targets added and not yet sent or declined, by id, with the half they were added to.
     static var awaiting: [String: Half] {
         get {
             (SharedStore.defaults.dictionary(forKey: awaitingKey) as? [String: String] ?? [:])
@@ -39,7 +35,6 @@ enum LinkFlow {
         set { SharedStore.defaults.set(newValue.mapValues(\.rawValue), forKey: awaitingKey) }
     }
 
-    /// A later change to a sent target (its first rule) goes out again without asking.
     static var sent: Set<String> {
         get { Set(SharedStore.defaults.stringArray(forKey: sentKey) ?? []) }
         set { SharedStore.defaults.set(Array(newValue).sorted(), forKey: sentKey) }
@@ -50,9 +45,6 @@ enum LinkFlow {
         set { SharedStore.defaults.set(Array(newValue).sorted(), forKey: sendDeclinedKey) }
     }
 
-    /// By normalized name, not id — the anchor's list is kinds, which can have no id, and a
-    /// name is the only thing that crosses anyway. Taking something off the anchor's list and
-    /// back on does not ask again: the person already answered for that name.
     static var anchorSent: Set<String> {
         get { Set(SharedStore.defaults.stringArray(forKey: anchorSentKey) ?? []) }
         set { SharedStore.defaults.set(Array(newValue).sorted(), forKey: anchorSentKey) }
@@ -75,7 +67,6 @@ enum LinkFlow {
         awaiting = waiting
     }
 
-    /// What to do about `target` right now, under `config`'s setting.
     static func outgoing(for target: Target, half: Half, config: Config, now: Date) -> Outgoing {
         guard DeviceLink.isEnrolled, config.link.sendAdditions != .never else { return .nothing }
         let id = target.id.uuidString
@@ -87,8 +78,6 @@ enum LinkFlow {
         return .ask(addition)
     }
 
-    /// Stamps the next sequence, writes the ring, and remembers the target so its first rule
-    /// follows without asking. An anchor addition is also remembered by name for the anchor's walk.
     static func send(_ addition: SharedAddition, now: Date) {
         var stamped = addition
         stamped.sequence = DeviceLink.nextAdditionSequence()
@@ -103,8 +92,6 @@ enum LinkFlow {
         awaiting = waiting
     }
 
-    /// Per half, deliberately: declining to share that something is anchored here says nothing
-    /// about whether a rule for it should cross later.
     static func decline(_ addition: SharedAddition) {
         if addition.half == .anchor {
             anchorDeclined = anchorDeclined.union([Companions.normalize(name: addition.title)])
@@ -116,13 +103,6 @@ enum LinkFlow {
         awaiting = waiting
     }
 
-    /// What the anchor's list owes the other devices: everything on it this device can name and
-    /// hasn't sent or been told not to send. The list is its own ledger — nothing is written
-    /// down when something goes on it, so a nameless app crosses whenever the shield finally
-    /// names it, and one never named simply never crosses.
-    ///
-    /// `names` (e.g. the Mac's Applications-folder walk) is only called when something on the
-    /// list still needs it, even though this runs on every settle.
     static func anchorAdditions(config: Config, names: () -> [TargetKind: String], now: Date) -> [SharedAddition] {
         guard DeviceLink.isEnrolled, config.link.sendAdditions != .never else { return [] }
         return SharedAdditions.anchorList(
@@ -160,15 +140,12 @@ enum LinkFlow {
             case .ask(let addition):
                 offers.append(addition)
             case .nothing:
-                // Forgotten if off the link or told Never since added; else still waiting on a name.
                 if !DeviceLink.isEnrolled || config.link.sendAdditions == .never { waiting[id] = nil }
             }
         }
         awaiting = waiting
 
         for addition in anchorAdditions(config: config, names: anchorNames, now: now) {
-            // Agreeing to send this thing's *rule* is not agreeing to anchor it elsewhere too —
-            // a Mac or iPad with no tag to lift it is a bigger commitment, so it asks separately.
             if config.link.sendAdditions == .always {
                 send(addition, now: now)
             } else {
@@ -192,16 +169,11 @@ enum LinkFlow {
 
     // MARK: Receiving
 
-    /// What taking the arrivals did: what landed, in words, and what is left to ask about.
     struct Arrivals: Equatable {
         var landed: [String] = []
         var asks: [SharedAdditions.Landing] = []
     }
 
-    /// Everything the other devices have added that this one hasn't dealt with. Always lands it
-    /// in `state` for the caller to save; Ask returns it to be offered; Never passes it over.
-    /// `installed` is only called when something is actually waiting — on the Mac it walks the
-    /// Applications folders, not something to do on every poll.
     static func takeArrivals(_ state: inout SharedState, installed: () -> [String: String]) -> Arrivals {
         var arrivals = Arrivals()
         guard DeviceLink.isEnrolled else { return arrivals }
@@ -236,7 +208,6 @@ enum LinkFlow {
         return arrivals
     }
 
-    /// Lands one the person said yes to. The rows it touched.
     @discardableResult
     static func accept(_ landing: SharedAdditions.Landing, in state: inout SharedState) -> [UUID] {
         let touched = SharedAdditions.land(landing, in: &state.config, now: state.now)
@@ -258,10 +229,6 @@ enum LinkFlow {
     }
     #endif
 
-    /// Marks the name settled on the anchor's half so the walk doesn't offer to send it back to
-    /// the device it came from — every device reads every ring, so nothing is lost by not
-    /// forwarding. On the phone, an anchored app it can't add itself is also queued for the
-    /// tables; nothing to do on the Mac, where an app is just a bundle identifier.
     private static func noteLanded(_ landing: SharedAdditions.Landing) {
         guard landing.addition.half == .anchor else { return }
         if landing.anchors {

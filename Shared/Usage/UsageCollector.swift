@@ -6,17 +6,10 @@ import SwiftUI
 /// it. A report can't tell the app how tall its content is, so each context is shaped to fit a
 /// height the app already knows.
 extension DeviceActivityReport.Context {
-    /// The `position`-th heaviest app or site, 1 = heaviest, one card per report. Slots past the
-    /// last worthwhile one draw nothing; `UsageAnalysis.rankLimit` caps how many exist.
     static func rank(_ position: Int) -> Self { Self("rank-\(position)") }
 }
 
-/// One app or website as Screen Time reported it, folded onto the week. The token rides along so
-/// the app (where iOS lets it read the numbers itself) can write a rule without a picker; the
-/// report extension has no use for it. Token is an immutable value Apple hasn't marked Sendable,
-/// hence the unchecked.
 struct UsageEntry: Hashable, @unchecked Sendable {
-    /// The bundle identifier, "web:" + domain, or a stand-in for a token with no name.
     var key: String
     var name: String
     var histogram: UsageHistogram
@@ -25,30 +18,22 @@ struct UsageEntry: Hashable, @unchecked Sendable {
 
     var ranked: (key: String, name: String, histogram: UsageHistogram) { (key, name, histogram) }
 
-    /// Nil when Screen Time counted this but handed over no token; `UsageReader.kind(forKey:)`
-    /// goes looking for those separately.
     var targetKind: TargetKind? {
         if let applicationToken { return .application(applicationToken) }
         if let webDomainToken { return .webDomain(webDomainToken) }
         return nil
     }
 
-    /// With data access, `name` may just be the bundle identifier — not fit to show, since a
-    /// site names itself but an app doesn't.
     var plainName: String {
         if let domain = UsageAnalysis.domain(inKey: key) { return domain }
         return name == key ? "This app" : name
     }
 
-    /// A bare bundle identifier is neither tokened nor named; `UsageView` holds such a card back
-    /// while still waiting on Screen Time for the token, and drops it once Screen Time stops answering.
     var isNamed: Bool { targetKind != nil || name != key }
 }
 
-/// Everything one walk of the data found.
 struct UsageSummary: Sendable {
     var entries: [UsageEntry] = []
-    /// First hour seen to last, or nil when there was nothing.
     var interval: DateInterval?
     var daysObserved = UsageHistogram.oneWeek
 
@@ -61,10 +46,6 @@ struct UsageSummary: Sendable {
         entries.first { $0.key == recommendation.key }
     }
 
-    /// The same fortnight with the halves of each linked target (see `UsageAnalysis.folding`)
-    /// added together — the carrier keeps its own key and token, so its card still draws
-    /// correctly. `UsageHistogram.merge` leaves `daysObserved` alone since both halves were
-    /// observed over the same days.
     func folded(in config: Config) -> UsageSummary {
         let folding = UsageAnalysis.folding(
             entries.map { ($0.key, $0.targetKind, $0.histogram.totalMinutes) },
@@ -107,7 +88,6 @@ enum UsageCollector {
                     for await activity in category.applications {
                         let app = activity.application
                         guard let key = app.bundleIdentifier ?? app.token.map({ "app:\($0.hashValue)" }) else { continue }
-                        // Apple's name, then the tables, then the bare identifier as last resort.
                         var entry = entries[key] ?? UsageEntry(
                             key: key,
                             name: app.localizedDisplayName

@@ -24,7 +24,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
 SIZE = 44
-# The caption band sits under the phone, which occupies the middle of a portrait frame.
 BAND_H = 300
 MARGIN_BOTTOM = 70
 SIDE = 70
@@ -76,8 +75,6 @@ def render(cue_text, font, w, out_path):
     y = BAND_H - (len(lines) * lh)
     for line in lines:
         x = (w - d.textlength(line, font=font)) / 2
-        # Black stroke plus a soft shadow: legible over both the dark table and the
-        # bright screen the phone throws when a sheet is up.
         d.text((x + 2, y + 3), line, font=font, fill=(0, 0, 0, 150))
         d.text((x, y), line, font=font, fill=(255, 255, 255, 255),
                stroke_width=4, stroke_fill=(0, 0, 0, 235))
@@ -99,8 +96,6 @@ def main() -> int:
         ["ffprobe", "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", str(src)],
         capture_output=True, text=True).stdout.strip()
-    # ffprobe's csv writer appends the separator after the last field ("1920x1080x"),
-    # so drop the empty tail rather than feeding it to int().
     w, h = (int(x) for x in probe.split("x") if x)
     # ffprobe reports the stored frame; a phone clip carries its rotation in metadata and
     # ffmpeg auto-rotates on decode, so swap to what the filter chain will actually see.

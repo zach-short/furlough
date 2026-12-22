@@ -15,8 +15,6 @@ func points(_ polygon: [CGPoint]) -> String {
 @main
 enum HourglassSVG {
     static func main() {
-        /// The levels the shield can show: a blocked site is never inside its window, so the top is
-        /// either full (opens later) or empty, and the pile is full, half up, or nothing.
         let states: [(String, Double, Double)] = [
             ("soon", 1, 0),
             ("done", 0, 1),

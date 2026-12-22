@@ -3,7 +3,6 @@ import Testing
 
 @Suite("Policy.status")
 struct PolicyStatusTests {
-    /// Tuesday 8 September 2026 at 12:30, in the fixed calendar.
     let tuesdayNoon = at(8, 12, 30)
 
     func status(_ target: Target, config: Config? = nil, runtime: RuntimeState = RuntimeState(), now: Date? = nil) -> TargetStatus {
@@ -60,7 +59,6 @@ struct PolicyStatusTests {
 
     @Test("a day no window covers waits for the next day that has one")
     func closedOnAnotherDay() {
-        // Saturdays only, asked on a Tuesday: four days out.
         let weekendOnly = makeTarget("Games", rule: Rule(windows: [window(600, 720, .saturday)], dailyBudgetMinutes: 60))
         #expect(status(weekendOnly) == .closed(nextOpen: NextOpen(minuteOfDay: 600, daysAhead: 4)))
     }
@@ -174,7 +172,6 @@ struct NextTransitionTests {
     func midnight() {
         let evening = makeTarget("YouTube", rule: Rule(windows: [window(1200, 1320)], dailyBudgetMinutes: 30))
         #expect(Policy.nextTransition(config: makeConfig([evening]), after: at(8, 23, 0), calendar: cal) == at(9, 0, 0))
-        // A rule with no windows has no edges at all: its day ends at midnight.
         let allDay = makeTarget("Mail", rule: Rule(windows: [], dailyBudgetMinutes: 30))
         #expect(Policy.nextTransition(config: makeConfig([allDay]), after: at(8, 12, 0), calendar: cal) == at(9, 0, 0))
         #expect(Policy.nextTransition(config: makeConfig([]), after: at(8, 12, 0), calendar: cal) == at(9, 0, 0))

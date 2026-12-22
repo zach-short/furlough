@@ -23,18 +23,13 @@ struct LaunchView: View {
 }
 
 enum Launch {
-    /// The wall, the hourglass and the name fade up from the flat launch colour.
     static let rise: TimeInterval = 0.45
-    /// How long the screen stays before it may dissolve, whatever iOS has said by then.
     static let hold: Duration = .seconds(1)
-    /// How much longer it waits, at most, for FamilyControls to give a definite answer.
     static let patience: Duration = .seconds(2)
-    /// The dissolve into Home, or into onboarding when access was taken away.
     static let dissolve: TimeInterval = 0.55
 }
 
 extension HourglassState {
-    // Not tied to any target — just an idle animation while the app wakes up.
     static let launching = HourglassState(
         sandLevel: 0.62, moundLevel: 0.38, isRunning: true, glow: Ember.amber, glowStrength: 0.6, pulse: .slow
     )

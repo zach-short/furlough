@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// What this Mac measured, at the foot of the sidebar beside The record.
-///
-/// The two cards are next to each other and must never be read as one number: the record is
-/// minutes held **shut**, over sixty days; this is minutes **used**, over a fortnight. Each says
-/// which it is, in its own words and its own range line.
 struct MacUsageSection: View {
     @Environment(MacModel.self) private var model
 
@@ -19,11 +14,8 @@ struct MacUsageSection: View {
     }
 }
 
-/// Split out the way `MacRecordRows` is: hand it numbers and it draws, with no app around it.
 struct MacUsageRows: View {
     var history: UsageHistory
-    /// The ids worth showing, in the config's own order — so something deleted last week does
-    /// not come back as a row with no name.
     var order: [UUID]
     var name: (UUID) -> String
     var kind: (UUID) -> TargetKind?
@@ -71,8 +63,6 @@ struct MacUsageRows: View {
                     .emberBody(12)
                     .foregroundStyle(Ember.cream)
                     .lineLimit(1)
-                // A bar against the busiest row rather than a fixed ceiling — the same choice
-                // the menu bar's trend makes, for the same lack of a natural maximum.
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Ember.cream.opacity(0.07))
@@ -92,10 +82,6 @@ struct MacUsageRows: View {
     }
 }
 
-/// The fortnight as one strip: a bar a day, oldest first, today last and amber. No weekday
-/// letters — fourteen of them in a 340pt sidebar is a smudge — so the range line under the card
-/// is what says how far back it goes. Named apart from the rule editors' `DayStrip`, which is
-/// the row of seven weekday toggles.
 struct UsageDayStrip: View {
     var bars: [UsageHistory.DayBar]
     var height: CGFloat = 26

@@ -19,8 +19,6 @@ enum ProposalResult: Equatable {
     }
 }
 
-/// Every mutation goes through persisted state then `enforce()`, as on iOS; only enforcement
-/// underneath differs.
 @MainActor
 @Observable
 final class MacModel {
@@ -38,25 +36,13 @@ final class MacModel {
     /// re-subscribes it first. Views read `now` from the model instead.
     private(set) var now = Date.now
 
-    /// Stored beside `furlough.mac.onboarded`, outside `SharedState`: like the phone's copy,
-    /// it records what was asked, not what is blocked, so it must not travel in an exported
-    /// setup or wait out a delay.
     private(set) var startHalf = MacModel.storedStartHalf
-    /// Not a third half — opens on `startHalf`, but keeps the other half's guide running too.
     private(set) var wantsBothHalves = SharedStore.defaults.bool(forKey: MacModel.bothHalvesKey)
-    /// Which half the + button adds to while the Anchor half is on screen. See the phone's
-    /// `AppModel.anchorPageAdds`.
     private(set) var anchorHalfAdds = MacModel.storedAnchorHalfAdds
-    /// A flag, not derived: the last guide step can't be answered from config alone — the
-    /// first two can, see `HalfGuide`.
     private(set) var finishedGuides = MacModel.storedFinishedGuides
 
     private(set) var hasOfferedWebFilter = SharedStore.defaults.bool(forKey: MacModel.filterOfferedKey)
-    /// Which notifications this Mac has switched off; everything absent is on. Per-device,
-    /// like the record they are about — these do not sync, unlike most settings. See
-    /// `NotificationPreferences`.
     private(set) var mutedNotifications = NotificationPreferences.muted
-    /// The weekly digest's own switch, which has a second home in Settings > The record.
     var weeklyDigest: Bool { !mutedNotifications.contains(.weeklyDigest) }
 
     private static let onboardedKey = "furlough.mac.onboarded"
@@ -89,14 +75,10 @@ final class MacModel {
             SharedStore.save(stored)
             SharedStore.log("moved app names out of the nickname field")
         }
-        // The enforcer can change state on its own (a budget spent, a pending change landing);
-        // refresh the widget on every change.
         enforcer.onChange = { [weak self] in
             self?.reload()
             WidgetCenter.shared.reloadAllTimelines()
         }
-        // No midnight callback on Mac; the enforcer's day-boundary tick re-plans the digest
-        // here instead — see `Enforcer.onDayRollover`.
         enforcer.onDayRollover = { [weak self] state in
             guard let self else { return }
             let clock = state.clock()
@@ -108,12 +90,10 @@ final class MacModel {
         seedFinishedGuides()
         Task { await refreshNotificationStatus() }
         refreshBrowserAccess()
-        // Force Quit is still the way out, but it should not last until the next login.
         if isOnboarded { Watchdog.enableIfNeeded() }
         observeCloud()
         AnchorCloud.synchronize()
         SharedStore.log("iCloud at launch: \(cloudAvailable ? "reachable" : "unreachable; the anchor cannot cross")")
-        // One-time: grandfathers a Mac already talking to its phone onto the link.
         DeviceLink.decideGrandfathering(now: state.now)
         enforce(reason: "launch")
         refreshLink()
@@ -122,8 +102,6 @@ final class MacModel {
 
     // MARK: The two halves
 
-    /// Written on Continue, not per-click, so backing out of the intro doesn't leave a stray
-    /// half chosen.
     func chooseStart(half: Half, both: Bool) {
         SharedStore.defaults.set(half.rawValue, forKey: Self.startHalfKey)
         SharedStore.defaults.set(both, forKey: Self.bothHalvesKey)
@@ -131,7 +109,6 @@ final class MacModel {
         wantsBothHalves = both
     }
 
-    /// `wantsBothHalves` is untouched: changing the opening half doesn't affect the other guide.
     func setStartHalf(_ half: Half) {
         guard half != startHalf else { return }
         chooseStart(half: half, both: wantsBothHalves)
@@ -152,15 +129,11 @@ final class MacModel {
         write(finishedGuides: finishedGuides.union([half]))
     }
 
-    /// Only the last step is a flag; the first two re-derive live from config, so this is the
-    /// whole of what needs resetting.
     func restartGuides() {
         guard !finishedGuides.isEmpty else { return }
         write(finishedGuides: [])
     }
 
-    /// Runs once, keyed by the key's absence (`nil` means "never asked"); writing even an
-    /// empty set closes it.
     private func seedFinishedGuides() {
         guard SharedStore.defaults.object(forKey: Self.finishedGuidesKey) == nil else { return }
         var seeded: Set<Half> = []
@@ -186,8 +159,6 @@ final class MacModel {
         )
     }
 
-    /// `notInApplications` maps to broken, not not-installed: it was asked for but macOS
-    /// won't load it from here.
     private var filterReading: Diagnostics.MacReading.Filter {
         switch enforcer.webFilter.status {
         case .notInstalled: .notInstalled
@@ -202,8 +173,6 @@ final class MacModel {
     @ObservationIgnored private var cloudObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var cloudPolls = 0
 
-    /// Cached here, not read in the view: it's a KV-store round trip, and the view rebuilds
-    /// every second.
     private(set) var cloudAvailable = AnchorCloud.isAvailable
 
     /// iCloud's change notification isn't guaranteed; the ticker also polls every 30s as backup.
@@ -220,8 +189,6 @@ final class MacModel {
         }
     }
 
-    /// The account can be signed out in System Settings with no notification; this is how
-    /// it's noticed.
     func refreshCloudAvailability(reason: String) {
         let available = AnchorCloud.isAvailable
         guard available != cloudAvailable else { return }
@@ -229,7 +196,6 @@ final class MacModel {
         SharedStore.log("iCloud is \(available ? "reachable again" : "unreachable; the anchor cannot cross") (\(reason))")
     }
 
-    /// Re-read on demand, not observed: it's a KV-store read.
     private(set) var link = AnchorSync.linkStatus()
 
     /// Does all three deliberately: sync alone leaves stale data shown, re-read alone fetches
@@ -259,7 +225,6 @@ final class MacModel {
 
     private(set) var isEnrolled = DeviceLink.isEnrolled
     private(set) var devices: [LinkedDevice] = []
-    /// Cached for display; `dropAnchor` re-reads fresh rather than trusting this.
     private(set) var hasKey = false
     private(set) var arrivals: [SharedAdditions.Landing] = []
     private(set) var outgoing: [SharedAddition] = []
@@ -279,7 +244,6 @@ final class MacModel {
         )
     }
 
-    /// Saved only; none of these settings ever block anything themselves.
     func setLinkPreferences(_ preferences: LinkPreferences) {
         guard preferences != state.config.link else { return }
         SharedStore.mutate { $0.config.link = preferences }
@@ -315,11 +279,8 @@ final class MacModel {
         return nil
     }
 
-    /// A Mac app names itself, so this settles in the same breath as the add (no extra
-    /// confirmation step).
     func settleLink(reason: String) {
         outgoing = LinkFlow.settleAwaiting(config: state.config, now: now) {
-            // Only computed when needed: reads the Applications folder, which isn't free.
             var names: [TargetKind: String] = [:]
             let installed = Self.installedByIdentifier()
             for kind in state.config.anchor.kinds {
@@ -362,10 +323,6 @@ final class MacModel {
         arrivals.removeAll { $0.addition.id == landing.addition.id }
     }
 
-    /// No NFC tag on the Mac: only the phone's tag, via iCloud, can release this anchor.
-    /// Why a drop would be refused right now, without performing one — for the menu item, which
-    /// has to be disabled with a reason rather than enabled and then complaining. Reads the
-    /// cached link answers; `dropAnchor` re-reads them fresh before it actually locks anything.
     var dropRefusal: Policy.DropRefusal? {
         var config = state.config
         return AnchorSync.macDrop(&config, now: now, hasKey: hasKey, cloudAvailable: cloudAvailable)
@@ -410,12 +367,9 @@ final class MacModel {
         SharedStore.save(current)
         SharedStore.log("anchor: now \(current.config.anchor.anchorsEverything ? "lets through" : "holds") \(kinds.count) item(s)")
         enforce(reason: "anchor edit")
-        // Single entry point for the anchor list, so the link's sync needs no separate
-        // awaiting-state.
         settleLink(reason: "anchor edit")
     }
 
-    /// Same behavior as the phone's `setAnchorScope`: the list does not survive the switch.
     func setAnchorScope(_ scope: AnchorProfile.Scope) {
         var current = SharedStore.load()
         guard !current.config.anchor.isHolding(at: current.now), current.config.anchor.scope != scope else { return }
@@ -426,8 +380,6 @@ final class MacModel {
         enforce(reason: "anchor scope")
     }
 
-    /// Replaces anchor drop schedules. Tightening (more/longer) applies now; loosening queues
-    /// behind `anchorDelayHours`. Re-saving the current schedule cancels any queued change.
     func setAnchorSchedules(_ schedules: [AnchorSchedule]) -> ProposalResult {
         var current = SharedStore.load()
         let now = current.now
@@ -438,8 +390,6 @@ final class MacModel {
         let dropped = before - current.pending.count
         guard schedules != current.config.anchor.schedules else {
             guard dropped > 0 else { return .unchanged }
-            // True cancellation (vs. replacing a queued value) — counted the same way
-            // cancelPending does.
             Record.noteCancelled(dropped, in: &current, now: now)
             SharedStore.save(current)
             SharedStore.log("anchor schedule: cancelled the queued change")
@@ -473,17 +423,12 @@ final class MacModel {
         setWatchdog(true)
     }
 
-    /// Waits for the first host target, matching the threshold `Enforcer` already uses before
-    /// reading any browser.
     var shouldOfferWebFilter: Bool {
         guard !hasOfferedWebFilter, isOnboarded else { return false }
         guard !enforcer.webFilter.isWanted, !enforcer.webFilter.status.isOn else { return false }
         return state.config.hasAnyHost
     }
 
-    /// Muting changes nothing about what is shielded, so it applies at once and waits out no
-    /// delay. The re-plan is what withdraws one already scheduled; nothing here moves a shield,
-    /// so it is a re-plan rather than a whole `enforce`.
     func setNotification(_ kind: NotificationKind, on: Bool) {
         guard NotificationPreferences.isOn(kind) != on else { return }
         NotificationPreferences.set(kind, on: on)
@@ -532,7 +477,6 @@ final class MacModel {
         launchesAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    /// Not held behind the loosening delay: System Settings can switch this off anyway regardless.
     func setWatchdog(_ on: Bool) {
         if !Watchdog.set(on) { lastError = Self.watchdogRefused }
         watchdogIsOn = Watchdog.isOn
@@ -546,8 +490,6 @@ final class MacModel {
 
     var clock: Clock.Reading { state.clock() }
 
-    /// Added to `.common` RunLoop mode so it keeps firing while a menu is open or a window
-    /// is dragged.
     private func startTicking() {
         guard ticker == nil else { return }
         now = clock.now
@@ -600,21 +542,17 @@ final class MacModel {
         var message: String
     }
 
-    /// Nothing is enforced until its first rule is saved.
     @discardableResult
     func addApp(bundleID: String, name: String) -> AddOutcome {
         var current = SharedStore.load()
         if let existing = current.config.target(bundleID: bundleID) {
             return AddOutcome(added: existing, message: "\(existing.displayName) is already in Furlough.")
         }
-        // Goes in `systemName`, not `nickname`: `defaultName` reads `systemName`, so clearing
-        // a nickname falls back to this rather than the bundle id.
         let target = Target(kind: .macApp(bundleID: bundleID), systemName: name)
         current.config.targets.append(target)
         SharedStore.save(current)
         SharedStore.log("added app \(bundleID)")
         enforce(reason: "add app")
-        // Under Always, add companion host rows directly; under Ask, the sheet still prompts.
         if current.config.link.companionSite == .always {
             let hosts = Companions.hosts(forBundleID: bundleID, name: name).filter { current.config.target(host: $0) == nil }
             if !hosts.isEmpty { addHosts(hosts) }
@@ -624,7 +562,6 @@ final class MacModel {
         return AddOutcome(added: target, message: "Added. Set a schedule; nothing is enforced until you do.")
     }
 
-    /// Anything that looks like a URL is reduced to its host.
     @discardableResult
     func addHost(_ raw: String) -> AddOutcome {
         guard let host = Hosts.normalize(raw) else {
@@ -644,7 +581,6 @@ final class MacModel {
         return AddOutcome(added: target, message: "Added. Set a schedule; nothing is enforced until you do.")
     }
 
-    /// Skips hosts already present; each lands unconfigured, same as any new target.
     @discardableResult
     func addHosts(_ hosts: [String]) -> [Target] {
         var current = SharedStore.load()
@@ -664,7 +600,6 @@ final class MacModel {
         return added
     }
 
-    /// `addHosts`, but for apps offered beside a website just added.
     @discardableResult
     func addApps(_ apps: [(bundleID: String, name: String)]) -> [Target] {
         var current = SharedStore.load()
@@ -685,7 +620,6 @@ final class MacModel {
 
     // MARK: Importing a setup
 
-    /// Reads the store fresh and writes nothing; the plan is shown before anything happens.
     func review(fileAt url: URL) -> Result<ImportPlan, ConfigImport.Refusal> {
         do {
             let export = try ConfigImport.read(contentsOf: url)
@@ -702,8 +636,6 @@ final class MacModel {
         }
     }
 
-    /// Batches the whole plan into one save/enforce pass instead of one per target — the way
-    /// `propose`/`setUtility` do it would mean N writes and N browser-tab sweeps for an import.
     func applyImport(_ plan: ImportPlan) -> String {
         SharedStore.mutate { state in
             let now = state.now
@@ -726,7 +658,6 @@ final class MacModel {
         SharedStore.save(current)
         SharedStore.log("rule edit for \(current.config.targets[index].displayName): \(result)")
         enforce(reason: "rule edit")
-        // A rule landing on something already sent goes out too.
         if result == .appliedNow, let target = state.config.target(id: id) {
             LinkFlow.resendIfSent(target, config: state.config, now: now)
         }
@@ -754,8 +685,6 @@ final class MacModel {
         }
     }
 
-    /// Each target is judged independently: tightening applies now, loosening waits the delay
-    /// — same as editing one by hand.
     func apply(rule: Rule, nickname: String, for id: UUID, andTo others: [UUID]) -> ApplyOutcome {
         var current = SharedStore.load()
         if let index = current.config.targets.firstIndex(where: { $0.id == id }) {
@@ -782,14 +711,10 @@ final class MacModel {
         return outcome
     }
 
-    /// Stored empty, not backfilled: `displayName` already falls back, and this is what
-    /// lets a nickname be removed again.
     private static func rename(_ index: Int, to nickname: String, in state: inout SharedState) {
         state.config.targets[index].nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Tightening applies immediately; loosening replaces any pending change for this target
-    /// and waits out the delay. Caller saves.
     private static func assign(_ rule: Rule, to id: UUID, in state: inout SharedState) -> ProposalResult {
         guard let index = state.config.targets.firstIndex(where: { $0.id == id }) else { return .unchanged }
         let target = state.config.targets[index]
@@ -825,8 +750,6 @@ final class MacModel {
         return result
     }
 
-    /// Queues behind *today's* delay, not the new tier's — closing the "call it essential
-    /// first" loophole. A first tier (no rule yet) is free, like a first rule.
     func setUtility(_ level: Utility, for id: UUID) -> ProposalResult {
         var current = SharedStore.load()
         guard let target = current.config.target(id: id) else { return .unchanged }
@@ -836,7 +759,6 @@ final class MacModel {
         }
         let plan = Policy.plan(utility: level, for: target, queued: queued)
         guard plan != .unchanged else { return .unchanged }
-        // Replaces, not stacks: reselecting the current tier is how a queued change gets cancelled.
         current.pending.removeAll { change in
             if case .setUtility(let targetID, _) = change.kind { return targetID == id }
             return false
@@ -878,7 +800,6 @@ final class MacModel {
             current.config.loosenDelayHours = clamped
             result = .appliedNow
         } else {
-            // The base multiplies out to every target, so cutting it loosens the slowest one too.
             let effectiveAt = current.now.addingTimeInterval(current.config.longestDelay)
             Record.queue(PendingChange(kind: .setDelay(hours: clamped), effectiveAt: effectiveAt), in: &current, now: current.now)
             result = .scheduled(effectiveAt)
@@ -891,18 +812,12 @@ final class MacModel {
     #if DEBUG || TESTING_TOOLS
     // MARK: Testing
 
-    /// Doesn't touch the web filter or per-browser Automation permissions: both are macOS's
-    /// to grant, and the app has no button to re-request them the way iOS re-requests Screen
-    /// Time access. Onboarding reads the filter's live status, so it finds the extension in
-    /// place regardless.
     func resetEverything() {
-        // Cleared first so a login-item/agent refusal further down still has somewhere to report.
         lastError = nil
         SharedStore.reset()
         enforcer.resetUsage()
         AnchorCloud.clear()
         AnchorSync.forgetPhone()
-        // Also clears iCloud link entries; a fresh install has never joined.
         DeviceLink.forget()
         LinkFlow.forget()
         outgoing = []
@@ -911,12 +826,10 @@ final class MacModel {
         // Only unregister if actually registered: `unregister()` throws on a job launchd isn't holding.
         if SMAppService.mainApp.status == .enabled { setLaunchAtLogin(false) }
         launchesAtLogin = SMAppService.mainApp.status == .enabled
-        // Only overwrite `lastError` if nothing already failed above.
         if !Watchdog.forget(), lastError == nil { lastError = Self.watchdogRefused }
         watchdogIsOn = Watchdog.isOn
         SharedStore.defaults.removeObject(forKey: Self.onboardedKey)
         isOnboarded = false
-        // Removed, not set empty: `seedFinishedGuides` treats an absent key as "never asked".
         SharedStore.defaults.removeObject(forKey: Self.startHalfKey)
         SharedStore.defaults.removeObject(forKey: Self.bothHalvesKey)
         SharedStore.defaults.removeObject(forKey: Self.anchorHalfAddsKey)
@@ -925,8 +838,6 @@ final class MacModel {
         wantsBothHalves = false
         anchorHalfAdds = .anchor
         finishedGuides = []
-        // Removed, not set true: absence is what a fresh install has, and its default is yes
-        // to every one of them.
         NotificationPreferences.forgetAll()
         mutedNotifications = []
         SharedStore.log("reset everything (Debug build)")

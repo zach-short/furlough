@@ -1,19 +1,11 @@
 import Foundation
 
-/// What a rule is about to do, said before it is saved: what today looks like under it, and
-/// what changing your mind will cost. Said up front because most beginner trouble isn't being
-/// unable to undo a rule, it's not seeing what the rule meant until the budget runs out.
 enum Consequence {
     struct Preview: Equatable {
-        /// What the rule does today, in one sentence.
         var today: String
-        /// What changing your mind costs, in one sentence.
         var undoing: String
     }
 
-    /// The two sentences for `rule` on `target`, or nil when nothing changes or the change is a
-    /// loosening (the editor already says a loosening waits; naming a window that won't exist
-    /// yet would be a second, quieter answer to the same question).
     static func preview(
         rule: Rule,
         for target: Target?,
@@ -30,10 +22,8 @@ enum Consequence {
         )
     }
 
-    /// "Open 9:00 AM–5:00 PM today, up to 30 min. Blocked the rest of the day."
     static func today(rule: Rule, now: Date, calendar: Calendar = .current) -> String {
         guard rule.isEverAllowed else { return "Blocked all day, every day." }
-        // Today's budget specifically — per-weekday budgets mean there's no single weekly figure.
         let weekday = Policy.weekday(now, calendar: calendar)
         let budget = rule.limit(on: weekday).map { TimeFormat.budget($0) }
         if rule.isAllDay {
@@ -51,10 +41,6 @@ enum Consequence {
         return "Open \(list(spans)) today\(allowance). Blocked the rest of the day."
     }
 
-    /// A night (stored as an evening ending at midnight plus the next day's morning) is joined
-    /// into one span via `Policy.end`, the same join the status line uses. The morning half is
-    /// NOT dropped on the day it falls even though yesterday's sentence already mentioned it —
-    /// yesterday's sentence was read yesterday, and someone at 2 AM needs today's to say "open".
     private static func openSpans(in rule: Rule, on weekday: Int, calendar: Calendar) -> [String] {
         rule.windows(on: weekday).map { window in
             let end = Policy.end(of: window, in: rule, on: weekday)
@@ -62,7 +48,6 @@ enum Consequence {
         }
     }
 
-    /// What it costs to take this back.
     static func undoing(
         for target: Target?,
         config: Config,
@@ -71,7 +56,6 @@ enum Consequence {
     ) -> String {
         let full = TimeFormat.delay(hours: config.fullDelayHours(for: target))
         let window = "\(Furlough.undoWindowMinutes) minutes"
-        // No existing rule means nothing to put back — removing it is all there is to undo.
         let subject = target?.rule == nil ? "Removing it" : "Loosening it"
         guard config.isInTrial, let ends = config.trialEndsAt else {
             return "You can undo this for \(window) after saving. After that, \(subject.lowercased()) takes \(full)."
@@ -81,7 +65,6 @@ enum Consequence {
         return "Your first week runs to \(day): until then \(subject.lowercased()) takes \(capped), and after it, \(full)."
     }
 
-    /// "9–5", "9–5 and 7–9", "9–5, 7–9 and 10–11".
     private static func list(_ spans: [String]) -> String {
         switch spans.count {
         case 0: ""

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Screen Time tokens don't transfer across devices, so unlike the phone's import
-/// (`ImportSetupView`) there's no setup step before the review here.
 struct MacImportReview: View {
     let plan: ImportPlan
     let onBack: () -> Void

@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-#
-# Polls App Store Connect for Furlough's review state and fires a macOS notification only when
-# it changes. Read-only; meant to run from the LaunchAgent com.zachshort.furlough.reviewstatus,
-# though running it by hand is safe.
-#
-# State lives outside the repo (~/Library/Application Support/Furlough) so no git session sees it.
 
 set -euo pipefail
 

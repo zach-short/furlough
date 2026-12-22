@@ -65,9 +65,6 @@ struct AnchorFocusFilter: SetFocusFilterIntent {
     }
 
     #if !os(iOS)
-    /// What `MacModel.dropAnchor` would refuse right now, read the way it reads it. Offered and
-    /// refused rather than hidden: a Focus Filter cannot be withheld from the list per device,
-    /// and a row that says why is honest where a missing one would only be quiet.
     private static var macRefusalAhead: Policy.DropRefusal? {
         guard AnchorCloud.isAvailable else { return .noCloud }
         guard DeviceLink.isEnrolled, DeviceLink.roster().hasKey(besides: AnchorSync.deviceID) else { return .noPhone }
@@ -75,39 +72,28 @@ struct AnchorFocusFilter: SetFocusFilterIntent {
     }
     #endif
 
-    /// Suggested already switched on — a filter whose default does nothing would look configured
-    /// and not be.
     static func suggestedFocusFilters(for context: FocusFilterSuggestionContext) async -> [Self] {
-        // `let`, not a slip: `@Parameter` holds its value in its own reference, so this doesn't
-        // mutate the intent.
         let filter = AnchorFocusFilter()
         filter.dropsAnchor = true
         return [filter]
     }
 
     func perform() async throws -> some IntentResult {
-        // Off-case: the Focus turned off, or was configured to do nothing. Either way, no write.
         guard dropsAnchor else { return .result() }
         #if os(iOS)
         switch AnchorDrop.drop(reason: "focus filter") {
         case .anchored(let anchor):
             SharedStore.log("focus filter dropped the anchor: \(anchor.heldDescription)")
-            // iOS launches Furlough in the background to perform this, so the request may be
-            // refused; the Lock Screen then catches up at the next `enforce`.
             LiveActivityManager.sync(state: SharedStore.load())
         case .refused(let why):
-            // No app on screen to show this to, so it goes in the log instead.
             SharedStore.log("focus filter refused: \(why.message)")
         }
         WidgetCenter.shared.reloadAllTimelines()
         ControlCenter.shared.reloadControls(ofKind: Furlough.anchorControlKind)
         #else
-        // The Mac's drop, refusals and all — `.noPhone` and `.noCloud` still say no.
         let refusal = await MainActor.run { MacModel.shared.dropAnchor() }
         if let refusal {
             SharedStore.log("focus filter refused: \(refusal)")
-            // A Filter fires with no UI. Silence here would be a Focus a person believes is
-            // locking their Mac and is not, so the refusal is posted where they will see it.
             Notifier.reply(id: "focus-refused", title: "Anchor not dropped", body: refusal)
         } else {
             SharedStore.log("focus filter dropped the anchor")

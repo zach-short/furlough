@@ -5,26 +5,18 @@ enum AddChoice: Hashable, CaseIterable {
     case website
 }
 
-/// The + button reads the full picker result as the whole truth (unpicked = removed); the
-/// companion nudge only adds, never removes.
 struct AddRequest: Hashable {
     var choice: AddChoice
-    /// Which half the answer lands in: a target's hours, or the anchor's list. Under `.anchor`
-    /// the choice above is skipped — app and site share the one picker there.
     var destination: Half = .rules
-    /// Set when the nudge on a target asked, rather than the + button.
     var companion: Companion?
 
     struct Companion: Hashable {
-        /// The target whose other half this is: the one whose rule the new one inherits.
         var targetID: UUID
-        /// Name to show before iOS names it; empty when several were picked with no single fit.
         var title: String
     }
 
     static func plain(_ choice: AddChoice) -> AddRequest { AddRequest(choice: choice) }
 
-    /// Opens the already-blocked sheet if there's anything to offer, else Apple's picker.
     static let anchor = AddRequest(choice: .application, destination: .anchor)
 
     static func companion(_ choice: AddChoice, of targetID: UUID, titled title: String) -> AddRequest {
@@ -32,8 +24,6 @@ struct AddRequest: Hashable {
     }
 }
 
-/// Caller decides what happens next: both open Apple's picker on the phone, different sheets
-/// on the Mac.
 struct AddChoicePopover: View {
     let applicationCaption: String
     let websiteCaption: String
