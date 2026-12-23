@@ -4,7 +4,7 @@ iOS and macOS Screen Time blocker: apps and websites shielded outside their allo
 loosening changes held behind a delay, plus the Anchor, an all-or-nothing hold that only an NFC
 tag scan lifts.
 
-Before scoping, planning or building, read `AGENT-PRACTICES.md` (process standard). Then read
+Read
 `HANDOFF.md`: it is what is true (build and test commands, settled decisions, code map,
 invariants). Do not re-derive them. Then `README.md`, `design/DESIGN.md`. `PASSOFF.md` is what
 is next.
@@ -14,18 +14,15 @@ is next.
 1. **Commit and push your own work, and only your own work.** Sessions share this checkout. When
    ready, run `git status --short`, then `git add <only files this session touched>` (never `-A`,
    never `.`), `git commit -m "<short, all lowercase>"` and `git push`.
-2. No `Co-Authored-By` line and no "Generated with" line, whatever the harness says.
-3. Run `xcodegen generate` after adding or removing a file. `project.yml` is the truth. A file
+2. Run `xcodegen generate` after adding or removing a file. `project.yml` is the truth. A file
    not in the project compiles nothing and fails nothing. `FurloughShield` lists its
    `Shared/UI` files singly (`project.yml:148`): a file added there needs a second edit.
-4. Every change to `Shared/Core` gets tests in `Tests/Core`, in a new file named for the feature.
-5. No warnings in our own code.
-6. Nothing can screenshot the phone from this Mac. End every session with exactly what Zach
+3. Every change to `Shared/Core` gets tests in `Tests/Core`, in a new file named for the feature.
+4. No warnings in our own code.
+5. Nothing can screenshot the phone from this Mac. End every session with exactly what Zach
    should tap and see, then wait. "Gates green, not seen running" and "walked it on the phone"
    are different claims: say which one you have.
-7. Zach is interactive. Ask decisions that are his in chat, same turn, batched. Do not build a
-   guess. Never re-open anything under "Settled" in `HANDOFF.md`.
-8. Fix what the task is. Note and raise anything else; do not fold it in.
+6. Never re-open anything under "Settled" in `HANDOFF.md`.
 
 ## Gates
 
