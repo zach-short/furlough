@@ -10,7 +10,7 @@
 #   scripts/version.sh 1.4.2           straight to a number, for the rare case the words miss
 #
 # MARKETING_VERSION lives once, in project.yml's base settings; every target reads it through
-# $(MARKETING_VERSION). README's Versioning section says what the three numbers mean; this file
+# $(MARKETING_VERSION). REFERENCE.md's Versioning section says what the three numbers mean; this file
 # enforces the mechanical half:
 #
 #   * three components, always, so 1.1 and 1.1.0 can never both be written down;
@@ -51,7 +51,7 @@ check() {
     local version="$1" quiet="${2:-}"
     well_formed "$version" || die "MARKETING_VERSION is \"$version\", which is not MAJOR.MINOR.PATCH.
   Every version is three numbers — 1.2.0, never 1.2 — so that two spellings of one version
-  cannot both exist. README's Versioning section says why."
+  cannot both exist. REFERENCE.md's Versioning section says why."
     if ! noted | grep -qx "$version"; then
         die "release-notes.json has no entry for $version.
   Write it before the bump, not after: notes written afterwards are reconstructed from the git
