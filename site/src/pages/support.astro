@@ -3,39 +3,39 @@ import Base from '../layouts/Base.astro';
 import { site } from '../site';
 ---
 
-<Base title="Support" description="How Furlough works, the one way out, and what to do if a shield seems stuck.">
+<Base title="Support" description="How Furlough works, how to turn it off, and what to do if an app stays blocked.">
   <section class="wrap page">
     <header class="head" data-reveal>
-      <div class="eyebrow amber">Support</div>
-      <h1 class="display">If you need out, the way out is Apple's.</h1>
+      <div class="eyebrow amber">Help</div>
+      <h1 class="display">Support</h1>
       <p class="sub">Furlough for iPhone</p>
     </header>
 
     <article class="card prose body" data-reveal style="--d: .1s">
-      <p>Furlough shields the apps and websites you choose outside the hours you allowed them, and holds any change that would give you more time until a delay you set in advance has passed.</p>
+      <p>Furlough blocks the apps and websites you choose outside the hours you allow. A change that gives you more time waits for the delay you set.</p>
 
       <div class="note">
-        <p><strong>There is no unblock button, and that is deliberate.</strong> If it could be undone the moment you wanted it undone, it would not be doing anything.</p>
-        <p>Two things do forgive a mistake: your first week caps a loosening's wait at an hour, and for fifteen minutes after a tightening takes effect the editor will put it back exactly as it was. Neither is an unblock — the only thing either can hand back is the state you were already in. <a href="/help/windows-and-budgets/">Both are explained here</a>.</p>
+        <p><strong>Furlough has no unblock button for timed rules.</strong> This is intentional.</p>
+        <p>Two things help with mistakes. In your first week, a looser rule waits at most an hour. For 15 minutes after you make a rule stricter, you can undo the change. <a href="/help/windows-and-budgets/">Read more</a>.</p>
       </div>
 
-      <h2>If you need out</h2>
-      <p>The way out is Apple's, not ours, and it always works: <span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off.</span> Every shield lifts immediately and app deletion is re-enabled. Your rules are kept: turn access back on and Furlough picks up where it left off.</p>
+      <h2>Turning Furlough off</h2>
+      <p>Go to <span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off.</span> Everything is unblocked and you can delete apps again. Your rules are saved, and apply again when you turn access back on.</p>
 
-      <h2>If a shield seems stuck</h2>
+      <h2>If an app stays blocked</h2>
       <ol>
-        <li>Open Furlough and tap <span class="path">Settings › Re-apply enforcement now</span>. This re-registers every schedule and re-applies shields from saved state.</li>
+        <li>Open Furlough and tap <span class="path">Settings › Re-apply enforcement now</span>. This re-registers every schedule and blocks apps again from saved state.</li>
         <li>Check <span class="path">Settings › Activity log</span> to see what Furlough has been doing.</li>
-        <li>If that does not help, use the Screen Time switch above, then turn it back on.</li>
+        <li>If that does not help, turn off Screen Time access as described above, then turn it back on.</li>
       </ol>
 
       <h2>Things worth knowing</h2>
       <ul>
         <li>Windows must be at least 15 minutes. A night that runs past midnight is kept as two windows, one either side of it, and each half needs its own fifteen.</li>
-        <li>An app cannot be deleted while it is shielded. That is intentional, and the Screen Time switch above releases it.</li>
-        <li>Moving your iPhone's clock forward does not buy time: queued changes are held while the clock runs ahead, and released when it is set back.</li>
+        <li>You can't delete an app while it is blocked. Turning off Screen Time access allows it.</li>
+        <li>Moving your iPhone's clock forward does not shorten a delay. Pending changes wait until the clock is correct again.</li>
         <li>The Anchor needs an NFC tag you have paired. Everything else works without one; <a href="/help/nfc-tags/">which tag to get and where to keep it</a> is its own page.</li>
-        <li>Apple's Screen Time API does not exist on the Mac, so Furlough for Mac enforces on its own and is <a href="/mac/">a separate download, not the App Store listing</a>.</li>
+        <li>Furlough for Mac is <a href="/mac/">a separate download, not the App Store listing</a>.</li>
       </ul>
 
       <h2>Still stuck?</h2>

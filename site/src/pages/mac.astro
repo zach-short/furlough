@@ -5,15 +5,15 @@ import { site } from '../site';
 
 <Base
   title="Mac"
-  description="Furlough for Mac is a separate download, signed and notarized by Apple. The same budgets, windows and Anchor, enforced the Mac's own way."
+  description="Furlough for Mac is a separate download, signed and notarized by Apple. It has the same time limits, schedules and Anchor as the iPhone app."
 >
   <section class="wrap page">
     <header class="head" data-reveal>
       <div class="eyebrow amber">Furlough · for Mac</div>
       <h1 class="display">Furlough for Mac.</h1>
       <p class="lede">
-        A separate app, downloaded from here rather than the App Store. The same budgets, windows
-        and Anchor, enforced the Mac's own way — Apple's Screen Time API doesn't exist on macOS.
+        A separate app that you download here instead of the App Store. It has the same time limits,
+        schedules and Anchor as the iPhone app.
       </p>
       <div class="actions">
         <a class="glass large prominent get" href={site.macDownloadURL} rel="noopener">
@@ -32,22 +32,18 @@ import { site } from '../site';
 
     <article class="card prose body" data-reveal style="--d: .1s">
       <div class="note">
-        <p><strong>The App Store listing is the iPhone app.</strong> It installs on an Apple
-        silicon Mac and blocks nothing there. Apple's Screen Time API — the thing that shields an
-        app on an iPhone — is unavailable on macOS, so the iPhone build launches on a Mac and has
-        nothing to enforce with. This download is the Mac app, and it is the one that works.</p>
+        <p><strong>The App Store version is for iPhone and iPad.</strong> It installs on an Apple
+        silicon Mac but blocks nothing there, because Apple's Screen Time API does not exist on
+        macOS. Download the Mac app from this page.</p>
       </div>
 
       <h2>Why it isn't on the Mac App Store</h2>
-      <p>To enforce anything on a Mac, Furlough has to do the work Screen Time does on a phone: ask
-      a blocked app to quit, read which site a browser tab is showing, and run a network filter.
-      The Mac App Store requires the App Sandbox without exception, and a sandboxed app can do
-      none of those things. So the Mac build is distributed the other way Apple supports — a
-      Developer ID signature and notarization — from this page.</p>
+      <p>Without Screen Time, Furlough has to quit blocked apps, read which site a browser tab is
+      showing and run a network filter. Apps in the Mac App Store can't do these things, so the
+      Mac app is signed with a Developer ID, notarized by Apple and downloaded here.</p>
 
       <h2>What macOS will ask you for</h2>
-      <p>Because it does its own enforcing, Furlough needs permissions the iPhone app never has to
-      ask for. macOS will prompt for these, and the app cannot block anything without them:</p>
+      <p>Furlough needs these permissions to block apps and websites. macOS asks for each one:</p>
       <ul>
         <li><strong>A system extension.</strong> The website blocking runs as a network extension,
         and macOS asks you to allow it in System Settings the first time.</li>
@@ -60,18 +56,16 @@ import { site } from '../site';
 
       <h2>Worth knowing before you install</h2>
       <ul>
-        <li>Furlough refuses to quit while anything is shielded — that is the Mac's version of
-        having no unblock button. Logging out, restarting and shutting down are let through.</li>
-        <li>Force Quit is the documented way out, the same way the Screen Time switch is on the
-        iPhone. It is deliberately not a comfortable one: a background agent reopens Furlough
-        shortly afterwards.</li>
-        <li>The Mac app works on its own. It does not need the iPhone app, and the iPhone app does
-        not need it — though the Anchor can be paired across both.</li>
+        <li>You can't quit Furlough while something is blocked. You can still log out, restart and
+        shut down.</li>
+        <li>You can Force Quit it. A background agent opens it again shortly afterwards.</li>
+        <li>The Mac app works without the iPhone app. You can link them so the Anchor blocks both.
+        Unblocking needs the tag scanned on the iPhone.</li>
       </ul>
 
       <h2>Or build it yourself</h2>
-      <p>Furlough for Mac is open source. If you would rather compile it than trust a download,
-      <a href={site.githubURL} rel="noopener">the source is on GitHub</a>.</p>
+      <p>Furlough for Mac is open source. You can also compile it yourself.
+      <a href={site.githubURL} rel="noopener">The source is on GitHub</a>.</p>
 
       <p class="contact">
         {site.appStoreURL && <a href={site.appStoreURL} rel="noopener">Furlough for iPhone, on the App Store</a>}

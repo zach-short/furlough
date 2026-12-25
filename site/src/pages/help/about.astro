@@ -10,7 +10,7 @@ import { site } from '../../site';
 
 <Base
   title="About Furlough"
-  description="An app blocker with no unblock button: timed rules and a one-tap lock only an NFC tag lifts. What it keeps, what never leaves the phone, and how the setup file works."
+  description="What Furlough does, what it stores and how to back up your setup."
 >
   <section class="wrap page">
     <header class="head" data-reveal>
@@ -21,22 +21,22 @@ import { site } from '../../site';
     </header>
 
     <article class="card prose body" data-reveal style="--d: .1s">
-      <p>An app blocker with no unblock button, and two ways to use it. <strong>Rules</strong> give an app the hours it is allowed and a daily budget, and only ever loosen after a delay you set in advance. <strong>The Anchor</strong> locks a list — or the whole phone — and lifts only when you hold the phone to an NFC tag you paired; by default, locking it asks for the same tag, one tap if you turn that off. Either works on its own.</p>
-      <p>Both are built on Apple's Screen Time API. There is no account, no server and no analytics. Furlough writes off the device only to your own iCloud, and only once you have linked your devices: the Anchor's state, so the Mac and the iPhone lock together, and, if you let it, the names of what you add.</p>
-      <p>Swift and SwiftUI, no third-party code. Built on FamilyControls, ManagedSettings, DeviceActivity and Core NFC. The three typefaces — Bricolage Grotesque, Onest and Geist Mono — are used under the SIL Open Font License. The Mac app is <a href={site.githubURL} rel="noopener">open source</a>.</p>
+      <p>Furlough blocks distracting apps and websites on iPhone, iPad and Mac. <strong>Rules</strong> give an app a schedule and a daily time limit. A looser rule waits for the delay you set. <strong>The Anchor</strong> blocks a list of apps, or everything except a list, until you scan a paired NFC tag. By default you also scan the tag to start it. You can use either one without the other.</p>
+      <p>There is no account, server or analytics. Data leaves your device only if you link another one: the Anchor's status, and the names of what you add if you allow it, go to your own iCloud.</p>
+      <p>Written in Swift and SwiftUI with no third-party code. The iPhone app uses FamilyControls, ManagedSettings, DeviceActivity and Core NFC. The three typefaces — Bricolage Grotesque, Onest and Geist Mono — are used under the SIL Open Font License. The Mac app is <a href={site.githubURL} rel="noopener">open source</a>.</p>
 
       <h2>What stays on the phone</h2>
       <ul>
         <li><strong>Which apps you picked.</strong> iOS never tells Furlough. An app is an opaque token that means nothing off this phone; the icon and the name beside it are drawn by iOS itself.</li>
         <li><strong>Your rules,</strong> in a container shared by the app and its extensions, so all of them read the same state. Rules never sync and are never uploaded; what goes to your own iCloud, once you link your devices, is the Anchor's state — down or not, since when, until when — the roster of linked devices, and, if you turn it on, the names of what you add, so your other devices can follow.</li>
-        <li><strong>Your usage.</strong> Screen Time hands the hours to a report extension with no network of its own and nowhere to write. Only the picture reaches the app.</li>
+        <li><strong>Your usage.</strong> Screen Time gives your usage to a report extension that has no network access and saves nothing.</li>
       </ul>
       <p>The formal version of all of this is the <a href="/privacy/">privacy policy</a>.</p>
 
       <h2>Your setup</h2>
       <ul>
         <li><strong>Download my setup</strong> writes your rules, budgets, tiers and delay to a JSON file you keep. Because a token means nothing elsewhere, the file records what each app is <em>called</em> rather than the app itself. The Anchor is not included.</li>
-        <li><strong>Restore from a file</strong> asks which app each rule was, since the file cannot say. It is a proposal, not a rewind: every rule goes through the same delay the editor does, so anything that loosens waits.</li>
+        <li><strong>Restore from a file</strong> asks which app each rule was, since the file cannot say. Restored rules follow the same delay as edits, so looser ones wait.</li>
       </ul>
       <p>Both are in the app under <span class="path">Settings › Your setup</span>, along with the version number of the copy you are running — useful if you write in about something.</p>
 

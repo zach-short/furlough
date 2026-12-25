@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { site } from '../site';
 ---
 
-<Base title="Privacy Policy" description="Furlough collects nothing. No account, no server, no analytics. What leaves your iPhone goes only to your own iCloud, and only once you link your devices.">
+<Base title="Privacy Policy" description="Furlough collects nothing. There is no account, server or analytics. What leaves your iPhone goes only to your own iCloud, and only once you link your devices.">
   <section class="wrap page">
     <header class="head" data-reveal>
       <div class="eyebrow moss">Privacy policy</div>
@@ -12,7 +12,7 @@ import { site } from '../site';
     </header>
 
     <article class="card prose body" data-reveal style="--d: .1s">
-      <p><strong>Furlough collects nothing.</strong> Not anonymously, not in aggregate, not for analytics. There is no account to make and no server to sign in to, because Furlough does not have a server.</p>
+      <p><strong>Furlough collects nothing.</strong> There is no account to make, no analytics and no server.</p>
 
       <h2>There is no server</h2>
       <p>Furlough has no server of its own, no third-party SDKs, and no analytics or crash-reporting library. Nothing it knows is sent to anyone.</p>
@@ -31,7 +31,7 @@ import { site } from '../site';
       <p>Furlough uses Apple's Screen Time APIs (Family Controls, Managed Settings and Device Activity), with your permission, to apply the limits you set for yourself. The apps and sites you pick are represented by opaque tokens: Furlough is never told which ones they are, and a token cannot be turned back into an app name. While your rules are running, Screen Time tells Furlough only that a budget has been reached, never what you did.</p>
 
       <h2>Reading your usage history</h2>
-      <p>One screen is an exception, and it is worth being exact about. <strong>Where your time went</strong> reviews the last fourteen days of your Screen Time history and suggests a rule for whatever is taking the most of it. That screen reads real per-app usage. Which part of Furlough reads it depends on your iPhone:</p>
+      <p><strong>Where your time went</strong> reviews the last fourteen days of your Screen Time history and suggests a rule for the apps you use most. That screen reads real per-app usage. Which part of Furlough reads it depends on your iPhone:</p>
       <ul>
         <li>Usually, only Furlough's report extension ever sees a number. Apple runs it in a sandbox isolated from the rest of the app, and nothing can be passed back out of it: not the hours, not which app they belong to, not even that you tapped a button.</li>
         <li>Where Apple makes that history available to apps directly, and only if you approve it when iOS asks, Furlough reads the fourteen days itself and draws the cards without the extension.</li>

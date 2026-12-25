@@ -5,14 +5,14 @@ import StoreButton from '../components/StoreButton.astro';
 import { site } from '../site';
 
 const legend = [
-  { state: 'open:0.62', label: 'Open now', note: 'The window drains with the countdown' },
-  { state: 'open:0.2:warned', label: '5 minutes left', note: 'The budget warning turns the glass amber' },
-  { state: 'comingSoon:4', label: 'Coming soon', note: 'A grain slips through as the window nears' },
-  { state: 'doneForToday', label: 'Done for today', note: 'Every grain settled, the glow low' },
-  { state: 'usedUp', label: 'Used up', note: 'The budget spent: ember, still' },
-  { state: 'alwaysBlocked', label: 'Always blocked', note: 'A category with no windows' },
-  { state: 'unconfigured', label: 'Needs a schedule', note: 'Added, nothing enforced yet' },
-  { state: 'anchored', label: 'Anchored', note: 'The stream stopped dead until the tag' },
+  { state: 'open:0.62', label: 'Open now', note: 'The top drains as the window runs out' },
+  { state: 'open:0.2:warned', label: '5 minutes left', note: 'The glass turns amber' },
+  { state: 'comingSoon:4', label: 'Coming soon', note: 'The next window has not started' },
+  { state: 'doneForToday', label: 'Done for today', note: 'No more windows today' },
+  { state: 'usedUp', label: 'Used up', note: 'The daily limit is reached' },
+  { state: 'alwaysBlocked', label: 'Always blocked', note: 'Blocked all day' },
+  { state: 'unconfigured', label: 'Needs a schedule', note: 'Added, but no rule is saved' },
+  { state: 'anchored', label: 'Anchored', note: 'Blocked until you scan the tag' },
 ];
 
 const tiers = [
@@ -27,9 +27,9 @@ const tiers = [
   <section class="hero wrap">
     <div class="hero-text" data-reveal>
       <div class="eyebrow amber"><span class="only-ios">Furlough · for iPhone</span><span class="only-mac">Furlough · for Mac</span></div>
-      <h1 class="display">No unblock button.</h1>
+      <h1 class="display">Block distracting apps and websites.</h1>
       <p class="lede">
-        Two ways to put an app out of reach, and neither has a button that hands it back. Give apps a daily budget and the hours they're allowed, where the only way to loosen a rule is to wait. Or anchor the phone in one tap, and lift it only with an NFC tag you left somewhere else.
+        Furlough works on iPhone, iPad and Mac. Set a daily time limit for an app and the hours you can use it. You can also block a list of apps until you scan an NFC tag.
       </p>
       <div class="actions">
         <StoreButton />
@@ -37,7 +37,7 @@ const tiers = [
       </div>
       <p class="fine faint">
         <span class="only-ios">iOS 18 or later, and <a href="/mac/">a Mac app that locks with it</a>. Built on Apple's Screen Time API. Nothing collected.</span>
-        <span class="only-mac">macOS {site.macMinimumOS} or later. The Mac app enforces on its own, because Apple's Screen Time API does not exist on macOS. Nothing collected. <a href={site.appStoreURL ?? '/#download'}>The iPhone app is on the App Store.</a></span>
+        <span class="only-mac">macOS {site.macMinimumOS} or later. The Mac app works without the iPhone app. Nothing collected. <a href={site.appStoreURL ?? '/#download'}>The iPhone app is on the App Store.</a></span>
       </p>
     </div>
     <div class="hero-demo" data-reveal style="--d: .15s">
@@ -49,27 +49,27 @@ const tiers = [
     <div class="halves">
       <a class="half card" href="#budgets" data-reveal>
         <canvas class="hmark" width="54" height="72" data-hourglass="open:0.45" data-still aria-hidden="true"></canvas>
-        <div class="eyebrow amber">The everyday half</div>
-        <h3 class="display">Rules</h3>
-        <p>Pick apps, categories and websites from Apple's own picker. Give each a daily budget in minutes and, if you want, the hours it's allowed. Tightening is instant; anything that gives you back time waits a delay you set in advance.</p>
-        <span class="more">Budgets, windows and the delay &rsaquo;</span>
+        <div class="eyebrow amber">Every day</div>
+        <h3 class="display">Time limits and schedules</h3>
+        <p>Choose apps, categories and websites. Give each a daily limit and the hours you can use it. A stricter rule applies immediately. A looser rule waits for the delay you set.</p>
+        <span class="more">How time limits work &rsaquo;</span>
       </a>
       <a class="half card" href="#anchor" data-reveal style="--d: .1s">
         <svg class="hmark hmark-anchor" viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="40" cy="15" r="10.5"/><path d="M40 26v56M17 38h46M12 58c0 16 12 26 28 26s28-10 28-26"/><path d="M7 41L2 59l16 9zM73 41l5 18-16 9z" fill="currentColor" stroke-width="2"/></svg>
-        <div class="eyebrow ember">The other half</div>
+        <div class="eyebrow ember">When you need it</div>
         <h3 class="display">The Anchor</h3>
-        <p>A second list you lock in one tap, or turn inside out so the whole phone goes. No delay, no timer, no code. The only thing that lifts it is holding your phone to an NFC tag you paired and left somewhere else.</p>
+        <p>A separate list you block with one tap, or everything except a short list. By default, you unblock it by scanning an NFC tag that you paired.</p>
         <span class="more">How the Anchor works &rsaquo;</span>
       </a>
     </div>
-    <p class="fine faint centered">Use either on its own. Neither one needs the other.</p>
+    <p class="fine faint centered">You can use either one without the other.</p>
   </section>
 
   <section class="wrap feature" id="anchor">
     <div class="copy" data-reveal>
       <div class="eyebrow ember">The Anchor</div>
-      <h2 class="display">Locked till you tap the tag.</h2>
-      <p class="lede">A second list of apps you lock in one tap, from anywhere. The only thing that unlocks it is holding your phone to an NFC tag you paired. Leave the tag at home and your phone stays anchored until you're back.</p>
+      <h2 class="display">Block apps until you scan a tag.</h2>
+      <p class="lede">Choose a list of apps and block it with one tap. To unblock it, hold your phone to an NFC tag that you paired. If you leave the tag at home, the apps stay blocked until you get back.</p>
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="card anchor anchored" data-anchor>
@@ -94,15 +94,15 @@ const tiers = [
           </button>
         </div>
       </div>
-      <p class="cue" data-anchor-cue>Hold that button down, the way you'd hold the phone against the tag.</p>
+      <p class="cue" data-anchor-cue>Press and hold the button to try a tag scan.</p>
     </div>
   </section>
 
   <section class="wrap feature flip" id="budgets">
     <div class="copy" data-reveal>
       <div class="eyebrow amber">Budgets</div>
-      <h2 class="display">Thirty minutes. Then it's gone.</h2>
-      <p class="lede">Every app gets a daily budget, counted across all its windows and spent whenever it's in front. Five minutes before it runs out you get a warning. At zero, iOS shields the app until midnight.</p>
+      <h2 class="display">Daily time limits</h2>
+      <p class="lede">Each app can have a daily limit. Time counts while the app is open on screen. You get a warning five minutes before the limit, and the app is blocked until midnight once you reach it.</p>
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="card budget">
@@ -129,15 +129,15 @@ const tiers = [
           </div>
         </div>
       </div>
-      <p class="cue">Drag it. Five minutes to four hours, in steps of five.</p>
+      <p class="cue">Drag the slider. Limits go from 5 minutes to 4 hours.</p>
     </div>
   </section>
 
   <section class="wrap feature" id="windows">
     <div class="copy" data-reveal>
-      <div class="eyebrow amber">Windows</div>
-      <h2 class="display">Open only when you said so.</h2>
-      <p class="lede">Eight to ten on school nights. Later on weekends. A window can run past midnight, and each one can have its own days. Outside the windows, the app is shielded.</p>
+      <div class="eyebrow amber">Schedules</div>
+      <h2 class="display">Hours you can use an app</h2>
+      <p class="lede">Set the hours an app is available, with different hours on different days. A window can run past midnight. The app is blocked outside those hours.</p>
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="card week" data-week>
@@ -173,8 +173,8 @@ const tiers = [
   <section class="wrap feature flip" id="delay">
     <div class="copy" data-reveal>
       <div class="eyebrow pending">The delay</div>
-      <h2 class="display">Loosening waits a day.</h2>
-      <p class="lede">A longer window, a bigger budget, removing an app: each waits out a delay you set in advance, and you can cancel it while it does. Apps you mark <strong>Hazard</strong> wait four times as long. Apps you mark <strong>Essential</strong> wait a quarter.</p>
+      <h2 class="display">Looser rules wait</h2>
+      <p class="lede">Longer hours, a higher limit or removing an app take effect after the delay you set, and you can cancel while you wait. Apps you mark <strong>Hazard</strong> wait four times as long. Apps you mark <strong>Essential</strong> wait a quarter as long.</p>
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="card pending-card" data-delay>
@@ -197,24 +197,24 @@ const tiers = [
           </div>
         </div>
         <div class="bar" aria-hidden="true"><div class="prog" data-delay-prog></div></div>
-        <div class="eyebrow tlabel">What Instagram is worth to you</div>
+        <div class="eyebrow tlabel">How you rate Instagram</div>
         <div class="tiers">
           {tiers.map((t) => (
             <button type="button" class="tier" data-tier={t.multiplier} data-tone={t.tone} aria-pressed={t.multiplier === 1 ? 'true' : 'false'}>{t.label}</button>
           ))}
         </div>
-        <div class="tsummary" data-delay-summary>Worth having. Nothing breaks if it waits.</div>
+        <div class="tsummary" data-delay-summary>Standard delay.</div>
         <div class="pactions"><button type="button" class="glass" data-delay-cancel>Cancel</button></div>
       </div>
-      <p class="cue">Move the tier and the wait moves with it: six hours to four days.</p>
+      <p class="cue">Choose a rating to see the delay, from 6 hours to 4 days.</p>
     </div>
   </section>
 
   <section class="wrap feature" id="shield">
     <div class="copy" data-reveal>
-      <div class="eyebrow ember">The shield</div>
-      <h2 class="display">Nothing to tap but Close.</h2>
-      <p class="lede">The block screen says which app is closed and when it opens next. That is the whole conversation. No snooze, no "one more minute", no code to type. The app can't be deleted while it's shielded, either.</p>
+      <div class="eyebrow ember">Block screen</div>
+      <h2 class="display">What a blocked app shows</h2>
+      <p class="lede">The screen says which app is blocked and when it opens next. The only button is Close. You can't delete the app while it is blocked.</p>
     </div>
     <div class="demo" data-reveal style="--d: .1s">
       <div class="shieldbox shielded" data-shield-box>
@@ -271,17 +271,17 @@ const tiers = [
           <button type="button" class="close" data-shield-close>Close</button>
         </div>
       </div>
-      <p class="cue" data-shield-cue>Go on, tap Close. It is the only button on the screen.</p>
+      <p class="cue" data-shield-cue>Tap Close to try it.</p>
     </div>
   </section>
 
   <!-- Legend -->
   <section class="wrap legend" id="hourglass">
     <div class="head" data-reveal>
-      <div class="eyebrow">The living hourglass</div>
-      <h2 class="display">One glass, every status.</h2>
-      <p class="lede">The top bulb is the window and drains with the countdown. The pile carries the budget: sand while there's plenty, amber after the warning, ember once it's spent. The same glass sits in every row, the widget and the Live Activity.</p>
-      <p class="cue left">Point at one, or press it, to watch that state run.</p>
+      <div class="eyebrow">The hourglass</div>
+      <h2 class="display">App status</h2>
+      <p class="lede">An hourglass shows the status of each app. The top is the time left in the current window, and the bottom shows your daily limit. It appears in the app, the widget and the Live Activity.</p>
+      <p class="cue left">Hover over or press one to see it move.</p>
     </div>
     <div class="swatches">
       {legend.map((l, i) => (
@@ -297,13 +297,13 @@ const tiers = [
     <div class="card panel" data-reveal>
       <div class="eyebrow moss">Privacy</div>
       <h2 class="display">Furlough collects nothing.</h2>
-      <p>No account, no server, no analytics. Nothing leaves your iPhone until you link it to another device, and then only to your own iCloud: the Anchor's state, so your Mac can lock with it, and the names of what you add if you say so. Apple's Screen Time API never even tells Furlough which apps you picked.</p>
+      <p>There is no account, server or analytics. Nothing leaves your iPhone unless you link another device. Then the Anchor's status, and the names of blocked apps if you allow it, go to your own iCloud. Apple's Screen Time API does not tell Furlough which apps you picked.</p>
       <a class="glass" href="/privacy/">Read the privacy policy</a>
     </div>
     <div class="card panel" data-reveal style="--d: .1s">
-      <div class="eyebrow">The way out</div>
-      <h2 class="display">There is one escape, and it's Apple's.</h2>
-      <p><span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off.</span> It lifts every shield at once. Furlough can't prevent it, and says so on purpose.</p>
+      <div class="eyebrow">Turning it off</div>
+      <h2 class="display">How to turn Furlough off</h2>
+      <p><span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off.</span> This unblocks everything. Furlough can't prevent it.</p>
       <a class="glass" href="/support/">Support</a>
     </div>
   </section>
@@ -312,13 +312,13 @@ const tiers = [
     <div class="card cta" data-reveal>
       <img class="appicon" src="/icon-512.png" width="96" height="96" alt="The Furlough app icon: a glass hourglass with glowing sand" />
       <div class="ctext">
-        <h2 class="display">Ready when you are.</h2>
-        <p class="lede">Free of accounts, free of servers, and free of an unblock button. It only works if you mean it.</p>
+        <h2 class="display">Download Furlough</h2>
+        <p class="lede">No account needed. Get the iPhone and iPad app from the App Store, and the Mac app from this site.</p>
         <div class="cactions">
           <StoreButton mode="pair" />
         </div>
         <p class="fine faint">
-          <span class="only-mac">The App Store listing is the iPhone app. It installs on an Apple silicon Mac and blocks nothing there, because Apple's Screen Time API does not exist on macOS — <a href="/mac/">the Mac app is a separate download</a>.</span>
+          <span class="only-mac">The App Store listing is the iPhone app. It installs on an Apple silicon Mac and blocks nothing there, because Apple's Screen Time API does not exist on macOS. <a href="/mac/">The Mac app is a separate download</a>.</span>
           <span class="only-ios">Furlough for Mac is a separate download, signed and notarized by Apple. <a href="/mac/">What it is, and what macOS will ask for.</a></span>
         </p>
       </div>
@@ -486,7 +486,7 @@ const tiers = [
           else groups.push({ key, days: [day] });
         });
         if (groups.length === 1 && groups[0].key === '') {
-          return 'No windows at all: the app is shielded every hour of the week.';
+          return 'No windows: the app is blocked all week.';
         }
         const named = (days: number[]) => {
           if (days.length === 1) return DAYS[days[0]];
@@ -644,9 +644,9 @@ const tiers = [
       const tierBtns = Array.from(delay.querySelectorAll<HTMLButtonElement>('.tier'));
       const SUMMARY: Record<string, string> = {
         '0.25': "The phone's own job. Blocking it is the risk.",
-        '1': 'Worth having. Nothing breaks if it waits.',
-        '2': 'Passes the time.',
-        '4': 'The reason you installed Furlough.',
+        '1': 'Standard delay.',
+        '2': 'Twice the standard delay.',
+        '4': 'Four times the standard delay.',
       };
       const BASE = 24 * 3600;
       const ELAPSED = 3600 + 18 * 60 + 54;
@@ -707,8 +707,8 @@ const tiers = [
       const tagBtn = anchor.querySelector<HTMLButtonElement>('[data-anchor-tag]')!;
       const cueEl = document.querySelector<HTMLElement>('[data-anchor-cue]')!;
       const HOLD = 900;
-      const HOLD_CUE = "Hold that button down, the way you'd hold the phone against the tag.";
-      const TAP_CUE = 'One tap puts all six out of reach. No delay, no countdown, no code.';
+      const HOLD_CUE = "Press and hold the button to try a tag scan.";
+      const TAP_CUE = 'Tap Anchor to block all six apps.';
 
       const glass = new LivingHourglass(canvas, States.anchored);
       let anchored = true;
@@ -762,7 +762,7 @@ const tiers = [
         clearTimeout(holding);
         holding = 0;
         tagBtn.classList.remove('holding');
-        if (!completed && anchored) setText(cueEl, 'Hold it there — the tag wants a second against the phone.');
+        if (!completed && anchored) setText(cueEl, 'Keep holding. A tag takes about a second to read.');
       };
       tagBtn.addEventListener('pointerdown', (e) => {
         pressedAt = Date.now();
@@ -786,7 +786,7 @@ const tiers = [
       const screen = shieldBox.querySelector<HTMLElement>('[data-shield-screen]')!;
       const panes = Array.from(view.querySelectorAll<HTMLElement>('[data-pane]'));
 
-      const HOME_CUE = 'Instagram stays grey until tomorrow at 8:00 PM. Tap it and see; the other two open like always.';
+      const HOME_CUE = 'Instagram is blocked until tomorrow at 8:00 PM. The other two apps open normally.';
 
       const show = (state: 'shield' | 'home' | 'app') => {
         shieldBox.classList.toggle('shielded', state === 'shield');
@@ -805,7 +805,7 @@ const tiers = [
       view.querySelector<HTMLButtonElement>('[data-shield-home]')!.addEventListener('click', goHome);
       shieldBox.querySelector<HTMLButtonElement>('[data-shield-locked]')!.addEventListener('click', () => {
         show('shield');
-        setText(cueEl, 'Straight back. There is no attempt counter to run down, and nothing here hands the app over.');
+        setText(cueEl, 'The app is still blocked.');
       });
       addEventListener('keydown', (e) => { if (e.key === 'Escape' && shieldBox.classList.contains('inapp')) goHome(); });
 

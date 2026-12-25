@@ -6,59 +6,59 @@ import { site } from '../../site';
 
 <Base
   title="The Anchor"
-  description="Furlough's one-tap lock: choosing what it holds, pairing tags, what freezes while it is on, and the one thing that lifts it."
+  description="Choosing what the Anchor blocks, pairing tags, and what can't change while it is on."
 >
   <section class="wrap page">
     <header class="head" data-reveal>
       <canvas class="mark" width="60" height="80" data-hourglass="anchored" data-still aria-hidden="true"></canvas>
       <div class="eyebrow ember">Help · The Anchor</div>
-      <h1 class="display">One tap to lock. The tag to unlock.</h1>
-      <p class="sub">Furlough for iPhone · optional, and nothing else depends on it</p>
+      <h1 class="display">Using the Anchor</h1>
+      <p class="sub">Furlough for iPhone · optional</p>
     </header>
 
     <article class="card prose body" data-reveal style="--d: .1s">
-      <p>The Anchor is a second list, released only by a physical NFC tag you paired — and, by default, that same tap locks it too. Leave the tag at home and the phone stays anchored until you are back.</p>
-      <p>It is separate from your rules and it does not use the delay. Anchoring only ever takes things away, so it needs no waiting; the walk back to the tag is the whole of the friction.</p>
+      <p>The Anchor is a separate list of apps that stays blocked until you scan an NFC tag you paired. By default you also scan the tag to start it.</p>
+      <p>It is separate from your timed rules and starts without a delay.</p>
 
       <h2>Using it</h2>
       <ol>
-        <li><strong>Choose apps.</strong> The first time, the anchor offers what you already block, every one checked. Keep what it should hold, or go on to the picker for anything else. After that, <span class="path">Change apps</span> opens the picker with the list filled in.</li>
-        <li><strong>Pair a tag.</strong> Hold the phone to any NTAG sticker, or the tag that came with another blocking product if you already own one. Furlough reads its hardware identifier and writes nothing to it. Up to three can be paired, so a key can live at each place you do — name each one for its place.</li>
-        <li><strong>Anchor.</strong> By default, it asks for your tag first — hold it up and the list locks, the same ritual as Unanchor below. Turn off <span class="path">Require the tag to anchor</span> under Anchor › Tags and one tap locks it immediately instead, no tag needed. Either way nothing is delayed, because anchoring only ever takes things away.</li>
-        <li><strong>Unanchor.</strong> Only a tag you paired lifts the anchor, and any of them does, at once. Hold it up on the Anchor screen, or tap <span class="path">Unanchor</span> anywhere else. This is the one unblock in Furlough, and it exists only here.</li>
+        <li><strong>Choose apps.</strong> The first time, the apps you already block are listed and selected. Keep the ones you want, or add more from the picker. After that, <span class="path">Change apps</span> opens the picker with the list filled in.</li>
+        <li><strong>Pair a tag.</strong> Hold the phone to any NTAG sticker, or the tag that came with another blocking product if you already own one. Furlough reads its ID and writes nothing to it. You can pair up to three and name each after where you keep it.</li>
+        <li><strong>Anchor.</strong> By default, you tap Anchor and then scan your tag. To start with one tap, turn off <span class="path">Require the tag to anchor</span> under Anchor › Tags.</li>
+        <li><strong>Unanchor.</strong> Hold a paired tag up on the Anchor screen, or tap <span class="path">Unanchor</span> and scan it.</li>
       </ol>
 
-      <h2>Holding a tag up</h2>
-      <p>The Anchor screen listens on its own. Open it with the anchor down, or with a list and a tag ready, and the reader is already waiting — holding a tag to the top of the phone is the whole of it. What happens then is the tag's to decide rather than a button's.</p>
+      <h2>Scanning a tag</h2>
+      <p>The Anchor screen starts scanning when you open it. What happens depends on the tag:</p>
       <ul>
-        <li><strong>A paired tag, anchored.</strong> Weighs anchor at once. It is what a tag has always done, and it was just held up to say so.</li>
-        <li><strong>A paired tag, free.</strong> Offers to anchor, naming what goes behind the tag and when it lifts. It asks first because a tag that locks as well as unlocks is one you could shut yourself out with by walking past the drawer it lives in.</li>
-        <li><strong>A tag Furlough does not know.</strong> Offers to keep it as a key, and asks what to call it. The first becomes the key; a later one is a key at a second place.</li>
-        <li><strong>An unknown tag while anchored.</strong> Refused, like every other change under the lock. A key cut under the lock is no lock.</li>
-        <li><strong>It stops listening.</strong> The sheet is Apple's, not Furlough's, and Apple gives a reader about a minute — Core NFC has no way to read a tag quietly behind a screen. Tap the row to listen again.</li>
+        <li><strong>A paired tag, anchored.</strong> Unblocks the list immediately.</li>
+        <li><strong>A paired tag, not anchored.</strong> Asks whether to start, and shows what will be blocked and when it ends.</li>
+        <li><strong>A tag Furlough does not know.</strong> Offers to pair it and asks for a name.</li>
+        <li><strong>An unknown tag while anchored.</strong> Refused. You can't pair a tag while anchored.</li>
+        <li><strong>Scanning stops.</strong> Apple's scan sheet closes after about a minute. Tap the row to scan again.</li>
       </ul>
       <p>Which tag to buy, what you may already own, and where to keep it: <a href="/help/nfc-tags/">NFC tags</a>.</p>
 
-      <h2>The whole phone</h2>
-      <p>The Anchor screen has a scope. <span class="path">Chosen apps</span> is the list above. <span class="path">Everything except</span> turns the list inside out: while anchored, every app and every website on the phone is shielded, and the list is what stays open.</p>
+      <h2>Blocking the whole phone</h2>
+      <p>The Anchor screen has a scope. <span class="path">Chosen apps</span> is the list above. <span class="path">Everything except</span> blocks every app and website except the ones on the list.</p>
       <ul>
-        <li><strong>The list starts with your essentials.</strong> Switching to Everything except puts every app you tiered Essential on the list — Messages, the authenticator, the way home — so they stay reachable unless you take them off. Taking an Essential app off warns before the anchor drops, exactly as anchoring it singly does.</li>
-        <li><strong>Rules still apply to the list.</strong> An app that stays open keeps its own windows and budget, so YouTube on the list is still shut outside its window.</li>
-        <li><strong>Switching starts the list again.</strong> A list that means "held" under one scope would mean "let through" under the other, so it is not carried across. The screen says so before it switches, and the first offer under Chosen apps is everything you already block.</li>
-        <li><strong>What iOS keeps open.</strong> iOS keeps a few of its own apps outside every shield, whatever the anchor is set to. Which ones is being confirmed on a phone and will be listed here.</li>
-        <li><strong>Websites.</strong> A site off the list is blocked in every browser. Where Furlough's own shield does not reach, iOS shows its "Website Not Allowed" page instead.</li>
+        <li><strong>The list starts with your essentials.</strong> Switching to Everything except puts every app you tiered Essential on the list — such as Messages or your authenticator — so they stay reachable unless you take them off. Taking an Essential app off warns before the anchor drops, the same as adding it to the blocked list.</li>
+        <li><strong>Rules still apply to the list.</strong> An app that stays open keeps its own windows and budget, so YouTube on the list is still blocked outside its window.</li>
+        <li><strong>Switching starts the list again.</strong> The two scopes use their lists in opposite ways, so the list is not copied. The screen says so before it switches, and the first offer under Chosen apps is everything you already block.</li>
+        <li><strong>What iOS keeps open.</strong> A few of Apple's apps can't be blocked. Which ones is being confirmed on a phone and will be listed here.</li>
+        <li><strong>Websites.</strong> A site off the list is blocked in every browser. Where Furlough's block screen can't appear, iOS shows its "Website Not Allowed" page instead.</li>
       </ul>
 
       <h2>While anchored</h2>
       <ul>
-        <li><strong>Nothing can loosen.</strong> The list and the tags cannot be changed until the anchor is off, so no key can be cut from under the lock. Pair every tag you want <em>before</em> you anchor.</li>
-        <li><strong>Rules still stand.</strong> An app can be anchored and have windows too. With the anchor off it falls back to its rule, or to nothing if it has none.</li>
-        <li><strong>Forget tag</strong> unpairs one after a confirmation, and only while the anchor is off. Anchoring is refused once the last one is gone, so there is always a way back.</li>
-        <li><strong>There is no pause.</strong> No break, no temporary access, no emergency unblock — each of those is an early release with a nicer name. The tag lifts the anchor. Beyond that, the only escape is Apple's own: <span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off</span>, which lifts everything Furlough does, not the Anchor alone. See <a href="/support/">Support</a>.</li>
+        <li><strong>No changes.</strong> You can't change the list or the tags until the Anchor is off. Pair every tag you want <em>before</em> you anchor.</li>
+        <li><strong>Rules still apply.</strong> An app can be anchored and have windows too. With the anchor off it falls back to its rule, or to nothing if it has none.</li>
+        <li><strong>Forget tag</strong> removes a tag, only while the Anchor is off. You can't anchor without a paired tag.</li>
+        <li><strong>No pause.</strong> There is no break or temporary access. Scan the tag, or go to <span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off</span>, which turns off all of Furlough. See <a href="/support/">Support</a>.</li>
       </ul>
 
       <div class="note">
-        <p><strong>Before you tap it.</strong> Anchoring something Essential warns first and asks again before it drops. Nothing about it is delayed, and only a tag lifts it — by default the same tag has to lock it too — so a tag in another room means Messages stays gone until you find it, whichever end you're doing. Keep every tag somewhere that makes you think — a key in your bag is no lock at all.</p>
+        <p><strong>Before you anchor.</strong> Furlough asks you to confirm before blocking an Essential app. It stays blocked until you scan the tag, so know where your tag is.</p>
       </div>
 
       <p class="contact">More: <a href="/help/nfc-tags/">NFC tags</a> · <a href="/help/">All help</a> · <a href={`mailto:${site.email}`}>{site.email}</a></p>

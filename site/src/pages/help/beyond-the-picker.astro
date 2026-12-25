@@ -5,25 +5,25 @@ import { site } from '../../site';
 ---
 
 <Base
-  title="Apps the picker will not show"
-  description="Safari, Settings, the App Store and Phone never appear in Apple's picker. What Furlough does about each one, and what the Mac reads and does not."
+  title="Apps you can't pick"
+  description="Safari, Settings, the App Store and Phone never appear in Apple's picker. What you can do instead, and what the Mac app can block."
 >
   <section class="wrap page">
     <header class="head" data-reveal>
       <canvas class="mark" width="60" height="80" data-hourglass="alwaysBlocked" data-still aria-hidden="true"></canvas>
       <div class="eyebrow amber">Help · The rules</div>
-      <h1 class="display">Four apps you cannot pick.</h1>
-      <p class="sub">Furlough for iPhone and Mac · what Apple's picker leaves out, and what to do instead</p>
+      <h1 class="display">Apps you can't pick</h1>
+      <p class="sub">Furlough for iPhone and Mac · apps that Apple's picker leaves out</p>
     </header>
 
     <article class="card prose body" data-reveal style="--d: .1s">
-      <p>Apple's own picker leaves four apps out, on every Screen Time app, not only Furlough: Safari, Settings, the App Store, and Phone. Furlough cannot add what the picker will not offer. Here is what that means for each, and what actually helps.</p>
+      <p>Apple's picker leaves out Safari, Settings, the App Store and Phone in every Screen Time app, so Furlough can't add them.</p>
 
       <h2>Safari</h2>
-      <p>Safari itself is not a target, but the sites you open in it are: block a domain and it is closed in Safari (and in Chrome and every other browser on the phone) at the times and budget you set. That is what to reach for — one site at a time, the same way as any other website in Furlough. There is no single switch yet that closes all of Safari's web at once; if that changes, this page will say so.</p>
+      <p>You can't block Safari itself, but you can block websites. A blocked website is blocked in Safari, Chrome and other browsers, with the schedule and limit you set. There is no single setting that blocks all websites in Safari.</p>
 
       <h2>Settings and the App Store</h2>
-      <p>Neither can be shielded, by Furlough or by anything built on the same API — Apple keeps its own Settings and the App Store out of the picker for every app that uses it. What helps is not a block but friction: a Shortcuts automation that sends you back to the Home Screen the moment either one opens.</p>
+      <p>No Screen Time app can block these. You can make them harder to open with a Shortcuts automation that returns you to the Home Screen.</p>
       <ol>
         <li>Open <strong>Shortcuts</strong> › <span class="path">Automation</span> › <span class="path">+</span> › <span class="path">Create Personal Automation</span>.</li>
         <li>Choose <span class="path">App</span>, then <span class="path">Is Opened</span>, and pick <strong>Settings</strong>. Repeat for the App Store as a second automation.</li>
@@ -32,23 +32,23 @@ import { site } from '../../site';
         <li>Turn off <span class="path">Ask Before Running</span>, so it fires without a prompt.</li>
       </ol>
       <div class="note">
-        <p><strong>This is friction, not a lock.</strong> An automation lives in the Shortcuts app, and anything you can turn on you can turn off — including this one, in a few taps, any time you like. It buys you the same thing a tag in another room buys the Anchor: a pause before you get what you were about to get anyway. The one real escape from Furlough itself is still <span class="path">Settings › Screen Time › Apps with Screen Time Access › Furlough › off</span>, and no automation changes that.</p>
+        <p><strong>This does not block them.</strong> You can turn the automation off in Shortcuts at any time.</p>
       </div>
-      <p><strong>Not yet run on a phone.</strong> These steps are written from how Shortcuts automations work; nobody has built and used this one yet. If a step reads differently on your phone, that is the thing to fix here.</p>
+      <p><strong>Not yet tested on a phone.</strong> If a step looks different on yours, email us.</p>
 
       <h2>Phone</h2>
-      <p>Phone is left out of the picker too, and Furlough leaves it alone on purpose rather than offering the same trick. A phone you cannot call out from is not a commitment device, it is a hazard — and Furlough already treats an app that carries something you might need in an emergency as worth a warning, never a block. If Phone itself is the distraction, the honest answer is that Furlough is not the tool for that part.</p>
+      <p>Furlough does not block Phone, because you may need it in an emergency.</p>
 
       <h2>On the Mac</h2>
-      <p>The Mac has no picker at all — no Screen Time API to draw one from — so it reads instead: every window of Safari and the Chromium browsers (Chrome, Arc, Brave, Edge, Vivaldi, Opera, Dia), tab by tab, redirected to Furlough's shield the moment a blocked host shows up there. A tab is the whole of what that reader can see, and three things live outside it.</p>
+      <p>The Mac app has no Apple picker. It checks the tabs in Safari and Chromium browsers (Chrome, Arc, Brave, Edge, Vivaldi, Opera, Dia) and redirects blocked sites to a block page. This does not cover:</p>
       <ul>
-        <li><strong>Firefox</strong> is not scriptable the way the others are, so none of its tabs can be read.</li>
-        <li><strong>Safari web apps saved to the Dock</strong> run under their own identifier rather than Safari's, so the same host inside one of those is not caught either.</li>
-        <li><strong>Anything that reaches a blocked host without a browser tab</strong> — an app with its own network code — is invisible to a reader built on browser windows.</li>
+        <li><strong>Firefox</strong> doesn't let other apps read its tabs.</li>
+        <li><strong>Safari web apps saved to the Dock</strong> which run as separate apps.</li>
+        <li><strong>Other apps</strong> that load a blocked site themselves.</li>
       </ul>
-      <p>The web filter covers all three. It is a system extension that watches every connection this Mac opens and refuses the ones going to a site you have blocked, whichever app opened it — so Firefox, a web app in the Dock and an app loading a site on its own are all enforced once it is on. They get Furlough's floating card rather than the shield page, since there is no tab to redirect.</p>
-      <p>It is yours to turn on rather than something Furlough installs behind you. Furlough has to be in your Applications folder, and macOS asks twice: once to allow the extension, under <span class="path">System Settings › General › Login Items &amp; Extensions</span>, and once to let it filter. Inside Furlough, <span class="path">Settings › Web</span> says where it stands and takes it back off again.</p>
-      <p><strong>Not yet run on a Mac.</strong> The filter is built and tested, but installing a system extension takes two approvals in front of the screen and nobody has given them yet. If what you see differs from this, that is the thing to fix here.</p>
+      <p>The web filter covers all three. It is a system extension that refuses connections to blocked sites from any app. Because there is no tab to redirect, Furlough shows a floating notice instead of the block page.</p>
+      <p>The filter is optional. Furlough must be in your Applications folder, and macOS asks twice: to allow the extension under <span class="path">System Settings › General › Login Items &amp; Extensions</span>, and to let it filter. You can turn it off in Furlough under <span class="path">Settings › Web</span>.</p>
+      <p><strong>Not yet tested after installation.</strong> If what you see is different, email us.</p>
 
       <p class="contact">More: <a href="/help/apps-and-websites/">Apps and websites</a> · <a href="/help/">All help</a> · <a href={`mailto:${site.email}`}>{site.email}</a></p>
     </article>

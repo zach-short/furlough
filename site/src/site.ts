@@ -1,8 +1,8 @@
 export const site = {
   name: 'Furlough',
-  tagline: 'App blocker with no unblock button, and a lock only an NFC tag lifts.',
+  tagline: 'App blocker for iPhone, iPad and Mac',
   description:
-    'Two ways to put an app out of reach. Give apps a daily budget and the hours they are allowed, where the only way to loosen a rule is to wait — or anchor the phone in one tap, and lift it only by holding it to an NFC tag you paired.',
+    'Furlough blocks distracting apps and websites on iPhone, iPad and Mac. Set daily time limits and schedules, or block apps until you scan an NFC tag.',
   appStoreURL: 'https://apps.apple.com/app/id6810006594' as string | null,
   githubURL: 'https://github.com/zach-short/furlough',
   // The notarized Developer ID build. Bump the filename (and this path) each time

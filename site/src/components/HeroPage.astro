@@ -206,7 +206,7 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     </div>
   </div>
 
-  <p class="caption cue" data-hero-caption>Turn the page: an hourglass, a row, or a drag across the phone. The bar at the bottom is the other half.</p>
+  <p class="caption cue" data-hero-caption>Select an app or swipe to see its status. Use the bar at the bottom to switch to the Anchor.</p>
 
   <script type="application/json" data-hero-targets is:inline set:html={JSON.stringify({ targets: DATA, anchor: ANCHOR })}></script>
 </div>
@@ -384,7 +384,7 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
     const EVENING = 20 * 3600 - LEAD_IN;
     const secondsAt = (t: number) => EVENING + t * SPEED;
     const TURN = 380, IDLE = 20000;
-    const CUE = 'Turn the page: an hourglass, a row, or a drag across the phone. The bar at the bottom is the other half.';
+    const CUE = 'Select an app or swipe to see its status. Use the bar at the bottom to switch to the Anchor.';
 
     const glass = new LivingHourglass(canvas, States.comingSoon(1));
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -458,32 +458,32 @@ const ANCHOR = { count: HELD.length, names: HELD.map((h) => h.name).join(', ') }
           return {
             ...base, key: 'a-ready', state: States.open(0.62), eyebrow: 'Not anchored', color: 'moss',
             sub: `${APPS}, one switch`, anchorClass: '', quiet: true,
-            caption: 'A second list, separate from the rules: the apps you want gone all at once.',
+            caption: 'The Anchor has its own list of apps to block at once.',
           };
         case 'tap':
           return {
             ...base, key: 'a-tap', state: States.anchored, eyebrow: 'Anchoring…', color: 'ember',
             sub: 'Holding every app in the list', anchorClass: 'tapping', quiet: true,
-            caption: 'One tap, from anywhere. No confirmation and no countdown.',
+            caption: 'Tap Anchor to block the list.',
           };
         case 'held':
           return {
             ...base, key: 'a-held', state: States.anchored, color: 'ember',
             eyebrow: `Anchored · since ${clockText(secondsAt(evening) - heldSince(t))}`,
             count: countdown(heldSince(t)), sub: HOLDS.names, anchorClass: 'held',
-            caption: 'Every app in the list is held, and the glass stops mid-pour.',
+            caption: 'Every app on the list is blocked.',
           };
         case 'tag':
           return {
             ...base, key: 'a-tag', state: States.anchored, eyebrow: 'Hold your phone to the tag', color: 'ember',
-            count: countdown(heldSince(t)), sub: 'The only thing that ends it', anchorClass: 'held tagging',
-            caption: 'Only the NFC tag you paired unlocks it. Leave the tag at home and the phone stays anchored until you are back.',
+            count: countdown(heldSince(t)), sub: 'This unblocks the list', anchorClass: 'held tagging',
+            caption: 'Scan your paired NFC tag to unblock the list.',
           };
         default:
           return {
             ...base, key: 'a-freed', state: States.open(0.62), eyebrow: 'Unanchored', color: 'moss',
             sub: 'Back to today’s rules', anchorClass: '', quiet: true,
-            caption: 'Tag tapped. Today’s windows and budgets take over again.',
+            caption: 'Unblocked. Your schedules and limits apply again.',
           };
       }
     };
